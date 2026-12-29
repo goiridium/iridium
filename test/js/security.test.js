@@ -318,12 +318,12 @@ test('a page keeps its token when its user is gone, until the person acts', () =
         body: { addEventListener(name, callback) { bodyListeners.set(name, callback); } },
     };
     globalThis.window = { addEventListener() {} };
-    const refused = sourceEvent => bodyListeners.get('htmx:after:request')({
+    const answered = (sourceEvent, status, headers = {}) => bodyListeners.get('htmx:after:request')({
         detail: {
             ctx: {
                 sourceEvent,
                 request: { headers: { 'X-CSRF-Token': 'ada' } },
-                response: { status: 403, headers: new Headers({ 'X-CSRF-Token': 'guest' }) },
+                response: { status, headers: new Headers({ 'X-CSRF-Token': 'guest', ...headers }) },
             },
         },
     });
@@ -335,9 +335,11 @@ test('a page keeps its token when its user is gone, until the person acts', () =
                 return stores.get(name);
             },
         });
-        refused({ type: 'sync-order-form', detail: { sse: true, resync: true } });
+        answered({ type: 'sync-order-form', detail: { sse: true, resync: true } }, 403);
         assert.equal(stores.get('security').csrf, 'ada');
-        refused({ type: 'submit' });
+        answered({ type: 'submit' }, 200, { 'HX-Redirect': '/login', 'X-Iridium-Sign-In': 'true' });
+        assert.equal(stores.get('security').csrf, 'ada', 'the page may stay for its user to sign in again');
+        answered({ type: 'submit' }, 403);
         assert.equal(stores.get('security').csrf, 'guest');
     } finally {
         globalThis.document = previousDocument;

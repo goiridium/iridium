@@ -11,9 +11,9 @@ import {
 
 const MODAL_LEAVE_DURATION = 150;
 
-// The dialog, and the field popovers and tooltips teleported from it to the
-// document body.
-const MODAL_OWNED = '.ir-modal-dialog, .flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog], .ir-tooltip';
+// The dialog, the field popovers and tooltips teleported from it to the
+// document body, and the toasts, which lie over it.
+const MODAL_OWNED = '.ir-modal-dialog, .ir-toast-container, .flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog], .ir-tooltip';
 
 // What Tab stops at inside the dialog.
 const TAB_STOPS = 'a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';

@@ -43,4 +43,8 @@ const (
 	// as a poll or a live refresh with nobody using the page. It is not
 	// activity: the user's session isn't renewed for it.
 	BackgroundHeader string = "X-Iridium-Background"
+
+	// SignInHeader is "true" on an answer whose HX-Redirect sends the user to
+	// sign in. A page with unsaved edits stays, and links there instead.
+	SignInHeader string = "X-Iridium-Sign-In"
 )

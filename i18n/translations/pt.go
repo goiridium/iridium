@@ -280,6 +280,8 @@ var Pt = map[string]string{
 	"ui.sse.refresh_page":               "Não foi possível reconectar após várias tentativas. Atualize a página.",
 	"ui.version.available":              "Uma nova versão está disponível",
 	"ui.version.reload":                 "Recarregue a página para atualizar.",
+	"ui.session.logged_out":             "Sua sessão não está mais aberta",
+	"ui.session.log_in_again":           "Entre novamente em uma nova aba e depois salve aqui.",
 	"ui.confirm.title":                  "Confirme a ação",
 	"ui.confirm.title_action":           "%s?",
 	"ui.confirm.message":                "Tem certeza de que deseja continuar?",

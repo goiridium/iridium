@@ -280,6 +280,8 @@ var De = map[string]string{
 	"ui.sse.refresh_page":               "Nach mehreren Versuchen konnte keine Verbindung hergestellt werden. Bitte laden Sie die Seite neu.",
 	"ui.version.available":              "Eine neue Version ist verfügbar",
 	"ui.version.reload":                 "Laden Sie die Seite neu, um sie zu verwenden.",
+	"ui.session.logged_out":             "Sie sind nicht mehr angemeldet",
+	"ui.session.log_in_again":           "Melden Sie sich in einem neuen Tab wieder an und speichern Sie dann hier.",
 	"ui.confirm.title":                  "Bitte bestätigen",
 	"ui.confirm.title_action":           "%s?",
 	"ui.confirm.message":                "Möchten Sie wirklich fortfahren?",

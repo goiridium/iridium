@@ -148,6 +148,16 @@ export function snapshotFormState(form) {
     return snapshot;
 }
 
+// The form as the server rendered it. An upload field's files become controls
+// only once the field has started, which is after the form's first snapshot.
+function renderedSnapshot(form) {
+    const snapshot = snapshotFormState(form);
+    for (const field of form.querySelectorAll?.('[data-current-files][data-locked="false"]') || []) {
+        snapshot.set(controlStateKey(form, field), JSON.parse(field.dataset.currentFiles).filter(Boolean));
+    }
+    return snapshot;
+}
+
 function snapshotEntries(snapshot) {
     if (snapshot instanceof Map) return snapshot.entries();
     return Object.entries(snapshot || {});
@@ -678,7 +688,7 @@ export function createFormStateCoordinator(form) {
     // made after dispatch and carry them into the next request.
     const coordinator = {
         form,
-        acceptedSnapshot: snapshotFormState(form),
+        acceptedSnapshot: renderedSnapshot(form),
         acceptedRevision: Number(form.dataset?.iridiumStateRevision || 0),
         draftID: form.dataset?.iridiumStateDraft || '',
         acceptedServerDirty: form.dataset?.iridiumStateDirty === 'true',
@@ -789,6 +799,15 @@ export function createFormStateCoordinator(form) {
             // edit stays in the DOM, survives the response via the pending
             // snapshot, and travels with the next request. Replaying it
             // through another field's trigger would name the wrong field.
+        },
+
+        // Whether the form holds something that isn't saved: the server's
+        // draft has changes, or something was typed since it was sent. A
+        // password is in no snapshot: one that is there was just typed.
+        hasUnsavedEdits() {
+            return this.acceptedServerDirty
+                || snapshotsChangedSince(snapshotFormState(form), this.acceptedSnapshot).size > 0
+                || controlsFor(form).some(control => control.dataset?.iridiumUnretained !== undefined && control.value !== '');
         },
 
         lockForSubmit(request) {
@@ -939,7 +958,7 @@ export function createFormStateCoordinator(form) {
             // morphing preserves the original form node. The server-rendered
             // checkpoint now defines a new draft, so stale local commands and
             // recovery state must not cross that draft boundary.
-            this.acceptedSnapshot = snapshotFormState(form);
+            this.acceptedSnapshot = renderedSnapshot(form);
             this.acceptedRevision = checkpoint.revision;
             this.draftID = checkpoint.draftID || this.draftID;
             this.acceptedServerDirty = checkpoint.dirty;

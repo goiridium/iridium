@@ -280,6 +280,8 @@ var Fr = map[string]string{
 	"ui.sse.refresh_page":               "Impossible de se reconnecter après plusieurs tentatives. Veuillez actualiser la page.",
 	"ui.version.available":              "Une nouvelle version est disponible",
 	"ui.version.reload":                 "Rechargez la page pour en profiter.",
+	"ui.session.logged_out":             "Votre session n’est plus ouverte",
+	"ui.session.log_in_again":           "Reconnectez-vous dans un nouvel onglet, puis enregistrez ici.",
 	"ui.confirm.title":                  "Veuillez confirmer",
 	"ui.confirm.title_action":           "%s\u00a0?",
 	"ui.confirm.message":                "Voulez-vous vraiment continuer ?",

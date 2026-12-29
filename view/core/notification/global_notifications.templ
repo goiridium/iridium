@@ -25,7 +25,7 @@ templ NotificationCentre() {
         @toast-burn.window="handleBurnEvent"
         @toast-show.window="showToast"
         @notify.window="handleNotify"
-        @htmx:after:request.document="noteRedirect"
+        @htmx:after:request.document="noteAnswer"
         @pagehide.window="carryOver"
         @pointerenter="setHovered"
         @pointerleave="clearHovered"
@@ -85,6 +85,11 @@ templ NotificationCentre() {
                            class="ir-toast-description"
                            x-text="toast.description"
                         ></p>
+                        <template x-if="toast.signInURL">
+                          <div class="ir-notification-action-buttons">
+                            <a :href="toast.signInURL" target="_blank" class="ir-btn-sm-outline">{ i18n.T(ctx, "ui.example.login") }</a>
+                          </div>
+                        </template>
                         <template x-if="toast.reloads">
                           <div class="ir-notification-action-buttons">
                             <button type="button" class="ir-btn-sm-outline" @click="reloadPage">{ i18n.T(ctx, "ui.actions.reload_page") }</button>

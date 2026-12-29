@@ -280,6 +280,8 @@ var Ja = map[string]string{
 	"ui.sse.refresh_page":               "何度も再試行しましたが接続できませんでした。ページを更新してください。",
 	"ui.version.available":              "新しいバージョンがあります",
 	"ui.version.reload":                 "ページを再読み込みすると更新されます。",
+	"ui.session.logged_out":             "ログイン状態ではなくなりました",
+	"ui.session.log_in_again":           "新しいタブでもう一度ログインしてから、ここで保存してください。",
 	"ui.confirm.title":                  "確認してください",
 	"ui.confirm.title_action":           "「%s」を実行しますか？",
 	"ui.confirm.message":                "続行してもよろしいですか？",

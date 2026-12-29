@@ -584,7 +584,7 @@ test('a toast a redirect cuts short shows on the next page, once', () => {
         now += 2_000;
         centre.show({ message: 'Request failed' });
         centre.show(saved);
-        centre.noteRedirect({ detail: { ctx: { hx: { redirect } } } });
+        centre.noteAnswer({ detail: { ctx: { hx: { redirect } } } });
         now += after;
         centre.carryOver();
         return centre;
@@ -612,5 +612,72 @@ test('a toast a redirect cuts short shows on the next page, once', () => {
     } finally {
         globalThis.window = previous.window;
         Date.now = previous.now;
+    }
+});
+
+// A save, a live field or a polled table whose session had ended took the page
+// to the sign-in page, and what was typed on it was gone.
+test('a page with unsaved edits stays when its user must sign in again, and says so once', () => {
+    const previousDocument = globalThis.document;
+    let unsaved = true;
+    globalThis.document = {
+        forms: [{}, { __iridiumFormStateCoordinator: { hasUnsavedEdits: () => unsaved } }],
+        getElementById: () => null,
+    };
+    const centre = notifications();
+    centre.reflow = mutate => mutate();
+    const login = '/login?return=%2Forders%2F7';
+    // Answers a request, and returns whether the page still follows it.
+    const answer = (sourceEvent, { status = 200, ends = true, sourceElement } = {}) => {
+        let follows = true;
+        centre.noteAnswer({
+            detail: {
+                ctx: {
+                    sourceEvent,
+                    sourceElement,
+                    hx: ends ? { redirect: login } : {},
+                    response: { status, headers: new Headers(ends ? { 'X-Iridium-Sign-In': 'true' } : {}) },
+                },
+            },
+            preventDefault() { follows = false; },
+        });
+        return follows;
+    };
+    const shown = () => centre.toasts.filter(toast => !toast.isRemoving);
+    const poll = { type: 'poll', isTrusted: false };
+    const save = { type: 'submit', isTrusted: true };
+
+    try {
+        assert.equal(answer(poll), false);
+        assert.deepEqual(
+            shown().map(toast => [toast.message, toast.signInURL, toast.mustBeDismissed]),
+            [['ui.session.logged_out', login, true]],
+        );
+        assert.equal(answer(save), false);
+        assert.equal(shown().length, 1, 'it is shown once');
+
+        centre.toasts = [];
+        assert.equal(answer(poll), false);
+        assert.equal(shown().length, 0, 'a poll leaves it closed');
+        for (const again of [save, { type: 'submit', isTrusted: false }, { type: 'input', isTrusted: true }]) {
+            centre.toasts = [];
+            assert.equal(answer(again), false);
+            assert.equal(shown().length, 1, `${again.type} says it again`);
+        }
+
+        answer(poll, { status: 403, ends: false });
+        assert.equal(shown().length, 1, 'a refusal is no sign of a user');
+        answer(save, { status: 422, ends: false });
+        assert.equal(shown().length, 0, 'it goes once the server knows the user again');
+
+        const link = { closest: () => null, getAttribute: () => null, matches: selector => selector.startsWith('a[') };
+        assert.equal(answer({ type: 'click', isTrusted: true }, { sourceElement: link }), true, 'a link leaves the page');
+        unsaved = false;
+        centre.redirecting = false;
+        assert.equal(answer(poll), true, 'with nothing unsaved the page goes to sign in');
+        assert.equal(centre.redirecting, true);
+        assert.equal(shown().length, 0);
+    } finally {
+        globalThis.document = previousDocument;
     }
 });

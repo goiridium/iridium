@@ -349,15 +349,17 @@ test('Back or Forward closes an open modal without asking about its form again',
     }
 });
 
-// A field's tooltip opens in the document body, so a click on it landed
-// outside the dialog and closed the modal.
-test('a click on a tooltip leaves the modal open', () => {
+// A field's tooltip opens in the document body, and a toast lies over the
+// modal, so a click on either landed outside the dialog and closed it.
+test('a click on a tooltip or a toast leaves the modal open', () => {
     const modal = createModal();
     let closed = 0;
     modal.close = () => { closed++; };
 
-    modal.handleClickOutside({ target: { closest: selector => (selector.includes('.ir-tooltip') ? {} : null) } });
-    assert.equal(closed, 0);
+    for (const over of ['.ir-tooltip', '.ir-toast-container']) {
+        modal.handleClickOutside({ target: { closest: selector => (selector.split(', ').includes(over) ? {} : null) } });
+        assert.equal(closed, 0, over);
+    }
 
     modal.handleClickOutside({ target: { closest: () => null } });
     assert.equal(closed, 1);

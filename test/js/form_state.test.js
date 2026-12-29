@@ -1452,3 +1452,47 @@ test('a form its page reload does not hold sends its requests at once', t => {
     page.form.__iridiumFormStateCoordinator.onConfigRequest(live);
     assert.equal(live.defaultPrevented, false);
 });
+
+test('a form knows whether it holds something that is not saved', () => {
+    const name = input('Name', 'Ada');
+    const secret = input('Password', '', { type: 'password', dataset: { iridiumUnretained: '' } });
+    const form = formWith(input('_iridium_state', 'token', { type: 'hidden' }), name, secret);
+    const coordinator = createFormStateCoordinator(form);
+    assert.equal(coordinator.hasUnsavedEdits(), false, 'as it was opened');
+
+    name.value = 'Ada Lovelace';
+    assert.equal(coordinator.hasUnsavedEdits(), true, 'something typed');
+    coordinator.acceptedSnapshot = snapshotFormState(form);
+    assert.equal(coordinator.hasUnsavedEdits(), false, 'a save took it');
+    coordinator.acceptedServerDirty = true;
+    assert.equal(coordinator.hasUnsavedEdits(), true, 'a live request took it');
+
+    coordinator.acceptedServerDirty = false;
+    secret.value = 'typed';
+    assert.equal(coordinator.hasUnsavedEdits(), true, 'a password, which is in no snapshot');
+    coordinator.destroy();
+});
+
+// An upload field writes its stored files into the form after the form's first
+// snapshot, so a page nobody had touched seemed to hold something unsaved.
+test('the files an upload field came with are not an edit', () => {
+    const photo = id => input('Photos', id, { type: 'hidden', dataset: { iridiumMultiple: 'true' } });
+    const controls = [input('_iridium_state', 'token', { type: 'hidden' })];
+    const form = formWith(...controls);
+    const inputs = form.querySelectorAll;
+    form.querySelectorAll = selector => (selector.includes('[data-current-files]')
+        ? [{ dataset: { name: 'Photos', currentFiles: '["a","b"]' } }, { dataset: { name: 'Cover', currentFiles: '[""]' } }]
+        : inputs(selector));
+    const coordinator = createFormStateCoordinator(form);
+    const holding = (...files) => {
+        form.elements = [...controls, ...files.map(photo), input('Cover', '', { type: 'hidden', dataset: { iridiumMultiple: 'true' } })];
+        return coordinator.hasUnsavedEdits();
+    };
+
+    assert.equal(holding('a', 'b'), false);
+    assert.equal(holding('a', 'b', 'c'), true, 'one added');
+    assert.equal(holding('a'), true, 'one removed');
+    assert.equal(holding('b', 'a'), true, 'moved');
+    assert.equal(holding(''), true, 'all removed');
+    coordinator.destroy();
+});

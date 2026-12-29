@@ -280,6 +280,8 @@ var Zh = map[string]string{
 	"ui.sse.refresh_page":               "刷新页面",
 	"ui.version.available":              "有新版本可用",
 	"ui.version.reload":                 "重新加载页面即可更新。",
+	"ui.session.logged_out":             "您已不再处于登录状态",
+	"ui.session.log_in_again":           "请在新标签页中重新登录，然后在此处保存。",
 	"ui.confirm.title":                  "确认",
 	"ui.confirm.title_action":           "要执行“%s”吗？",
 	"ui.confirm.message":                "要继续吗？",

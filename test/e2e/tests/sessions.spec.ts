@@ -53,6 +53,20 @@ async function save(page: Page, form: Locator) {
 
 const noteTitled = (page: Page, title: string) => page.locator('tbody tr', { hasText: title });
 
+/** The message on a page that stays when its user has to sign in again. */
+const signInMessage = (page: Page) => page.locator('.ir-toast-item', { hasText: 'You are no longer logged in' });
+
+/** Follows the message's link and signs in, on the tab it opens. */
+async function signInFromTheMessage(page: Page, landing: RegExp, who: 'ada' | 'bob' = 'ada') {
+  await expect(signInMessage(page)).toContainText('Log in again in a new tab, then save here.');
+  const opened = page.context().waitForEvent('page');
+  await signInMessage(page).getByRole('link', { name: 'Log in' }).click();
+  const tab = await opened;
+  await tab.waitForURL(/\/members\/login\?return=/);
+  await signIn(tab, who, landing);
+  return tab;
+}
+
 test.describe('Sessions', () => {
   // The browser's CSRF token and the forms' drafts were replaced at every
   // sign-in, so each form left open was refused as out of date, and what was
@@ -109,17 +123,60 @@ test.describe('Sessions', () => {
     await expect(noteTitled(other, 'Minutes')).toHaveCount(1);
   });
 
-  test('a save after signing out in the next window asks to sign in', async ({ page, context }) => {
+  // Each of these took the page to sign in, and what was typed was gone.
+  test('a save after signing out in the next window waits for its user', async ({ page, context }) => {
     await signIn(page, 'ada');
     await page.goto(WRITE_URL);
     await waitForCoordinator(page, '#content form');
-    await page.locator('#content input[name="Title"]').fill('Late');
+    const form = page.locator('#content form');
+    await form.locator('input[name="Title"]').fill('Late');
     const other = await context.newPage();
     await other.goto('/members/note');
     await signOut(other);
 
-    await page.locator('#content form button[type="submit"]').click();
-    await expect(page).toHaveURL(/\/members\/login\?return=/);
+    await save(page, form);
+    await expect(signInMessage(page)).toBeVisible();
+    await signIn(other, 'ada');
+    expect(await save(page, form)).toBe(200);
+    await expect(signInMessage(page)).toHaveCount(0);
+    await expect(noteTitled(other, 'Late')).toHaveCount(1);
+  });
+
+  test('a live field and a save after the session has ended wait for its user', async ({ page, context }) => {
+    await signIn(page, 'ada');
+    await page.goto(WRITE_URL);
+    await waitForCoordinator(page, '#content form');
+    const form = page.locator('#content form');
+    await form.locator('input[name="Title"]').fill('Plans');
+    await endSession(context);
+    await form.locator('input[name="Topic"]').fill('Budget');
+    await expect(signInMessage(page)).toBeVisible();
+    await signInMessage(page).getByRole('button').click();
+    await expect(signInMessage(page)).toHaveCount(0);
+    await save(page, form);
+
+    const tab = await signInFromTheMessage(page, /\/members\/note\/write$/);
+    await expect(form.locator('input[name="Topic"]')).toHaveValue('Budget');
+    expect(await save(page, form)).toBe(200);
+    await tab.goto('/members/note');
+    await expect(noteTitled(tab, 'Plans')).toContainText('Budget');
+  });
+
+  // The table took its page to sign in by itself, a second after the session
+  // ended.
+  test('a modal over a polled table waits for its user to sign in again', async ({ page, context }) => {
+    await signIn(page, 'ada');
+    await page.getByRole('button', { name: 'Quick note' }).click();
+    const modal = page.locator('#global-modal form');
+    await modal.locator('input[name="Title"]').fill('Groceries');
+    await waitForCoordinator(page, '#global-modal form');
+    await endSession(context);
+
+    await signInFromTheMessage(page, /\/members\/note$/);
+    await expect(signInMessage(page)).toHaveCount(0);
+    await expect(modal.locator('input[name="Title"]')).toHaveValue('Groceries');
+    expect(await save(page, modal)).toBe(200);
+    await expect(noteTitled(page, 'Groceries')).toHaveCount(1);
   });
 
   // A page made for one user must never act for the next.
@@ -138,6 +195,24 @@ test.describe('Sessions', () => {
     await other.reload();
     await expect(noteTitled(other, 'Welcome')).toHaveCount(1);
     await expect(noteTitled(other, 'Private')).toHaveCount(0);
+  });
+
+  // It waits for its own user, not for whoever its message signs in.
+  test('a page that waits for its user is refused once another has signed in', async ({ page, context }) => {
+    await signIn(page, 'ada');
+    await page.goto(WRITE_URL);
+    await waitForCoordinator(page, '#content form');
+    const form = page.locator('#content form');
+    await form.locator('input[name="Title"]').fill('Private');
+    await endSession(context);
+    await save(page, form);
+
+    const tab = await signInFromTheMessage(page, /\/members\/note\/write$/, 'bob');
+    expect(await save(page, form)).toBe(403);
+    expect(await save(page, form)).not.toBe(200);
+    await tab.goto('/members/note');
+    await expect(noteTitled(tab, 'Welcome')).toHaveCount(1);
+    await expect(noteTitled(tab, 'Private')).toHaveCount(0);
   });
 
   // The stream of a tab left open went on under the browser's old ID, and
@@ -171,15 +246,12 @@ test.describe('Sessions', () => {
     await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
     await expect(ended).toHaveCount(0);
 
+    // With nothing typed on it, the page goes to sign in, and back.
     await signIn(page, 'ada');
-    await page.goto(WRITE_URL);
-    await page.locator('#content input[name="Title"]').fill('Late');
     await endSession(context);
-    await page.locator('#content form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/members\/login\?return=/);
     await expect(ended).toBeVisible();
-    // Back to the page the save was made from.
-    await signIn(page, 'ada', /\/members\/note\/write$/);
+    await signIn(page, 'ada');
 
     await signOut(page);
     await expect(ended).toHaveCount(0);

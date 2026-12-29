@@ -18,6 +18,7 @@ import (
 func redirectToLogin(w http.ResponseWriter, r *http.Request, loginPath string) {
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Redirect", loginPath)
+		w.Header().Set(routes.SignInHeader, "true")
 		w.WriteHeader(http.StatusOK)
 		return
 	}

@@ -24,6 +24,7 @@ func init() {
 type Note struct {
 	ID    uint
 	Title string
+	Topic string
 	Body  string
 }
 
@@ -42,7 +43,7 @@ func ResetNotes() {
 }
 
 // NewNoteResource lists the notes in a table that asks for them again every
-// second, and writes one on another page, or there in a modal.
+// second, and writes one on another page. Either page writes one in a modal.
 func NewNoteResource() resource.IResource[Note] {
 	ResetNotes()
 	source := slicedriver.New(&notes, &notesMu)
@@ -52,8 +53,12 @@ func NewNoteResource() resource.IResource[Note] {
 			Operation(enum.FormOperationCreate.String()).
 			Schema(
 				fields.NewInput[Note]("Title").Required(),
+				fields.NewInput[Note]("Topic").Live(),
 				fields.NewTextArea[Note]("Body"),
 			)
+	}
+	inModal := func(id string) *page.HeaderAction[Note] {
+		return page.NewHeaderAction[Note](id).Label("Quick note").ModalForm(note(id))
 	}
 	return resource.New[Note]("Note").
 		Pages(
@@ -62,11 +67,13 @@ func NewNoteResource() resource.IResource[Note] {
 				PollInterval(time.Second).
 				Columns(
 					columns.NewText[Note]("Title").Sortable(),
+					columns.NewText[Note]("Topic"),
 					columns.NewText[Note]("Body"),
 				)).
-				Title("Notes"),
+				Title("Notes").
+				HeaderActions(inModal("table-note")),
 			pages.NewPanelFormPage[Note]("write", "write", note("write-note")).
 				Title("Write a note").
-				HeaderActions(page.NewHeaderAction[Note]("quick-note").Label("Quick note").ModalForm(note("quick-note"))),
+				HeaderActions(inModal("quick-note")),
 		)
 }

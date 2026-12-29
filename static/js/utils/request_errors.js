@@ -37,5 +37,10 @@ export function isRefusedForItsUser(ctx) {
         Boolean(token) && token !== ctx?.request?.headers?.['X-CSRF-Token'];
 }
 
+// Whether an answer sends the browser to sign in, for want of a user.
+export function sendsToSignIn(ctx) {
+    return ctx?.response?.headers?.get?.('X-Iridium-Sign-In') === 'true';
+}
+
 // A request that never reached the server; see requestErrorToastID.
 export const NETWORK_ERROR_TOAST_ID = 'ir-request-network-error';

@@ -1,6 +1,6 @@
 import { adoptTableStateOwner, clearSavedTableStates, dropSharedTableStates, forgetTableStateOwner } from '../utils/table_state.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
-import { isLiveRefresh, isRefusedForItsUser } from '../utils/request_errors.js';
+import { isLiveRefresh, isRefusedForItsUser, sendsToSignIn } from '../utils/request_errors.js';
 
 function isSameOrigin(action, locationRef = globalThis.location) {
     if (!locationRef?.origin) return true;
@@ -66,12 +66,12 @@ export function registerSecurity(Alpine) {
 
     // The CSRF token lasts for the session, but the server issues a new one
     // when the session changes. Every response advertises the current token.
-    // A page whose user has signed out elsewhere keeps its own, which is good
-    // again once they sign in, until the person does something on it.
+    // A page whose user has signed out elsewhere, or whose session has ended,
+    // keeps its own: that one is good again once they sign in.
     onHtmxEvent('htmx:after:request', (e) => {
         const ctx = e.detail?.ctx;
         const newToken = ctx?.response?.headers.get('X-CSRF-Token');
-        if (newToken && !isRefusedForItsUser(ctx)) Alpine.store('security').csrf = newToken;
+        if (newToken && !isRefusedForItsUser(ctx) && !sendsToSignIn(ctx)) Alpine.store('security').csrf = newToken;
     });
 
     Alpine.store('security', {

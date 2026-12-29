@@ -175,6 +175,10 @@ func TestRequireUserAccountAsksTheAppsGuard(t *testing.T) {
 	if want := "https://accounts.example/login?next=%2Fadmin%2Forders"; response.Header().Get("HX-Redirect") != want {
 		t.Fatalf("an htmx request from a guest: HX-Redirect %q, want %q", response.Header().Get("HX-Redirect"), want)
 	}
+	// A page with unsaved edits stays: it has to tell this redirect from others.
+	if response.Header().Get(routes.SignInHeader) != "true" {
+		t.Fatalf("an htmx request from a guest: %s %q, want true", routes.SignInHeader, response.Header().Get(routes.SignInHeader))
+	}
 
 	for name, g := range map[string]guard.Guard{"failing guard": &outsideGuard{err: errors.New("session store unavailable")}, "no guard": nil} {
 		if response, seen := serve(g, false); response.Code != http.StatusInternalServerError || seen != nil {

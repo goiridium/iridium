@@ -280,6 +280,8 @@ var Es = map[string]string{
 	"ui.sse.refresh_page":               "No se pudo reconectar después de varios intentos. Actualice la página.",
 	"ui.version.available":              "Hay una nueva versión disponible",
 	"ui.version.reload":                 "Vuelva a cargar la página para actualizarla.",
+	"ui.session.logged_out":             "Su sesión ya no está abierta",
+	"ui.session.log_in_again":           "Vuelva a iniciar sesión en una pestaña nueva y luego guarde aquí.",
 	"ui.confirm.title":                  "Confirme la acción",
 	"ui.confirm.title_action":           "¿%s?",
 	"ui.confirm.message":                "¿Seguro que desea continuar?",
