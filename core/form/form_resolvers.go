@@ -1046,6 +1046,12 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	lifecycleManager.setActionPreparation(func() (func(), error) {
 		return prepareActionFileReferences(ctx, lifecycleManager)
 	})
+	stays := func() bool {
+		definition := lifecycleManager.definition
+		return (definition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !definition.ReloadAfterSubmitBool)) &&
+			!hasNavigationResponse(ctx.Base.Writer.Header())
+	}
+	lifecycleManager.staysAfterAction = func() bool { return stays() && !createdRecordOutsideRoute(ctx) }
 	results, err = lifecycleManager.RunPreparedActionLifecycle()
 	if err != nil {
 		var he *HaltError
@@ -1106,8 +1112,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 
 	navigationResponse := hasNavigationResponse(ctx.Base.Writer.Header())
 	var rerendered *FormConcrete
-	stays := (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse
-	if stays && createdRecordOutsideRoute(ctx) {
+	if stays() && createdRecordOutsideRoute(ctx) {
 		// The save moved this create draft to the new record, but the
 		// form still posts to a create route that cannot address it.
 		// Answer with a fresh create draft instead: a "create another"
@@ -1115,7 +1120,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 		// redirects to its edit page from the action.
 		return v.resolveFill(ctx.Base.Writer, ctx.Base.Request)
 	}
-	if stays {
+	if stays() {
 		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
 		if err != nil {
 			return nil, err

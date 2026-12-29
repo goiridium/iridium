@@ -1360,3 +1360,34 @@ both changed, the one without a hook emptied last: 422
   Reason = ! This field is required
 `)
 }
+
+// A save whose form doesn't stay asks its fields nothing once it is stored: a
+// callback that fails by then would answer it with an error.
+func TestAStoredSaveDoesNotFailOnItsFields(t *testing.T) {
+	for name, after := range map[string]func(ctx tripForm){
+		"the page reloads":               func(tripForm) {},
+		"its hook leads to another page": func(ctx tripForm) { ctx.Redirect("trips") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			stored := false
+			a := use(t, "edit", func(def *form.FormDefinitionResolvable[trip]) {
+				def.Schema(fields.NewInput[trip]("Name").LabelFn(func(tripField) (string, error) {
+					if stored {
+						return "", errors.New("the names can't be read")
+					}
+					return "Name", nil
+				})).RerenderAfterSubmit(name != "the page reloads").AfterAction(func(ctx tripForm) error {
+					stored = true
+					after(ctx)
+					return nil
+				})
+			})
+			if response := a.save(change("Name", "Gala")); response.Code != http.StatusOK || response.Header().Get("HX-Location")+response.Header().Get("HX-Refresh") == "" {
+				t.Errorf("the save answered %d, %v: %s", response.Code, response.Header(), response.Body)
+			}
+			if name := (*a.rows)[0].Name; name != "Gala" {
+				t.Errorf("the save stored %q", name)
+			}
+		})
+	}
+}

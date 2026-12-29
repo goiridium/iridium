@@ -128,7 +128,7 @@ func countedWizard(d *slicedriver.SliceDriver[countedTask], id string, ran callb
 
 // serveCountedForms starts an app whose pages show the counted forms: a list
 // with a row action that opens one in a modal, a page per operation, one that
-// stays as it is after a save, and a wizard.
+// stays as it is after a save, one that leaves for the list, and a wizard.
 func serveCountedForms(t *testing.T, ran callbackRuns) *http.ServeMux {
 	t.Helper()
 	configureStatefulForms(t)
@@ -151,6 +151,10 @@ func serveCountedForms(t *testing.T, ran callbackRuns) *http.ServeMux {
 			pages.NewPanelFormPage[countedTask]("create", "create", counted("create")).Operation("create"),
 			pages.NewPanelFormRecordPage[countedTask]("edit", "{id}/edit", counted("edit")).Operation("edit"),
 			pages.NewPanelFormRecordPage[countedTask]("stay", "{id}/stay", counted("stay").RerenderAfterSubmit()).Operation("edit"),
+			pages.NewPanelFormRecordPage[countedTask]("leave", "{id}/leave", counted("leave").RerenderAfterSubmit().AfterAction(func(ctx *ctxform.FormSubmit[countedTask]) error {
+				ctx.Redirect("tasks")
+				return nil
+			})).Operation("edit"),
 			pages.NewPanelFormRecordPage[countedTask]("view", "{id}/view", counted("view")).Operation("view"),
 			pages.NewPanelFormRecordPage[countedTask]("steps", "{id}/steps", countedWizard(d, "steps", ran)).Operation("edit"),
 		),
@@ -181,12 +185,13 @@ remote search                                 1      1        2      0        0 
 upload                                        1      1        3      1        1        1       0       0            0      0
 upload removed                                1      1        3      1        1        1       0       0            0      0
 save: refused                                 2      3        7      3        3        5       0       1            1      0
-save                                          3      4       10      4        4        6       0       2            2      0
+save                                          3      3        9      3        3        5       0       1            1      0
 save: the form stays                          3      4       10      4        4        6       0       2            2      0
-save: a record created                        3      4       10      4        4        6       1       2            2      0
+save: its AfterAction leaves the page         3      3        9      3        3        5       0       1            1      0
+save: a record created                        3      3        9      3        3        5       1       1            1      0
 modal: opened                                 2      1        5      1        1        1       0       1            1      0
 modal: a field changed                        2      3        7      3        4        5       0       1            1      0
-modal: saved                                  3      4       10      4        4        6       0       2            2      0
+modal: saved                                  3      3        9      3        3        5       0       1            1      0
 wizard: opened                                2      1        0      1        0        0       0       2            0      0
 wizard: a field shows the next step           2      1        0      1        0        0       0       2            0      0
 `
@@ -238,6 +243,8 @@ wizard: a field shows the next step           2      1        0      1        0 
 	count("save", http.StatusOK, func() *httptest.ResponseRecorder { return edit.save(edited("Title", "Paint the barn")) })
 	stay := open(t, mux, tasks+"/1/stay")
 	count("save: the form stays", http.StatusOK, func() *httptest.ResponseRecorder { return stay.save(edited("Title", "Paint the fence")) })
+	leave := open(t, mux, tasks+"/1/leave")
+	count("save: its AfterAction leaves the page", http.StatusOK, func() *httptest.ResponseRecorder { return leave.save(edited("Title", "Paint the hall")) })
 	create := open(t, mux, tasks+"/create")
 	count("save: a record created", http.StatusOK, func() *httptest.ResponseRecorder { return create.save(edited("Title", "Mow the lawn")) })
 

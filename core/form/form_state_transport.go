@@ -1782,8 +1782,10 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 		return nil, errors.New("form state lifecycle is unavailable")
 	}
 	// Hooks are allowed to derive state after the first resolution. Ensure the
-	// final HTML and the sealed contract describe that same generation.
-	if lifecycle.State.Generation() != lifecycle.resolvedGeneration {
+	// final HTML and the sealed contract describe that same generation. A
+	// response that keeps the form as it is renders no fields, and keeps the
+	// contract.
+	if !preserveContract && lifecycle.State.Generation() != lifecycle.resolvedGeneration {
 		touched := result.TouchedFields
 		result = lifecycle.resolveForm()
 		result.TouchedFields = touched
@@ -1802,7 +1804,6 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 	if err != nil {
 		return nil, err
 	}
-	// A response that keeps the form as it is renders no fields.
 	if !preserveContract {
 		concrete.TouchedFields = lifecycle.State.TouchedPaths()
 		if err := describePendingUploads(ctx, lifecycle, result); err != nil {

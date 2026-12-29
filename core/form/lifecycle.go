@@ -151,6 +151,10 @@ type formLifecycle struct {
 	// actionPreparationCommit finishes the staged changes once the action
 	// has completed.
 	actionPreparationCommit func()
+	// staysAfterAction, when set, reports whether the response to a completed
+	// action renders the form again. When it doesn't, nothing reads the fields
+	// as the action left them, so they aren't resolved for it.
+	staysAfterAction func() bool
 }
 
 // markStateCanonical records that the resolver has already converted the
@@ -1387,7 +1391,9 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 		if err := flm.syncDisplayValues(); err != nil {
 			return nil, err
 		}
-		results = flm.resolveForm()
+		if flm.staysAfterAction == nil || flm.staysAfterAction() {
+			results = flm.resolveForm()
+		}
 	}
 
 	// An Action that returns without error has completed the submit, so the
