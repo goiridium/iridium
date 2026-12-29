@@ -430,16 +430,24 @@ func (d *SliceDriver[T]) FindByIDs(ctx context.Context, ids []string, _ ...strin
 	return result, nil
 }
 
-// syncNextID moves the next ID past every numeric ID in the store, so that a
-// record appended to the slice outside the driver doesn't have its ID handed
-// out again. Call it with the write lock held.
-func (d *SliceDriver[T]) syncNextID() {
-	for i := 0; i < d.store.Len(); i++ {
-		if stored := d.store.Get(i); stored != nil {
-			if n, err := strconv.ParseUint(core.GetID[T](stored), 10, 64); err == nil && uint(n) >= *d.nextID {
-				*d.nextID = uint(n) + 1
-			}
+// syncNextID moves the next ID past every numeric ID in the store and in
+// written, the records a call brings, so that none is handed out again: the
+// slice may hold records appended outside the driver, and a new record may
+// come before one with an ID of its own. Call it with the write lock held.
+func (d *SliceDriver[T]) syncNextID(written []*T) {
+	pass := func(item *T) {
+		if item == nil {
+			return
 		}
+		if n, err := strconv.ParseUint(core.GetID[T](item), 10, 64); err == nil && uint(n) >= *d.nextID {
+			*d.nextID = uint(n) + 1
+		}
+	}
+	for i := 0; i < d.store.Len(); i++ {
+		pass(d.store.Get(i))
+	}
+	for _, item := range written {
+		pass(item)
 	}
 }
 
@@ -480,18 +488,13 @@ func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 
 	// Every record has its ID before the first is stored, for the same reason.
-	d.syncNextID()
+	d.syncNextID(v)
 	for _, item := range v {
-		if item == nil {
+		if item == nil || idAssigned[T](core.GetID[T](item)) {
 			continue
 		}
-		currentID := core.GetID[T](item)
-		if !idAssigned[T](currentID) {
-			if err := d.number(item); err != nil {
-				return nil, err
-			}
-		} else if n, err := strconv.ParseUint(currentID, 10, 64); err == nil && uint(n) >= *d.nextID {
-			*d.nextID = uint(n) + 1
+		if err := d.number(item); err != nil {
+			return nil, err
 		}
 	}
 	for _, item := range v {
@@ -554,7 +557,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
 	visible := d.scopedIndexByID()
-	d.syncNextID()
+	d.syncNextID(v)
 
 	for _, item := range v {
 		if item == nil {
@@ -580,10 +583,6 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 				}
 			}
 			d.store.Append(item)
-		}
-
-		if n, err := strconv.ParseUint(id, 10, 64); err == nil && uint(n) >= *d.nextID {
-			*d.nextID = uint(n) + 1
 		}
 	}
 
