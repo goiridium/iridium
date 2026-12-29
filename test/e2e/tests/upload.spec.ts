@@ -939,11 +939,25 @@ test.describe('File upload - several files in one field', () => {
     await page.getByLabel('Title').fill('No photos');
     await expect(photos(page)).toHaveCount(0);
     await page.getByLabel('Title').fill('Photos after all');
-    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual(['new.txt', ...stored]);
+    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual([...stored, 'new.txt']);
     await saveForm(page);
     expect((await storedAlbum(page)).Photos).toHaveLength(4);
     await page.reload();
-    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual(['new.txt', ...stored]);
+    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual([...stored, 'new.txt']);
+  });
+
+  // FilePond puts a new file first in its list: it was shown above the stored
+  // ones, and saved before them.
+  test('new files go below the stored ones, in the order they were picked', async ({ page }) => {
+    const { Photos: before } = await storedAlbum(page);
+    await page.goto('/test/album/1/edit');
+    await expect(photos(page).locator('.filepond--item')).toHaveCount(3, { timeout: 10_000 });
+    await photos(page).locator('.filepond--browser').setInputFiles([makeTempFile('one.txt', 'one'), makeTempFile('two.txt', 'two')]);
+    await expect(photos(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(2, { timeout: 10_000 });
+
+    await expect.poll(() => shownPhotos(page)).toEqual(['cover.txt', 'back.txt', 'side.txt', 'one.txt', 'two.txt']);
+    await saveForm(page);
+    expect((await storedAlbum(page)).Photos.slice(0, 3)).toEqual(before);
   });
 
   // FilePond kept the limits the page had loaded with: it refused files the

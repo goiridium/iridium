@@ -36,6 +36,8 @@ export function createFilePond(input, options, filePond) {
         // FilePond holds a finished upload back for up to 1.5 s, for its
         // progress to be seen, and the form can't be saved meanwhile.
         allowMinimumUploadDuration: false,
+        // A new file goes below those the field holds, not above them.
+        itemInsertLocation: 'after',
         ...options,
         allowSyncAcceptAttribute: false,
     });
