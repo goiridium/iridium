@@ -756,6 +756,8 @@ test.describe("A phone's own date picker", () => {
     await gotoForm(page, '/test/city/phone-dates');
     const phone = page.getByLabel('Founded');
     await expect(phone).toHaveAttribute('type', 'date');
+    // Its tabindex="1" put it before everything else on the page.
+    await expect(phone).not.toHaveAttribute('tabindex');
     await page.locator('form button[type="submit"]').click();
     await expect(phone).toHaveAttribute('aria-invalid', 'true');
     await expect(phone).toHaveAccessibleDescription(/required/i);

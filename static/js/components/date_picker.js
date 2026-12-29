@@ -372,6 +372,9 @@ export const date_picker = () => ({
         const given = [].concat(dates ?? []);
         if (this.fp.selectedDates?.length < given.length) this.select(given);
         this.noteDates();
+        // flatpickr gives a phone's own input the tabindex 1, which puts it
+        // before everything else on the page.
+        this.fp.mobileInput?.removeAttribute('tabindex');
         this.fp.altInput?.addEventListener('click', () => this.openPicker());
         this.fp.altInput?.addEventListener('keydown', event => this.handleInputKeydown(event));
         this.syncOwnInput();
