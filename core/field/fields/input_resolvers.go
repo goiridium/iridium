@@ -102,13 +102,20 @@ func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 	return inputConcrete, nil
 }
 
-// integerModelFields caches integerModelField by model type and data path.
+// integerModelFields caches integerModelField by modelField.
 var integerModelFields sync.Map
+
+// modelField names a field of a model by the model's type and the field's data
+// path. Two packages may each have a models.Item, so the type's name won't do.
+type modelField struct {
+	model reflect.Type
+	path  string
+}
 
 // integerModelField reports whether the model field at a form data path holds
 // an integer.
 func integerModelField(modelType reflect.Type, path string) bool {
-	key := modelType.String() + "\x00" + path
+	key := modelField{model: modelType, path: path}
 	if cached, ok := integerModelFields.Load(key); ok {
 		return cached.(bool)
 	}
