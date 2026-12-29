@@ -205,7 +205,7 @@ func (cpp *PanelFormPage[T]) WidgetsOneAtATime(on ...bool) *PanelFormPage[T] {
 	return cpp
 }
 
-// HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
+// HeaderActions replaces the page's header actions, displayed on the right side of its header: pass them all in one call.
 func (cpp *PanelFormPage[T]) HeaderActions(headerActions ...actions.IActionResolvable[T]) *PanelFormPage[T] {
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)

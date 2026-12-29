@@ -467,10 +467,11 @@ const (
 	rowActionsRoutes     = "table/row-actions"
 )
 
-// HeaderActions registers actions rendered as buttons in the table's
-// header bar.  These run at the table level, not per-row — typical
-// uses are "Create new", "Export CSV", "Refresh".  Each action's
-// callback fires on the table-level driver, not on a specific row.
+// HeaderActions replaces the table's header actions, rendered as buttons
+// in its header bar: pass them all in one call.  These run at the table
+// level, not per-row — typical uses are "Create new", "Export CSV",
+// "Refresh".  Each action's callback fires on the table-level driver, not
+// on a specific row.
 func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	rt.Actionable.RemoveSource(headerActionsRoutes)
 	for _, a := range actions {

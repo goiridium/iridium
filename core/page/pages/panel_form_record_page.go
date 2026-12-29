@@ -259,7 +259,7 @@ func (cpp *PanelFormRecordPage[T]) WidgetsOneAtATime(on ...bool) *PanelFormRecor
 	return cpp
 }
 
-// HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
+// HeaderActions replaces the page's header actions, displayed on the right side of its header: pass them all in one call.
 // An action without a driver of its own loads its record with the page form's.
 func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.ActionResolvable[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T]) *PanelFormRecordPage[T] {
 	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))

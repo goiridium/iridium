@@ -71,7 +71,7 @@ func (cpp *{{.Name}}) WidgetsOneAtATime(on ...bool) *{{.Name}} {
 	return cpp
 }
 
-// HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
+// HeaderActions replaces the page's header actions, displayed on the right side of its header: pass them all in one call.
 {{if .Option3}}// An action without a driver of its own loads its record with the page form's.
 func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))

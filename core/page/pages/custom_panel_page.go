@@ -183,7 +183,7 @@ func (cpp *CustomPanelPage) WidgetsOneAtATime(on ...bool) *CustomPanelPage {
 	return cpp
 }
 
-// HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
+// HeaderActions replaces the page's header actions, displayed on the right side of its header: pass them all in one call.
 func (cpp *CustomPanelPage) HeaderActions(headerActions ...actions.IActionResolvable[any]) *CustomPanelPage {
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
