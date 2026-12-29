@@ -460,7 +460,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The package variables `sse.MaxStreams`, `sse.MaxStreamsPerClient`, `sse.AnonymousStreamLifetime` and `sse.RecheckInterval` are the config's `Streams` (`Max`, `PerClient`, `AnonymousLifetime`, `Recheck`), so each app sets its own. A setting left at zero takes its default, and a negative limit or lifetime turns it off: 0 no longer means no limit. **Migration:** Move the assignments to the config (`cfg.Streams.Max = 500`), writing -1 where 0 meant no limit. (Core redesign)
 - [ ] `ErrorPages` answers a panic beneath it as it does any other 500: with the panel's error page, or the error toast for htmx, once it has reported it (config `ErrorReporter`). A panic used to go past it to `Recovery`, which answers with a plain message. **Migration:** None with `middleware.Recovery`, which stays first in `Middleware` for the routes `ErrorPages` doesn't wrap. A middleware of the app's own that recovers panics to report them, listed outside `ErrorPages`, no longer sees these: set `ErrorReporter`, or list that middleware after `ErrorPages`.
 
-## Panels, pages and navigation (28)
+## Panels, pages and navigation (29)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -490,6 +490,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `core/page/panel` is now `core/page/pages`, `package pages`, and `core/page/panel/IPanel` is part of it (PG49). **Migration:** Change both imports to `github.com/goiridium/iridium/core/page/pages` (one import), drop the `pagepanel` and `panelPage` aliases, and write `pages.` for the pages and for what was `IPanel.`; run `go generate` so generated alias files import the new path. A local variable named `pages` hides the package in its scope: rename it. (Owner request)
 - [ ] `NavTopMenu.WithAppDefaults` takes the config whose `AppName`, `AppDescription` and `AppIcon` it fills in. **Migration:** `menu.WithAppDefaults(config.From(r.Context()))`. (Core redesign)
 - [ ] An HTMX navigation reloads the whole page when it leaves one of the app's panels for another, judged by the app's own panels (its requests carry them) instead of every panel mounted in the process; a panel served without an app knows only itself. **Migration:** Register panels that link to each other with one app (`RegisterPanels`). (Core redesign)
+- [ ] Plain HTML that a custom page's `Content` writes has a look of its own: `h1` to `h6` in sizes, `p`, lists with bullets and numbers, underlined links, `code` and a `pre` that scrolls. They looked like any other text. An element with a `class` or `style`, and everything in it, stays as it was, and so do Iridium's components; other pages don't change. **Migration:** Where a custom page counted on the bare look, give the element, or one around it, a class. Any rule of your own stylesheet for these elements wins over Iridium's.
 
 ## Boot, config, logging and CLI (21)
 

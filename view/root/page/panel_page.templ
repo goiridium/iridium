@@ -111,7 +111,7 @@ templ (p *PanelPage) Component() {
 					}
 				}
 			</div>
-			<div class="ir-panel-page-content" data-vertical-padding={ string(p.VerticalPaddingStr) }>
+			<div class="ir-panel-page-content" data-vertical-padding={ string(p.VerticalPaddingStr) } data-app-content?={ p.AppContentBool }>
 				@p.PanelPageInstance.ContentObj
 			</div>
 			<div class={ widgetsContainerClass(p.FooterColumnsMap) }>

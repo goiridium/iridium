@@ -175,6 +175,7 @@ func registerCustomPageResolvers() {
 						Slug:       v.SlugStr,
 						ContentObj: v.ContentObj,
 					},
+					AppContentBool: true,
 				}, nil
 			},
 		)

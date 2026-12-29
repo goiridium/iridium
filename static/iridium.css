@@ -6258,6 +6258,76 @@ html[data-iridium-animation-mode="none"] {
   }
 }
 
+/* A custom page's own HTML. The reset makes a heading, a list or a link look
+   like any other text; here each gets a look, in the theme's colours. An
+   element with a class or a style of its own is left as it is, with everything
+   in it, and so is a link that holds one: that covers every component of
+   Iridium's. Any rule of the app's wins over these. */
+@layer base {
+  :where([data-app-content]) :is(h1, h2, h3, h4, h5, h6, p, ul, ol, li, pre, code, a):not(:where(
+    [class],
+    [style],
+    [data-app-content] :is([class], [style], [data-form-card]) *,
+    a:has([class], [style])
+  )) {
+    &:where(h1, h2, h3, h4, h5, h6) {
+      @apply mt-6 mb-2 text-base leading-tight font-semibold;
+    }
+
+    &:where(h1) {
+      @apply text-2xl leading-tight;
+    }
+
+    &:where(h2) {
+      @apply text-xl leading-tight;
+    }
+
+    &:where(h3) {
+      @apply text-lg leading-tight;
+    }
+
+    &:where(p, ul, ol, pre) {
+      @apply my-3;
+    }
+
+    &:where(ul, ol) {
+      @apply list-disc ps-6;
+    }
+
+    &:where(ol) {
+      @apply list-decimal;
+    }
+
+    &:where(li) {
+      @apply my-1;
+    }
+
+    &:where(a) {
+      @apply text-primary underline underline-offset-4;
+    }
+
+    &:where(code) {
+      @apply rounded-sm bg-muted px-1 py-0.5 text-[0.875em];
+    }
+
+    &:where(pre) {
+      @apply overflow-x-auto rounded-md bg-muted p-3 text-sm;
+    }
+
+    &:where(pre code) {
+      @apply bg-transparent p-0 text-[1em];
+    }
+
+    &:where(:first-child) {
+      @apply mt-0;
+    }
+
+    &:where(:last-child) {
+      @apply mb-0;
+    }
+  }
+}
+
 /* Textarea */
 @layer components {
   .ir-form textarea,
