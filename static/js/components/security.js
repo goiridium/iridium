@@ -10,7 +10,24 @@ function isSameOrigin(action, locationRef = globalThis.location) {
     }
 }
 
+// What a person does on a page, by mouse, touch, keyboard or the browser's Back.
+const PERSON_EVENTS = ['pointerdown', 'click', 'keydown', 'input', 'change', 'wheel', 'drop', 'popstate'];
+
+// A request sent this long after the last of those is the page's own.
+const PERSON_REQUEST_WINDOW_MS = 5000;
+
+// personWatcher returns whether the person did something just now. Events a
+// script dispatches aren't theirs, and one a component stops still counts.
+function personWatcher(windowRef = globalThis.window) {
+    let lastSeen = -Infinity;
+    const note = event => { if (event.isTrusted) lastSeen = Date.now(); };
+    PERSON_EVENTS.forEach(name => windowRef.addEventListener(name, note, { capture: true, passive: true }));
+    return () => Date.now() - lastSeen <= PERSON_REQUEST_WINDOW_MS;
+}
+
 export function registerSecurity(Alpine) {
+    const personIsActive = personWatcher();
+
     // Signing in or out (HX-Trigger: ClearHTMXSession) clears what the last
     // user left in this browser: each table's saved search, filters and sorts.
     // The next page records its user as their owner.
@@ -38,6 +55,9 @@ export function registerSecurity(Alpine) {
         // switches it to cors must still not send them the session's token.
         if (isSameOrigin(ctx.request.action)) {
             ctx.request.headers['X-CSRF-Token'] = Alpine.store('security').csrf;
+            // A poll or a live refresh with nobody there: the server doesn't
+            // take it for activity, so an unattended session still ends.
+            if (!personIsActive()) ctx.request.headers['X-Iridium-Background'] = 'true';
         }
         const field = ctx.sourceElement?.dataset?.iridiumLiveField;
         if (field) ctx.request.headers['X-Iridium-Field'] = field;

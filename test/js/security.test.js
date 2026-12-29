@@ -243,3 +243,60 @@ test('two apps on one origin keep their saved table states apart', () => {
         globalThis.window = previousWindow;
     }
 });
+
+// A table polled every two seconds kept its page's session alive for as long
+// as the page stayed open, whether or not anybody was there: the server took
+// each poll for something the person did.
+test('a request the page makes by itself says so', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousLocation = globalThis.location;
+    const previousNow = Date.now;
+    const bodyListeners = new Map();
+    const windowListeners = new Map();
+    let now = 1_000_000;
+    Date.now = () => now;
+    globalThis.document = {
+        querySelector: () => null,
+        addEventListener() {},
+        body: { addEventListener(name, callback) { bodyListeners.set(name, callback); } },
+    };
+    globalThis.window = {
+        addEventListener(name, callback, options) { windowListeners.set(name, { callback, options }); },
+    };
+    globalThis.location = { href: 'https://admin.example.test/admin/orders', origin: 'https://admin.example.test' };
+
+    const isMarked = (action = '/admin/orders/table/data') => {
+        const headers = {};
+        bodyListeners.get('htmx:before:request')({ detail: { ctx: { request: { headers, action } } } });
+        return headers['X-Iridium-Background'] === 'true';
+    };
+    const person = (name, isTrusted = true) => windowListeners.get(name).callback({ type: name, isTrusted });
+
+    try {
+        registerSecurity({ store() { return {}; } });
+        assert.equal(isMarked(), true, 'a poll on a page nobody has touched');
+
+        for (const name of ['pointerdown', 'click', 'keydown', 'input', 'change', 'wheel', 'drop', 'popstate']) {
+            now += 60_000;
+            assert.equal(isMarked(), true, `a poll a minute before ${name}`);
+            person(name);
+            assert.equal(isMarked(), false, `the request ${name} makes`);
+            now += 4_000;
+            assert.equal(isMarked(), false, `a request 4 seconds after ${name}`);
+            now += 2_000;
+            assert.equal(isMarked(), true, `a poll 6 seconds after ${name}`);
+            assert.equal(windowListeners.get(name).options?.capture, true, `${name} counts when a component stops it`);
+        }
+
+        now += 60_000;
+        person('input', false);
+        assert.equal(isMarked(), true, 'an event a script dispatches is not the person');
+        assert.equal(isMarked('https://other.example/collect'), false, 'another site is not told');
+    } finally {
+        Date.now = previousNow;
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.location = previousLocation;
+    }
+});

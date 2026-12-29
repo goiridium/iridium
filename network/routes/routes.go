@@ -38,4 +38,9 @@ const (
 	// NavRouteHeader carries a page's signed route values to the sidebar,
 	// and back on the sidebar's refresh.
 	NavRouteHeader string = "Iridium-Nav-Route"
+
+	// BackgroundHeader is "true" on a request a page makes by itself, such
+	// as a poll or a live refresh with nobody using the page. It is not
+	// activity: the user's session isn't renewed for it.
+	BackgroundHeader string = "X-Iridium-Background"
 )

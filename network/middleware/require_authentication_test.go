@@ -15,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 // account is a user the tests sign in as.
@@ -148,25 +149,38 @@ type refreshingGuard struct {
 func (g *refreshingGuard) Refresh(http.ResponseWriter, *http.Request) { g.refreshed++ }
 
 // A guard that keeps sessions alive is asked to for each request let through
-// with a user, and not for a guest's.
+// with a user, and not for a guest's, nor for one the page makes by itself: a
+// polled table kept its session alive with nobody there. The page's own
+// requests still need the session.
 func TestRequireUserAccountRefreshesTheSession(t *testing.T) {
 	useAuthApp(t)
-	serve := func(g *refreshingGuard) {
-		t.Helper()
-		apptest.Config().Guard = g
-		handler := RequireUserAccount(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-		request := withPanelPath(httptest.NewRequest(http.MethodGet, "/admin/orders", nil), "/admin")
-		handler.ServeHTTP(httptest.NewRecorder(), request)
-	}
-
-	signedIn := &refreshingGuard{outsideGuard: outsideGuard{user: &account{id: "7"}}}
-	serve(signedIn)
-	if signedIn.refreshed != 1 {
-		t.Errorf("a signed-in user's request refreshed the session %d times, want 1", signedIn.refreshed)
-	}
-	guest := &refreshingGuard{}
-	serve(guest)
-	if guest.refreshed != 0 {
-		t.Errorf("a guest's request refreshed the session %d times, want 0", guest.refreshed)
+	user := outsideGuard{user: &account{id: "7"}}
+	for name, c := range map[string]struct {
+		guard      *refreshingGuard
+		background bool
+		refreshed  int
+		served     bool
+	}{
+		"a signed-in user's request":                {&refreshingGuard{outsideGuard: user}, false, 1, true},
+		"a page's own request for a signed-in user": {&refreshingGuard{outsideGuard: user}, true, 0, true},
+		"a guest's request":                         {&refreshingGuard{}, false, 0, false},
+		"a page's own request for a guest":          {&refreshingGuard{}, true, 0, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			apptest.Config().Guard = c.guard
+			served := false
+			handler := RequireUserAccount(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { served = true }))
+			request := withPanelPath(httptest.NewRequest(http.MethodGet, "/admin/orders/table/data", nil), "/admin")
+			if c.background {
+				request.Header.Set(routes.BackgroundHeader, "true")
+			}
+			handler.ServeHTTP(httptest.NewRecorder(), request)
+			if c.guard.refreshed != c.refreshed {
+				t.Errorf("it refreshed the session %d times, want %d", c.guard.refreshed, c.refreshed)
+			}
+			if served != c.served {
+				t.Errorf("it was served: %t, want %t", served, c.served)
+			}
+		})
 	}
 }

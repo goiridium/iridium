@@ -202,12 +202,14 @@ type IridiumConfig struct {
 	// session cookie, or the app's own, for users who sign in elsewhere.
 	// Without one nobody is signed in, and RequireUserAccount answers 500.
 	Guard guard.Guard
-	// SessionMaxAge is how long a signed-in session lasts without activity.
-	// Defaults to 8 hours. With Iridium's own sign-in (sessionguard), each
-	// request through RequireUserAccount renews it, up to the guard's
-	// MaxLifetime (a day) after sign-in. Sessions are cookies with nothing
-	// stored on the server, so signing out does not revoke a copy of the
-	// cookie: it works until it expires.
+	// SessionMaxAge is how long a signed-in session lasts while the person
+	// does nothing. Defaults to 8 hours. With Iridium's own sign-in
+	// (sessionguard), each request through RequireUserAccount renews it, up
+	// to the guard's MaxLifetime (a day) after sign-in, except those a page
+	// makes by itself: a table that polls or refreshes live doesn't keep an
+	// unattended page signed in. Sessions are cookies with nothing stored on
+	// the server, so signing out does not revoke a copy of the cookie: it
+	// works until it expires.
 	SessionMaxAge time.Duration
 	// LoginThrottle limits failed sign-ins and concurrent password checks in
 	// LoginUser outside development; the zero value takes the defaults. See
