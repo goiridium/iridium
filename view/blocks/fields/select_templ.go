@@ -373,7 +373,7 @@ func (s *Select) SelectButton() templ.Component {
 		// input that holds the value.
 		multiClass, _ := blocks.MergeClass("ir-select-trigger multi", s.GetAttributes())
 		singleClass, _ := blocks.MergeClass("ir-select-trigger single", s.GetAttributes())
-		triggerName := selectTriggerName(s.GetLabel(), s.GetAttributes())
+		triggerName := selectTriggerName(s)
 		triggerTabIndex := "0"
 		if s.IsDisabled() {
 			triggerTabIndex = "-1"

@@ -383,23 +383,26 @@ function formStateToken(form) {
 }
 
 // The field's label can't name FilePond's file input by id until FilePond has
-// built it: point the label at it and add the label to its name. A disabled
-// FilePond has no file input but keeps its drop label's for, which would
-// name a missing id, so that for is dropped.
+// built it: point the label at it and add the label to its name. A field that
+// shows no label adds its own name in words. A disabled FilePond has no file
+// input but keeps its drop label's for, which would name a missing id, so that
+// for is dropped.
 export function labelFileInput(root, documentRef = globalThis.document) {
-    const labelID = root?.dataset?.labelId;
-    const label = labelID ? documentRef?.getElementById?.(labelID) : null;
+    const { labelId, label: text } = root?.dataset ?? {};
+    const label = labelId ? documentRef?.getElementById?.(labelId) : null;
     const input = root?.querySelector?.('.filepond--browser');
     if (!input) {
         root?.querySelector?.('.filepond--drop-label label[for]')?.removeAttribute?.('for');
         return;
     }
-    if (!label || !input.id) return;
-    label.htmlFor = input.id;
-    // FilePond's own names stay. The label's id changes with the position of
+    if (!input.id || (!label && !text)) return;
+    if (label) label.htmlFor = input.id;
+    else input.setAttribute('aria-label', text);
+    // FilePond's own names stay, after the label or the input itself, which
+    // stands for its aria-label. The label's id changes with the position of
     // the field's repeater row: an earlier one goes.
-    const own = (input.getAttribute('aria-labelledby') || '').split(/\s+/).filter(id => id.startsWith('filepond--'));
-    const names = [labelID, ...own].join(' ');
+    const own = (input.getAttribute('aria-labelledby') || '').split(/\s+/).filter(id => id.startsWith('filepond--') && id !== input.id);
+    const names = [label ? labelId : input.id, ...own].join(' ');
     if (input.getAttribute('aria-labelledby') !== names) input.setAttribute('aria-labelledby', names);
 }
 

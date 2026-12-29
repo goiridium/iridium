@@ -44,7 +44,7 @@ templ (ta *TextArea) Component() {
             if ta.GetRows() > 0 {
                 rows={ta.GetRows()}
             }
-            {csp.WithHTMXNonce(ctx, withValidationAttrs(ta, textareaAttrs))...}
+            {csp.WithHTMXNonce(ctx, controlAttrs(ta, textareaAttrs))...}
         >{ content }</textarea>
     }
 

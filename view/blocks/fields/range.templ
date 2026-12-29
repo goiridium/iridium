@@ -40,7 +40,7 @@ templ (r *Range) Component() {
 				x-ref="input"
 				x-model="val"
 				value={ value }
-				{ csp.WithHTMXNonce(ctx, withValidationAttrs(r, r.GetAttributes()))... }
+				{ csp.WithHTMXNonce(ctx, controlAttrs(r, r.GetAttributes()))... }
 			/>
 			<div class="text-center text-sm text-muted-foreground">
 				<span dir="auto" x-text="val"></span>

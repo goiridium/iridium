@@ -21,13 +21,14 @@ type ViewFormField interface {
 
 templ Label(field ViewFormField) {
     {{
-        // A label has nothing to show when there is no text, no tooltip, and the
-        // field isn't required. In that case we render no label markup at all —
-        // an empty <label> still occupies vertical space and pushes the input
-        // down / off-center (e.g. the table row-select checkbox and the
-        // page-size select, which intentionally have no label).
-        showRequired := field.IsRequired() && !field.ShouldHideRequired()
-        hasLabelContent := field.GetLabel() != "" || field.GetTooltip() != "" || showRequired
+        // A label has nothing to show when there is no text and no tooltip. In
+        // that case we render no label markup at all — an empty <label> still
+        // occupies vertical space and pushes the input down / off-center (e.g.
+        // the table row-select checkbox and the page-size select, which
+        // intentionally have no label).
+        // The required mark belongs to the label's text: alone, it marks nothing.
+        showRequired := field.GetLabel() != "" && field.IsRequired() && !field.ShouldHideRequired()
+        hasLabelContent := field.GetLabel() != "" || field.GetTooltip() != ""
         target := labelTarget(field)
     }}
     if field.IsInline() {

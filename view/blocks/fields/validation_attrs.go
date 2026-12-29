@@ -51,3 +51,12 @@ func withValidationAttrs(field validatedField, attrs templ.Attributes) templ.Att
 	}
 	return merged
 }
+
+// controlAttrs returns the attributes of a field's control: its own, in attrs,
+// with a name when it has no label and with its validation state.
+func controlAttrs(field interface {
+	validatedField
+	namedField
+}, attrs templ.Attributes) templ.Attributes {
+	return withValidationAttrs(field, withName(field, attrs))
+}

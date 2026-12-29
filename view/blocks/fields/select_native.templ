@@ -36,7 +36,7 @@ templ (s *SelectNative) Component() {
                     id={ s.GetID() }
                     value={ s.optionText(ctx, currentValue) }
                     disabled?={ s.IsDisabled() }
-                    {csp.WithHTMXNonce(ctx, withValidationAttrs(s, inputAttrs))...}
+                    {csp.WithHTMXNonce(ctx, controlAttrs(s, inputAttrs))...}
                 />
             } else {
                 {{ selectClass, selectAttrs := blocks.MergeClass("ir-select", s.GetAttributes()) }}
@@ -46,7 +46,7 @@ templ (s *SelectNative) Component() {
                     name={ s.GetName() }
                     disabled?={ s.IsDisabled() }
                     required?={ s.IsRequired() }
-                    {csp.WithHTMXNonce(ctx, withValidationAttrs(s, selectAttrs))...}
+                    {csp.WithHTMXNonce(ctx, controlAttrs(s, selectAttrs))...}
                 >
                     if currentValue != "" && !s.HasOption(currentValue) {
                         // Still submitted, so that the save refuses it.

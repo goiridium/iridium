@@ -64,7 +64,7 @@ templ (c *Color) Component() {
 						value={ value }
 					}
 					class={ inputClass }
-					{ csp.WithHTMXNonce(ctx, withValidationAttrs(c, inputAttrs))... }
+					{ csp.WithHTMXNonce(ctx, controlAttrs(c, inputAttrs))... }
 				/>
 			</span>
 			<span class="ir-color-value" dir="auto" x-text="val">{ value }</span>

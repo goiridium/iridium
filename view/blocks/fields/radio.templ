@@ -36,7 +36,7 @@ templ (r *Radio) Component() {
 		// other fields' label row (tooltip, required icon, description). A
 		// <label> can't point at a group, so the fieldset names it instead.
 		labelledBy := ""
-		if r.GetLabel() != "" || r.GetTooltip() != "" || (r.IsRequired() && !r.ShouldHideRequired()) {
+		if r.GetLabel() != "" {
 			labelledBy = LabelID(r.GetID())
 		}
 	}}
@@ -50,7 +50,7 @@ templ (r *Radio) Component() {
 			if labelledBy != "" {
 				aria-labelledby={ labelledBy }
 			}
-            { csp.WithHTMXNonce(ctx, withValidationAttrs(r, fieldsetAttrs))... }
+            { csp.WithHTMXNonce(ctx, controlAttrs(r, fieldsetAttrs))... }
 		>
 			for _, option := range r.GetOptions().Items() {
 				{{ isChecked := slices.Contains(currentValues, option.Key) }}

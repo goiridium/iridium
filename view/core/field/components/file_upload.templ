@@ -8,6 +8,7 @@ import "strings"
 import "fmt"
 import blockfields "github.com/goiridium/iridium/view/blocks/fields"
 import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/internal/words"
 
 type FileUpload struct {
     *fields.FileUploadConcrete
@@ -135,6 +136,8 @@ templ fileUploadInner(fp *FileUpload) {
         data-endpoint={fp.UploadEndpointStr}
         if fp.GetLabel() != "" {
             data-label-id={ blockfields.LabelID(fp.GetID()) }
+        } else {
+            data-label={ words.Label(fp.GetName()) }
         }
 		{ csp.HTMXNonceAttrs(ctx)... }
 		{ csp.WithHTMXNonce(ctx, fp.AttributesMap)... }

@@ -460,7 +460,7 @@ func inputField(i *Input) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "input", csp.WithHTMXNonce(ctx, withValidationAttrs(i, inputAttrs)))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "input", csp.WithHTMXNonce(ctx, controlAttrs(i, inputAttrs)))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -533,8 +533,25 @@ test('the field label is pointed at the file input FilePond built', () => {
     assert.equal(label.htmlFor, 'filepond--browser-x');
     assert.equal(attributes.get('aria-labelledby'), 'Logo-label filepond--drop-label-x');
 
-    // No label (an unlabelled field): nothing to do.
-    assert.doesNotThrow(() => labelFileInput({ dataset: {}, querySelector: () => input }, documentRef));
+});
+
+// Without a label, a file input was announced as "Drag & drop your files",
+// whichever field it was.
+test('a file input without a label is named after its field', () => {
+    const attributes = new Map([['aria-labelledby', 'filepond--drop-label-x']]);
+    const input = {
+        id: 'filepond--browser-x',
+        getAttribute: name => attributes.get(name) ?? null,
+        setAttribute: (name, value) => attributes.set(name, value),
+    };
+    const root = { dataset: { label: 'Floor plan' }, querySelector: () => input };
+    const documentRef = { getElementById: () => null };
+
+    labelFileInput(root, documentRef);
+    labelFileInput(root, documentRef);
+
+    assert.equal(attributes.get('aria-label'), 'Floor plan');
+    assert.equal(attributes.get('aria-labelledby'), 'filepond--browser-x filepond--drop-label-x');
 });
 
 // A live update took the label's for away, and nothing put it back. When the

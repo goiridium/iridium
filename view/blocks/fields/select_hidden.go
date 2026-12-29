@@ -1,25 +1,25 @@
 package fields
 
-import "github.com/a-h/templ"
+import (
+	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/blocks/bfield"
+)
 
-// selectNameAttributes are the attributes that name a control. A select
-// without a label of its own is named by one of them in its Attributes, which
-// belongs on the trigger a screen reader reads, not the hidden input.
-var selectNameAttributes = []string{"aria-label", "aria-labelledby"}
-
-// selectTriggerName is the trigger's aria-label or aria-labelledby, from the
-// select's Attributes, when the select has no label of its own.
-func selectTriggerName(label string, attributes templ.Attributes) templ.Attributes {
-	name := templ.Attributes{}
-	if label != "" {
-		return name
+// selectTriggerName names the trigger of a select without a label: as the
+// select's Attributes do, or by the field's name. The trigger is what a screen
+// reader reads, not the hidden input the other Attributes are on.
+func selectTriggerName(s bfield.ISelectBlock) templ.Attributes {
+	if s.GetLabel() != "" {
+		return nil
 	}
-	for _, key := range selectNameAttributes {
+	name := templ.Attributes{}
+	attributes := s.GetAttributes()
+	for _, key := range nameAttributes {
 		if value, ok := attributes[key]; ok {
 			name[key] = value
 		}
 	}
-	return name
+	return withName(s, name)
 }
 
 // withoutSelectName is a select's Attributes for its hidden input, without
@@ -29,7 +29,7 @@ func withoutSelectName(attributes templ.Attributes) templ.Attributes {
 	for key, value := range attributes {
 		rest[key] = value
 	}
-	for _, key := range selectNameAttributes {
+	for _, key := range nameAttributes {
 		delete(rest, key)
 	}
 	return rest
