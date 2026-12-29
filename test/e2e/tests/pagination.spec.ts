@@ -92,9 +92,9 @@ test.describe('Pagination - display', () => {
   test('table footer shows total record count', async ({ page }) => {
     await gotoTable(page);
 
-    // "Total: N records" text in the footer
+    // "Records: N" text in the footer
     const footer = page.locator('table + *, .table-footer, tfoot, [class*="footer"]').first();
-    await expect(page.locator('body')).toContainText('Total:');
+    await expect(page.locator('body')).toContainText('Records:');
   });
 
   test('table shows at most 10 rows by default', async ({ page }) => {

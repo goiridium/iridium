@@ -34,7 +34,7 @@ func TestPersistedNotificationRoutesEnforceCurrentUserOwnership(t *testing.T) {
 	if listResponse.Code != http.StatusOK {
 		t.Fatalf("expected list response 200, got %d", listResponse.Code)
 	}
-	if body := listResponse.Body.String(); !strings.Contains(body, "Mine") || !strings.Contains(body, "1 notification") || strings.Contains(body, "Secret") {
+	if body := listResponse.Body.String(); !strings.Contains(body, "Mine") || !strings.Contains(body, "Notifications: 1") || strings.Contains(body, "Secret") {
 		t.Fatalf("list did not preserve recipient isolation: %s", body)
 	}
 

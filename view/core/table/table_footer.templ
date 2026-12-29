@@ -30,7 +30,7 @@ templ (f *Footer) Component() {
                 @component
             }
             if f.LeftText != "" {
-                <span>{ totalRecordsLabel(ctx, f.Paginator.TotalRecords, f.LeftText) }</span>
+                <span>{ i18n.T(ctx, "ui.table.total_records", f.LeftText) }</span>
             }
         </div>
 
@@ -74,13 +74,4 @@ func perPageOptions(ctx context.Context, sizes []uint) []collections.Pair[string
 		options = append(options, collections.Option(strconv.FormatUint(uint64(size), 10), count.Text(ctx, int64(size))))
 	}
 	return options
-}
-
-// totalRecordsLabel is the footer's record count, with text the total as the
-// page writes it. One record has a message of its own.
-func totalRecordsLabel(ctx context.Context, total int64, text string) string {
-	if total == 1 {
-		return i18n.T(ctx, "ui.table.total_records_one")
-	}
-	return i18n.T(ctx, "ui.table.total_records", text)
 }

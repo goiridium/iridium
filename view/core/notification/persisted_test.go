@@ -34,7 +34,7 @@ func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {
 		t.Fatalf("expected notification content to be escaped: %s", html)
 	}
 	for _, expected := range []string{
-		"1 notification",
+		"Notifications: 1",
 		"hx-swap-oob=\"true\"",
 		"Mark all read",
 		"Clear all",
@@ -121,9 +121,9 @@ func TestPersistedSlideOverExposesStablePublicEvents(t *testing.T) {
 // The unread badge and the list's count are written for the reader's language.
 func TestPersistedNotificationCountsReadInTheReadersLanguage(t *testing.T) {
 	for locale, want := range map[string]struct{ badge, label, list string }{
-		"en": {">99+<", "1,234 unread notifications", "1,234 notifications"},
-		"de": {">99+<", "1.234 ungelesene Benachrichtigungen", "1.234 Benachrichtigungen"},
-		"ar": {">٩٩+<", "١٬٢٣٤ إشعارات غير مقروءة", "١٬٢٣٤ إشعارات"},
+		"en": {">99+<", "Unread notifications: 1,234", "Notifications: 1,234"},
+		"de": {">99+<", "Ungelesene Benachrichtigungen: 1.234", "Benachrichtigungen: 1.234"},
+		"ar": {">٩٩+<", "الإشعارات غير المقروءة: ١٬٢٣٤", "الإشعارات: ١٬٢٣٤"},
 	} {
 		ctx := context.WithValue(context.Background(), ctxkeys.Locale, locale)
 		var badge, list bytes.Buffer

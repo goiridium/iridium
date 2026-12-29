@@ -24,9 +24,9 @@ func TestATablesCountsReadAsItsNumberColumnsDo(t *testing.T) {
 		rows[i] = countedRow{ID: uint(i + 1), Price: 1300000}
 	}
 	for locale, want := range map[string]struct{ price, total, lastPage, pageSize string }{
-		"en": {"1,300,000", "Total: 12,340 records", "1,234", "50"},
-		"de": {"1.300.000", "Gesamt: 12.340 Datensätze", "1.234", "50"},
-		"ar": {"١٬٣٠٠٬٠٠٠", "الإجمالي: ١٢٬٣٤٠ سجلًا", "١٬٢٣٤", "٥٠"},
+		"en": {"1,300,000", "Records: 12,340", "1,234", "50"},
+		"de": {"1.300.000", "Datensätze: 12.340", "1.234", "50"},
+		"ar": {"١٬٣٠٠٬٠٠٠", "السجلات: ١٢٬٣٤٠", "١٬٢٣٤", "٥٠"},
 	} {
 		body := localizedTable(t, locale, "/posts/table/data", rows, func(definition *table.TableDefinition[countedRow]) {
 			definition.Columns(columns.NewText[countedRow]("Price").Numeric()).PerPage(10, 50)
@@ -55,6 +55,38 @@ func TestATablesCountsReadAsItsNumberColumnsDo(t *testing.T) {
 		for _, part := range []string{`"optionKeys":["10","50"]`, `"` + want.pageSize + `"]`} {
 			if !strings.Contains(config, part) {
 				t.Errorf("%s: the page sizes are %s, want %s among them", locale, config, part)
+			}
+		}
+	}
+}
+
+// The footer's count is a label and a number, which reads right with any
+// count. A sentence would need as many forms as the language has: French takes
+// the singular for 0, and Arabic has a form for 3 to 10 and another for 11 to 99.
+func TestATablesRecordCountReadsRightWithAnyNumber(t *testing.T) {
+	for _, c := range []struct {
+		locale string
+		rows   int
+		want   string
+	}{
+		{"en", 0, "Records: 0"},
+		{"en", 1, "Records: 1"},
+		{"en", 2, "Records: 2"},
+		{"fr", 0, "Enregistrements : 0"},
+		{"fr", 1, "Enregistrements : 1"},
+		{"ar", 1, "السجلات: ١"},
+		{"ar", 2, "السجلات: ٢"},
+	} {
+		for _, infinite := range []bool{false, true} {
+			body := localizedTable(t, c.locale, "/posts/table/data", make([]countedRow, c.rows), func(definition *table.TableDefinition[countedRow]) {
+				definition.Columns(columns.NewText[countedRow]("Price")).InfiniteScroll(infinite).InfiniteScrollingBottomBar(infinite)
+			})
+			doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.TrimSpace(doc.Find(".ir-table-footer-info").Text()); got != c.want {
+				t.Errorf("%s, infinite %t: the footer of %d records reads %q, want %q", c.locale, infinite, c.rows, got, c.want)
 			}
 		}
 	}

@@ -125,7 +125,7 @@ func TestLiveToggleAloneLeavesNoTopBar(t *testing.T) {
 	if !strings.Contains(markup, toggle) {
 		t.Fatalf("expected the live toggle in the footer, got %s", markup)
 	}
-	if strings.Index(markup, toggle) > strings.Index(markup, "Total:") {
+	if strings.Index(markup, toggle) > strings.Index(markup, "Records:") {
 		t.Fatalf("expected the live toggle before the record total, got %s", markup)
 	}
 }

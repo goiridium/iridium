@@ -63,9 +63,9 @@ func (f *Footer) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 string
-			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(totalRecordsLabel(ctx, f.Paginator.TotalRecords, f.LeftText))
+			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "ui.table.total_records", f.LeftText))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_footer.templ`, Line: 33, Col: 84}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_footer.templ`, Line: 33, Col: 73}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -136,15 +136,6 @@ func perPageOptions(ctx context.Context, sizes []uint) []collections.Pair[string
 		options = append(options, collections.Option(strconv.FormatUint(uint64(size), 10), count.Text(ctx, int64(size))))
 	}
 	return options
-}
-
-// totalRecordsLabel is the footer's record count, with text the total as the
-// page writes it. One record has a message of its own.
-func totalRecordsLabel(ctx context.Context, total int64, text string) string {
-	if total == 1 {
-		return i18n.T(ctx, "ui.table.total_records_one")
-	}
-	return i18n.T(ctx, "ui.table.total_records", text)
 }
 
 var _ = templruntime.GeneratedTemplate

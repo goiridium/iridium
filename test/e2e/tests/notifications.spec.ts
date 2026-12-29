@@ -732,7 +732,7 @@ test.describe('Notifications - persisted inbox', () => {
       const bounds = await panel.boundingBox();
       return Math.abs((bounds?.x ?? 0) + (bounds?.width ?? 0) - (page.viewportSize()?.width ?? 0));
     }).toBeLessThan(1);
-    await expect(page.locator('#ir-persisted-notifications-summary')).toHaveText('2 notifications');
+    await expect(page.locator('#ir-persisted-notifications-summary')).toHaveText('Notifications: 2');
     await expect(panel.getByText('First persisted')).toBeVisible();
     await expect(panel.getByText('Second persisted')).toBeVisible();
     await page.evaluate(() => {
@@ -773,7 +773,7 @@ test.describe('Notifications - persisted inbox', () => {
     await emptyListResponsePromise;
     await expect.poll(() => page.evaluate(() => (window as any).__persistedNotificationListSettles)).toBeGreaterThanOrEqual(3);
     await expect(panel.getByText('No notifications')).toBeVisible();
-    await expect(page.locator('#ir-persisted-notifications-summary')).toHaveText('0 notifications');
+    await expect(page.locator('#ir-persisted-notifications-summary')).toHaveText('Notifications: 0');
   });
 
   test('escape closes the inbox without changing the sidebar state', async ({ page }) => {

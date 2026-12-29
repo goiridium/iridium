@@ -1,7 +1,6 @@
 package notification
 
 import (
-	"context"
 	"fmt"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/internal/registry"
@@ -159,7 +158,7 @@ templ PersistedCount(unread int64) {
 
 templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 	<p id="ir-persisted-notifications-summary" hx-swap-oob="true" { csp.HTMXNonceAttrs(ctx)... } aria-live="polite">
-		{ persistedNotificationCountLabel(ctx, total) }
+		{ i18n.T(ctx, "ui.notifications.count_many", count.Arg(ctx, total)) }
 	</p>
 	<div class="ir-persisted-notifications-list-content">
 		if len(items) > 0 {
@@ -246,13 +245,6 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 			</div>
 		}
 	</div>
-}
-
-func persistedNotificationCountLabel(ctx context.Context, total int64) string {
-	if total == 1 {
-		return i18n.T(ctx, "ui.notifications.count_one")
-	}
-	return i18n.T(ctx, "ui.notifications.count_many", count.Arg(ctx, total))
 }
 
 templ persistedTypeIcon(notificationType string) {
