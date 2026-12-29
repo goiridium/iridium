@@ -39,6 +39,24 @@ func TestAFullClientQueueBecomesOneResync(t *testing.T) {
 	}
 }
 
+// A stream asked to end gets that message whatever else is waiting, and
+// nothing after it: the page's next stream catches up with the rest.
+func TestAReconnectIsTheLastMessageOfAQueue(t *testing.T) {
+	for name, waiting := range map[string]int{"a few messages": 3, "a full queue": ClientQueueLimit + 5} {
+		queue := newClientQueue()
+		for i := range waiting {
+			queue.push(messageKey("notify", i), "toast")
+		}
+		queue.push(messageKey(ReconnectEvent, nil), reconnectMessage)
+		for i := range ClientQueueLimit + 5 {
+			queue.push(messageKey("notify", i), "toast")
+		}
+		if got := queue.take(); len(got) != 1 || got[0] != reconnectMessage {
+			t.Errorf("after %s: take = %v, want the reconnect alone", name, got)
+		}
+	}
+}
+
 func TestMessageKeys(t *testing.T) {
 	record := func(id, origin string) RecordEventPayload {
 		return RecordEventPayload{RecordID: id, OriginInstance: origin, ChangedAt: time.Now().UnixMicro()}

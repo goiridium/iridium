@@ -103,6 +103,31 @@ test.describe('Sessions', () => {
     await expect(noteTitled(other, 'Private')).toHaveCount(0);
   });
 
+  // The stream of a tab left open went on under the browser's old ID, and
+  // brought the toasts sent to whoever had signed out.
+  test('signing out in one tab ends the notifications in the others', async ({ page, context }) => {
+    const send = (title: string) => context.request.post(`/e2e/notify?user=ada&title=${title}`);
+    const toast = (title: string) => page.locator('.ir-toast-item', { hasText: title });
+    await signIn(page, 'ada');
+    await page.goto(WRITE_URL);
+    await streamConnected(page);
+    await send('Payslip');
+    await expect(toast('Payslip')).toBeVisible();
+
+    const other = await context.newPage();
+    await other.goto('/members/note');
+    const reopened = page.waitForRequest(request => request.url().endsWith('/ir/sse'));
+    await signOut(other);
+    await reopened;
+    await send('Dismissal');
+    // Another toast, sent after it to whoever has this browser now, arrives.
+    await expect.poll(async () => {
+      await context.request.post('/e2e/notify?title=Anyone');
+      return toast('Anyone').count();
+    }).toBeGreaterThan(0);
+    await expect(toast('Dismissal')).toHaveCount(0);
+  });
+
   test('the login page says that a session ended, and not after signing out', async ({ page, context }) => {
     const ended = page.getByText('Your session ended. Log in to carry on.');
     await page.goto('/members/login');

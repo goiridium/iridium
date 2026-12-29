@@ -5,8 +5,15 @@ import { showServerToast } from '../utils/server_toasts.js';
 export const RESYNC_EVENT = 'iridium-resync';
 
 // The server sends this, and ends the stream, once the stream's authorization
-// has changed (the session expired, the user lost access to the panel).
+// has changed (the session expired, the user lost access to the panel) or the
+// browser has another user.
 export const RECONNECT_EVENT = 'iridium-reconnect';
+
+// Asked to reconnect again within this time, a page waits it out. Two pages
+// whose panels have different users would otherwise keep each other
+// reconnecting: the requests one catches up with change the browser's user
+// for the other.
+const RECONNECT_SPACING_MS = 10000;
 
 const isHidden = (documentRef = globalThis.document) => documentRef?.visibilityState === 'hidden';
 
@@ -47,6 +54,9 @@ export default () => ({
     resyncOnOpen: false,
     visibilityHandler: null,
     onlineHandler: null,
+
+    // When the next request from the server to reconnect is met at once.
+    reconnectAtOnceFrom: 0,
 
     // Backoff State
     reconnectAttempts: 0,
@@ -235,14 +245,19 @@ export default () => ({
             case RESYNC_EVENT:
                 resyncPage();
                 break;
-            case RECONNECT_EVENT:
+            case RECONNECT_EVENT: {
                 // Not a lost connection: open the new stream at once, with
                 // the cookies the browser has now, and catch up. A page whose
                 // session has gone is sent to sign in by the catch-up.
                 this.reconnectAttempts = 0;
                 this.resyncOnOpen = true;
-                this.connect();
+                const wait = Math.max(0, this.reconnectAtOnceFrom - Date.now());
+                this.reconnectAtOnceFrom = Date.now() + wait + RECONNECT_SPACING_MS;
+                this.disconnect();
+                if (wait > 0) this.reconnectTimeout = setTimeout(() => this.connect(), wait);
+                else this.connect();
                 break;
+            }
             case 'notify':
                 showServerToast(payload);
                 break;

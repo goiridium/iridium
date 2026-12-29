@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"uuid"
 
 	"github.com/goiridium/iridium/config"
@@ -18,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
 )
 
@@ -52,11 +54,13 @@ func configureCSRFCookie(cfg *config.IridiumConfig, session *sessions.Session, r
 // belong to the user the app's guard named when they were issued. When the
 // guard names someone else (a user signed in or out, through Iridium or
 // elsewhere, or a session ended), both are issued again, the anonymous ID is
-// dropped and the page is asked to clear the tables' saved state. A user who
-// signs in again after nobody else did gets their token and binding back, so
-// what they left open in other tabs still saves. A state-changing request made
-// for the last user and arriving for another signed-in one is refused; its
-// response carries the new token. A guard that fails leaves the token as it is.
+// dropped, the browser's event streams are asked to reconnect, as whoever is
+// there now, and the page is asked to clear the tables' saved state. A user
+// who signs in again after nobody else did gets their token and binding back,
+// so what they left open in other tabs still saves. A state-changing request
+// made for the last user and arriving for another signed-in one is refused;
+// its response carries the new token. A guard that fails leaves the token as
+// it is.
 func CSRF(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cfg := config.From(r.Context())
@@ -186,15 +190,24 @@ func changeUser(cfg *config.IridiumConfig, session *sessions.Session, owner stri
 	return token
 }
 
+// streamsEndAfter is how long the last user's streams outlast the request that
+// finds a new user: by then the browser has the cookies its answer sets, and
+// the pages open their next streams with those.
+const streamsEndAfter = time.Second
+
 // startBrowserOver drops what Iridium kept in the browser for its last user
 // beside the CSRF cookie: the anonymous ID, which the rest of the request no
-// longer sees, and, through ClearHTMXSession, the tables' saved state.
+// longer sees; the streams opened with it, which would go on receiving that
+// user's messages; and, through ClearHTMXSession, the tables' saved state.
 func startBrowserOver(cfg *config.IridiumConfig, w http.ResponseWriter, r *http.Request) *http.Request {
 	ctxbase.AddTrigger(w.Header(), "ClearHTMXSession", nil)
 	name := cfg.AnonCookieName()
-	if _, err := r.Cookie(name); err != nil {
+	last, err := r.Cookie(name)
+	if err != nil {
 		return r
 	}
+	broker := sse.From(r.Context())
+	time.AfterFunc(streamsEndAfter, func() { broker.SendToSession(last.Value, sse.ReconnectEvent, nil) })
 	http.SetCookie(w, sessions.NewCookie(name, "", cfg.CookieOptions(r, -1)))
 	r = r.Clone(r.Context())
 	kept := make([]string, 0, len(r.Cookies()))

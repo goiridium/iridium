@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -205,4 +206,47 @@ func TestAnAnonymousStreamEndsAfterItsLifetime(t *testing.T) {
 	}
 	cancel()
 	<-done
+}
+
+// A stream that is sent ReconnectEvent ends, whatever its client does with
+// the message. Other browsers' streams stay open.
+func TestAReconnectEndsTheStreamsItIsSentTo(t *testing.T) {
+	broker := setUpStreamLimitTest(t, -1, -1, -1)
+	server := httptest.NewServer(broker)
+	t.Cleanup(server.Close)
+
+	var streams [3]*http.Response
+	for i, browser := range []string{"leaving", "leaving", "staying"} {
+		streams[i], _ = openAnonymousStream(t, server, browser)
+	}
+	var bodies [3]atomic.Value
+	for i, stream := range streams {
+		go func() {
+			var body strings.Builder
+			for scanner := bufio.NewScanner(stream.Body); scanner.Scan(); bodies[i].Store(body.String()) {
+				body.WriteString(scanner.Text() + "\n")
+			}
+		}()
+	}
+	got := func(i int) string { body, _ := bodies[i].Load().(string); return body }
+	// sent sends event until the streams answer as they should: a stream
+	// joins the broker just after its response begins.
+	sent := func(browser, event string, answered func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(2 * time.Second); !answered(); time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("%s sent to %q: the streams received %q, %q and %q", event, browser, got(0), got(1), got(2))
+			}
+			broker.SendToSession(browser, event, nil)
+		}
+	}
+
+	sent("staying", "for-staying", func() bool { return strings.Contains(got(2), "for-staying") })
+	sent("leaving", "for-leaving", func() bool {
+		return strings.Contains(got(0), "for-leaving") && strings.Contains(got(1), "for-leaving")
+	})
+	asked := func(i int) bool { return strings.HasSuffix(strings.TrimSpace(got(i)), "data: "+reconnectMessage) }
+	sent("leaving", ReconnectEvent, func() bool { return asked(0) && asked(1) })
+	waitForOpenStreams(t, broker, 1)
+	sent("staying", "still-open", func() bool { return strings.Contains(got(2), "still-open") })
 }

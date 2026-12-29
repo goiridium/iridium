@@ -3,13 +3,17 @@ package middleware
 import (
 	"maps"
 	"net/http"
+	"slices"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
+	"github.com/goiridium/iridium/network/sse"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -28,6 +32,9 @@ type signInApp struct {
 	http.Handler
 	// got is what the page last saw.
 	got seen
+
+	mu          sync.Mutex
+	reconnected []string
 }
 
 // newSignInApp returns the app and a browser with its page open, signed in to
@@ -63,13 +70,28 @@ func newSignInApp(t *testing.T) (*signInApp, *browser) {
 		}
 	})
 
+	broker := sse.NewBroker()
+	broker.Relay(func(e sse.Envelope) {
+		if e.Key == sse.ReconnectEvent && e.SessionID != nil {
+			app.mu.Lock()
+			defer app.mu.Unlock()
+			app.reconnected = append(app.reconnected, *e.SessionID)
+		}
+	})
 	csrf := CSRF(mux)
 	app.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		csrf.ServeHTTP(w, withPanelPath(r, "/admin"))
+		csrf.ServeHTTP(w, withPanelPath(r.WithContext(sse.NewContext(r.Context(), broker)), "/admin"))
 	})
 	b := newBrowser(t)
 	b.open(app)
 	return app, b
+}
+
+// ended returns the anonymous IDs whose streams were asked to reconnect.
+func (app *signInApp) ended() []string {
+	app.mu.Lock()
+	defer app.mu.Unlock()
+	return slices.Clone(app.reconnected)
 }
 
 // openPage is what a tab holds: the token it sends, and what its form's draft
@@ -150,15 +172,21 @@ func TestSigningInAgainKeepsTheUsersOpenPages(t *testing.T) {
 }
 
 // Signing in while signed in, as the same user, renews the session and leaves
-// the browser's open pages alone.
+// the browser's open pages and their streams alone.
 func TestSigningInTwiceKeepsTheUsersOpenPages(t *testing.T) {
 	app, b := newSignInApp(t)
 	b.signIn(app, "ada")
 	left := b.open(app)
+	time.Sleep(streamsEndAfter + 100*time.Millisecond)
+	before := app.ended()
 
 	b.signIn(app, "ada")
 	if code := b.save(app, left); code != http.StatusOK || app.got.binding != left.binding || app.got.anonID != left.anonID {
 		t.Errorf("saving the page left open: status %d, given %+v, want what %+v holds", code, app.got, left)
+	}
+	time.Sleep(streamsEndAfter + 100*time.Millisecond)
+	if ended := app.ended(); len(ended) != len(before) {
+		t.Errorf("the user's own streams were ended: %q", ended[len(before):])
 	}
 }
 
@@ -228,6 +256,27 @@ func TestAnEndedSessionIsToldFromASignOut(t *testing.T) {
 	expect("still signed in", false)
 	b.endSession(app)
 	expect("after that session's end", true)
+}
+
+// The streams of a user's other tabs went on receiving the user's messages
+// after they had signed out. A change of the browser's user ends the streams
+// opened for the last one, by the anonymous ID they were opened with, once
+// the browser has the new user's cookies.
+func TestAChangeOfUserEndsTheLastUsersStreams(t *testing.T) {
+	app, b := newSignInApp(t)
+	guest := b.open(app)
+	b.signIn(app, "ada")
+	ada := b.open(app)
+	b.signOut(app)
+	b.open(app)
+	if early := app.ended(); len(early) != 0 {
+		t.Errorf("streams ended before the browser had its new cookies: %q", early)
+	}
+	time.Sleep(streamsEndAfter + 100*time.Millisecond)
+	ended := app.ended()
+	if len(ended) != 2 || !slices.Contains(ended, guest.anonID) || !slices.Contains(ended, ada.anonID) {
+		t.Errorf("the streams of %q ended, want the guest's (%s) and ada's (%s)", ended, guest.anonID, ada.anonID)
+	}
 }
 
 // Requests that arrive together once a user is back get the same values, so

@@ -38,6 +38,13 @@ func newClientQueue() *clientQueue {
 func (q *clientQueue) push(key, content string) {
 	q.mu.Lock()
 	switch {
+	case q.has(ReconnectEvent):
+		// The stream ends with it, and the page's next stream catches up.
+	case key == ReconnectEvent:
+		q.order = append(q.order[:0], key)
+		clear(q.pending)
+		q.pending[key] = reconnectMessage
+		q.overflow = false
 	case q.overflow:
 		// A resync is already pending; it covers this message too.
 	case q.has(key):
@@ -98,7 +105,7 @@ var uniqueMessageKey atomic.Uint64
 // replaces a pending one; every other message is kept.
 func messageKey(eventName string, payload any) string {
 	switch {
-	case strings.HasPrefix(eventName, "sync-"), eventName == ResyncEvent:
+	case strings.HasPrefix(eventName, "sync-"), eventName == ResyncEvent, eventName == ReconnectEvent:
 		return eventName
 	case eventName == feSyncPrefixEvent:
 		if p, ok := payload.(map[string]string); ok {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -99,8 +100,10 @@ func isAuthorized(r *http.Request) bool {
 }
 
 // ReconnectEvent asks a page to open its stream again. A stream sends it, and
-// then ends, once the check WithRecheck gave it fails; the page's new stream
-// is authorized afresh, with the cookies the browser has by then.
+// then ends, once the check WithRecheck gave it fails, or when the event is
+// sent to it (SendToSession, as the CSRF middleware does when the browser's
+// user changes); the page's new stream is authorized afresh, with the cookies
+// the browser has by then.
 const ReconnectEvent = "iridium-reconnect"
 
 var reconnectMessage = `{"type":"` + ReconnectEvent + `","payload":null}`
@@ -402,10 +405,14 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(w, ": keepalive\n\n")
 			flusher.Flush()
 		case <-queue.ready:
-			for _, msg := range queue.take() {
+			messages := queue.take()
+			for _, msg := range messages {
 				fmt.Fprintf(w, "data: %s\n\n", msg)
 			}
 			flusher.Flush()
+			if slices.Contains(messages, reconnectMessage) {
+				return
+			}
 		}
 	}
 }

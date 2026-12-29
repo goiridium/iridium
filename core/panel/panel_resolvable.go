@@ -723,10 +723,14 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 
 	identify := func(r *http.Request) (*http.Request, sseIdentity) {
 		var authorized *http.Request
+		broker := sse.From(r.Context())
 		probe := tools.ChainHandlers(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-			authorized = r
+			authorized = r.WithContext(sse.NewContext(r.Context(), broker))
 		}), chain...)
-		probe.ServeHTTP(&discardResponseWriter{header: http.Header{}}, r)
+		// Without a broker: the cookies the middleware sets here never reach
+		// the browser, so CSRF would find the browser's new user at every
+		// check, and end its other streams each time.
+		probe.ServeHTTP(&discardResponseWriter{header: http.Header{}}, r.WithContext(sse.NewContext(r.Context(), nil)))
 
 		identity := sseIdentity{authorized: authorized != nil}
 		subject := r
@@ -751,6 +755,9 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		request := r
 		if authorized != nil {
 			request = sse.WithAuthorized(authorized)
+			// The stream goes by the cookies the browser still has, so that
+			// CSRF ends it with the browser's others.
+			request.Header["Cookie"] = original.Header["Cookie"]
 		}
 		if identity != (sseIdentity{}) {
 			request = sse.WithRecheck(request, func() bool {

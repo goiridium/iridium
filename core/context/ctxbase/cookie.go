@@ -60,6 +60,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 // LogoutUser signs the request's user out through the app's guard, starts
 // this browser's Iridium state over as LoginUser does, and sends the browser
 // where the guard says: with Iridium's own sign-in, the panel's login page.
+// The streams of the browser's other tabs end with its next request.
 // Sessions are not stored on the server, so that sign-out does not revoke a
 // copy of the cookie taken earlier: it keeps working until it expires.
 func (c *Context) LogoutUser() error {
