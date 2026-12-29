@@ -27,6 +27,16 @@ const (
 	// can drop saved table state when its user changes.
 	BrowserOwner Key = "ir-browser-owner"
 
+	// SessionEnded is true for a guest whose browser's last user was signed
+	// out by the end of their session, not by ctx.LogoutUser, set by the CSRF
+	// middleware: a login page can say why it is shown.
+	SessionEnded Key = "ir-session-ended"
+	// AnonymousID holds the anonymous ID (ctx.AnonSession) of a browser that
+	// has none yet, set by the CSRF middleware: it goes with the form binding,
+	// so requests that arrive together, and a user who signs in again, get
+	// the same one.
+	AnonymousID Key = "ir-anonymous-id"
+
 	// FEIDOverride lets a host (e.g. the layout manager) render the SAME table or
 	// form definition multiple times on one page, each with a distinct front-end
 	// id. When present in the request context, FEIDable.ResolveFEID uses it
@@ -66,3 +76,7 @@ const (
 // browser. It is stored in sessions, not a context key, so it stays a plain
 // string: changing its text discards everyone's drafts.
 const FormBindingID = "ir-form-binding-id"
+
+// SignedOut names the session value, beside the CSRF token, that says the
+// browser's last user signed out (ctx.LogoutUser) until someone signs in.
+const SignedOut = "ir-signed-out"

@@ -32,11 +32,18 @@ type seen struct {
 	binding string
 	anonID  string
 	user    user.IUser
+	// sessionEnded is what a login page is told (ctxkeys.SessionEnded).
+	sessionEnded bool
 }
 
 func (b *browser) send(handler http.Handler, method string) (*httptest.ResponseRecorder, *http.Request) {
 	b.t.Helper()
-	request := httptest.NewRequest(method, "http://localhost/admin/orders", nil)
+	return b.visit(handler, method, "/admin/orders")
+}
+
+func (b *browser) visit(handler http.Handler, method, path string) (*httptest.ResponseRecorder, *http.Request) {
+	b.t.Helper()
+	request := httptest.NewRequest(method, "http://localhost"+path, nil)
 	for _, c := range b.cookies {
 		request.AddCookie(c)
 	}

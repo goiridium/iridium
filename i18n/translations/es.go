@@ -303,6 +303,7 @@ var Es = map[string]string{
 	"ui.example.customize":              "Esta página del panel se puede personalizar. Consulte la documentación para obtener más información.",
 	"ui.example.welcome_back":           "Bienvenido de nuevo",
 	"ui.example.sign_in_subtitle":       "Inicie sesión para continuar a su panel",
+	"ui.example.session_ended":          "Su sesión ha terminado. Inicie sesión para continuar.",
 	"ui.example.login":                  "Iniciar sesión",
 	"ui.example.email":                  "Correo electrónico",
 	"ui.example.password":               "Contraseña",

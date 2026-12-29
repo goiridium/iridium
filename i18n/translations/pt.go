@@ -303,6 +303,7 @@ var Pt = map[string]string{
 	"ui.example.customize":              "Esta página do painel pode ser personalizada. Consulte a documentação para obter detalhes.",
 	"ui.example.welcome_back":           "Bem-vindo de volta",
 	"ui.example.sign_in_subtitle":       "Entre para continuar para o seu painel",
+	"ui.example.session_ended":          "Sua sessão terminou. Entre para continuar.",
 	"ui.example.login":                  "Entrar",
 	"ui.example.email":                  "E-mail",
 	"ui.example.password":               "Senha",

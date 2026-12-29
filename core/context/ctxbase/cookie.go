@@ -13,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/password"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/gorilla/sessions"
 )
 
@@ -40,7 +41,9 @@ func (a *Context) appGuard() guard.Guard {
 //
 // Signing in starts this browser's Iridium state over as the new user's: a
 // new CSRF token, form drafts and anonymous ID from the next request on, and
-// the tables' saved search and filters cleared.
+// the tables' saved search and filters cleared. The user who was the last to
+// be signed in here gets their token, drafts and anonymous ID back, so the
+// forms they left open in other tabs still save (middleware.CSRF does this).
 func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	g, ok := c.appGuard().(guard.PasswordGuard)
 	if !ok {
@@ -69,18 +72,48 @@ func (c *Context) LogoutUser() error {
 		next = to
 	}
 	c.renewBrowserState()
+	c.markSignedOut()
 	c.HardRedirectRaw(next)
 	return nil
 }
 
 // renewBrowserState starts Iridium's state in this browser over for another
-// user: the CSRF token and form binding (issued again on the next request)
-// and the anonymous ID toasts go to, and asks its pages to clear the tables'
-// saved search and filters, which belong to whoever used it before.
+// user: the CSRF token and form binding, the anonymous ID toasts go to, and
+// the tables' saved search and filters, which belong to whoever used it
+// before. Behind the CSRF middleware the cookies are left to it: it renews
+// them on the browser's next request, once it knows whose that is, so that
+// a user who signs in again keeps their own.
 func (c *Context) renewBrowserState() {
+	c.Trigger("ClearHTMXSession", nil)
+	if c.behindCSRF() {
+		return
+	}
 	c.DestroyAnonSession()
 	c.DestroyCSRFToken()
-	c.Trigger("ClearHTMXSession", nil)
+}
+
+// behindCSRF reports whether the CSRF middleware handled the request.
+func (c *Context) behindCSRF() bool {
+	return c.Request.Context().Value(ctxkeys.CSRF) != nil
+}
+
+// markSignedOut records, beside the CSRF token, that the browser's user
+// signed out, so that a login page doesn't say their session ended
+// (ctxkeys.SessionEnded).
+func (c *Context) markSignedOut() {
+	if !c.behindCSRF() {
+		return
+	}
+	cfg := c.Config()
+	session, _ := cfg.CookieStore().Get(c.Request, cfg.CSRFCookieName())
+	if session == nil {
+		return
+	}
+	session.Values[ctxkeys.SignedOut] = true
+	dropCookie(c.Writer, cfg.CSRFCookieName())
+	if err := session.Save(c.Request, c.Writer); err != nil {
+		logger.Warn("LogoutUser: recording the sign-out failed: %v", err)
+	}
 }
 
 // ComparePassword reports whether plainPassword is the one hashedPassword was
@@ -106,7 +139,10 @@ func (a *Context) AnonSession() string {
 		return cookie.Value
 	}
 
-	newID := uuid.New().String()
+	newID, _ := a.Request.Context().Value(ctxkeys.AnonymousID).(string)
+	if newID == "" {
+		newID = uuid.New().String()
+	}
 	// In place of the expiry the CSRF middleware sends when the browser's
 	// user changes, which also hid the old ID from this request.
 	replaceCookie(a.Writer, sessions.NewCookie(cfg.AnonCookieName(), newID,
@@ -117,7 +153,8 @@ func (a *Context) AnonSession() string {
 // GetFormBindingID returns a random ID this browser keeps beside its CSRF
 // token, in Iridium's own cookie whatever the app's guard. Form drafts bind
 // to it, so a draft is this browser's; it lasts as long as the token, and
-// starts over with it when the browser's user changes.
+// starts over with it when the browser's user changes. A user who signs in
+// again gets it back with the token (middleware.CSRF).
 func (a *Context) GetFormBindingID() string {
 	if a == nil || a.Request == nil || a.Writer == nil {
 		return ""
@@ -228,8 +265,14 @@ func (c *Context) DestroyCSRFToken() {
 // the same name already there: a browser sent two for one cookie in one
 // response may keep either.
 func replaceCookie(w http.ResponseWriter, cookie *http.Cookie) {
+	dropCookie(w, cookie.Name)
+	http.SetCookie(w, cookie)
+}
+
+// dropCookie removes the Set-Cookie lines for name from the response.
+func dropCookie(w http.ResponseWriter, name string) {
 	h := w.Header()
-	prefix := cookie.Name + "="
+	prefix := name + "="
 	var kept []string
 	for _, line := range h.Values("Set-Cookie") {
 		if !strings.HasPrefix(line, prefix) {
@@ -240,5 +283,4 @@ func replaceCookie(w http.ResponseWriter, cookie *http.Cookie) {
 	for _, line := range kept {
 		h.Add("Set-Cookie", line)
 	}
-	http.SetCookie(w, cookie)
 }
