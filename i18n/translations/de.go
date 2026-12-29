@@ -150,6 +150,8 @@ var De = map[string]string{
 	"errors.form_state.too_large":      "Der Formularstatus ist zu groß. Laden Sie das Formular neu, um fortzufahren.",
 	"errors.form_state.unavailable":    "Der Formularstatus ist nicht verfügbar. Wenden Sie sich an einen Administrator.",
 	"errors.form_state.change_refused": "Diese Änderung konnte nicht übernommen werden.",
+	"errors.form_state.max_items":      "Maximale Anzahl an Elementen: %s",
+	"errors.form_state.min_items":      "Minimale Anzahl an Elementen: %s",
 
 	"fields.select.placeholder": "Auswahl treffen",
 	"fields.select.no_options":  "Keine Ergebnisse gefunden",

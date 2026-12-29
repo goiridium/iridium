@@ -306,7 +306,7 @@ func TestCompleteSubmissionRejectsMissingRequiredScalar(t *testing.T) {
 func TestStructuralCommandsKeepServerOwnedIdentityAndRemoveRowsCleanly(t *testing.T) {
 	t.Run("add issues a server identity", func(t *testing.T) {
 		state := newStructuralState(t, 0, 3, true, true, true, true)
-		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandAdd, Path: "items"}}, nil); err != nil {
+		if applied, _, err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandAdd, Path: "items"}}, structuralPolicy{}); err != nil || len(applied) != 1 {
 			t.Fatal(err)
 		}
 		collection, ok := state.Collection("items")
@@ -320,7 +320,7 @@ func TestStructuralCommandsKeepServerOwnedIdentityAndRemoveRowsCleanly(t *testin
 		if err := state.Touch("items[1].name"); err != nil {
 			t.Fatal(err)
 		}
-		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "item-a"}}, nil); err != nil {
+		if applied, _, err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "item-a"}}, structuralPolicy{}); err != nil || len(applied) != 1 {
 			t.Fatal(err)
 		}
 		collection, _ := state.Collection("items")
@@ -338,7 +338,7 @@ func TestStructuralCommandsKeepServerOwnedIdentityAndRemoveRowsCleanly(t *testin
 
 	t.Run("reorder follows identity", func(t *testing.T) {
 		state := newStructuralState(t, 0, 3, true, true, true, true)
-		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandReorder, Path: "items", Order: []string{"item-b", "item-a"}}}, nil); err != nil {
+		if applied, _, err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandReorder, Path: "items", Order: []string{"item-b", "item-a"}}}, structuralPolicy{}); err != nil || len(applied) != 1 {
 			t.Fatal(err)
 		}
 		value, ok := state.Get("items[0].name")
@@ -364,8 +364,9 @@ func TestStructuralCommandsRejectForgedIdentityOrCapability(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			state := test.state(t)
 			before, _ := state.Collection("items")
-			if err := applyStructuralCommands(state, []formstate.StructuralCommand{test.command}, nil); err == nil {
-				t.Fatal("expected forged structural command to be rejected")
+			applied, leftOut, err := applyStructuralCommands(state, []formstate.StructuralCommand{test.command}, structuralPolicy{})
+			if err != nil || len(applied) != 0 || len(leftOut) != 1 {
+				t.Fatalf("applied %v, left out %v (%v), want the command left out", applied, leftOut, err)
 			}
 			after, _ := state.Collection("items")
 			if !reflect.DeepEqual(after.IDs(), before.IDs()) {

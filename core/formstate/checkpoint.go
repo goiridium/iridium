@@ -40,10 +40,11 @@ const (
 	FailureExpired
 	FailureTooLarge
 	FailureConfiguration
-	// FailureRefused answers a structural change (adding, removing,
-	// duplicating or moving a repeater row) that the form no longer allows,
-	// such as removing a row another tab already removed. Only that change is
-	// dropped: the checkpoint is still valid and the form can continue.
+	// FailureRefused answers a save with a structural change (adding,
+	// removing, duplicating or moving a repeater row) that the form no longer
+	// allows, such as a row past the maximum. Only that change is dropped:
+	// the checkpoint is still valid and the form can continue. Another
+	// request leaves such a change out and goes on.
 	FailureRefused
 )
 

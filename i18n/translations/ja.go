@@ -150,6 +150,8 @@ var Ja = map[string]string{
 	"errors.form_state.too_large":      "フォームの状態が大きすぎます。再読み込みしてください。",
 	"errors.form_state.unavailable":    "フォームの状態を利用できません。管理者に連絡してください。",
 	"errors.form_state.change_refused": "その変更を適用できませんでした。",
+	"errors.form_state.max_items":      "項目数の上限：%s",
+	"errors.form_state.min_items":      "項目数の下限：%s",
 
 	"fields.select.placeholder": "選択してください",
 	"fields.select.no_options":  "結果がありません",

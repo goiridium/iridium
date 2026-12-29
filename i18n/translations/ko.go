@@ -150,6 +150,8 @@ var Ko = map[string]string{
 	"errors.form_state.too_large":      "양식 상태가 너무 큽니다. 다시 불러와 계속하세요.",
 	"errors.form_state.unavailable":    "양식 상태를 사용할 수 없습니다. 관리자에게 문의하세요.",
 	"errors.form_state.change_refused": "해당 변경 사항을 적용할 수 없습니다.",
+	"errors.form_state.max_items":      "최대 항목 수: %s",
+	"errors.form_state.min_items":      "최소 항목 수: %s",
 
 	"fields.select.placeholder": "선택해 주세요",
 	"fields.select.no_options":  "결과가 없습니다",

@@ -150,6 +150,8 @@ var Fr = map[string]string{
 	"errors.form_state.too_large":      "L'état du formulaire est trop volumineux. Rechargez-le pour continuer.",
 	"errors.form_state.unavailable":    "L'état du formulaire est indisponible. Contactez un administrateur.",
 	"errors.form_state.change_refused": "Cette modification n'a pas pu être appliquée.",
+	"errors.form_state.max_items":      "Nombre maximal d’éléments : %s",
+	"errors.form_state.min_items":      "Nombre minimal d’éléments : %s",
 
 	"fields.select.placeholder": "Faire une sélection",
 	"fields.select.no_options":  "Aucun résultat",

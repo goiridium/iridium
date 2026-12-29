@@ -150,6 +150,8 @@ var Zh = map[string]string{
 	"errors.form_state.too_large":      "表单状态过大。请重新加载后继续。",
 	"errors.form_state.unavailable":    "表单状态不可用。请联系管理员。",
 	"errors.form_state.change_refused": "无法应用该更改。",
+	"errors.form_state.max_items":      "最大项目数量：%s",
+	"errors.form_state.min_items":      "最小项目数量：%s",
 
 	"fields.select.placeholder": "请选择",
 	"fields.select.no_options":  "没有结果",

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
@@ -26,8 +27,8 @@ func TestRepeaterMaximumOfZeroAllowsNoRows(t *testing.T) {
 		max  int
 		want int
 	}{
-		"MaxCount(0)":          {max: 0, want: http.StatusBadRequest},
-		"MaxCount(NoMaxCount)": {max: -1, want: http.StatusOK},
+		"MaxCount(0)":          {max: 0, want: 0},
+		"MaxCount(NoMaxCount)": {max: -1, want: 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)
@@ -57,8 +58,9 @@ func TestRepeaterMaximumOfZeroAllowsNoRows(t *testing.T) {
 			response := httptest.NewRecorder()
 			h.mux.ServeHTTP(response, request)
 
-			if response.Code != tc.want {
-				t.Fatalf("an add under %s: status %d, body %q; want %d", name, response.Code, firstBodyLine(response.Body.String()), tc.want)
+			body := response.Body.String()
+			if rows := strings.Count(body, "data-repeater-index="); response.Code != http.StatusOK || rows != tc.want {
+				t.Fatalf("an add under %s: status %d with %d rows, body %q; want %d rows", name, response.Code, rows, firstBodyLine(body), tc.want)
 			}
 		})
 	}

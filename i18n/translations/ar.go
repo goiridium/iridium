@@ -150,6 +150,8 @@ var Ar = map[string]string{
 	"errors.form_state.too_large":      "حالة النموذج كبيرة جدًا. أعد تحميله للمتابعة.",
 	"errors.form_state.unavailable":    "حالة النموذج غير متاحة. تواصل مع المسؤول.",
 	"errors.form_state.change_refused": "تعذّر تطبيق هذا التغيير.",
+	"errors.form_state.max_items":      "الحد الأقصى لعدد العناصر: %s",
+	"errors.form_state.min_items":      "الحد الأدنى لعدد العناصر: %s",
 
 	"fields.select.placeholder": "اختر خيارًا",
 	"fields.select.no_options":  "لا توجد نتائج",

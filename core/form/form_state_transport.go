@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
@@ -29,7 +30,10 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/count"
 	"github.com/goiridium/iridium/network/helpers"
 )
 
@@ -371,16 +375,23 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		diagnostic.rejection("submission policy", "submission_policy", err)
 		return nil, nil, nil, err
 	}
-	copies, err := validateCurrentStructuralPolicy(candidate, candidateState, data.Meta.Commands)
+	policy, err := currentStructuralPolicy(candidate, candidateState, data.Meta.Commands)
 	if err != nil {
 		diagnostic.rejection("structural policy", "structural_policy", err)
 		return nil, nil, nil, err
 	}
 	previousCollections := candidateState.Collections()
-	if err := applyStructuralCommands(candidateState, data.Meta.Commands, copies); err != nil {
+	applied, leftOut, err := applyStructuralCommands(candidateState, data.Meta.Commands, policy)
+	if err == nil && saves && len(leftOut) > 0 {
+		// A save stores the rows as the user left them, or nothing.
+		err = formstate.NewFailure(formstate.FailureRefused)
+	}
+	if err != nil {
 		diagnostic.rejection("structural command", "structural_command", err)
 		return nil, nil, nil, err
 	}
+	data.Meta.Commands = applied
+	tellLeftOut(ctx, leftOut)
 	changedPaths = candidateState.RebaseCollectionPaths(changedPaths, previousCollections)
 	// The browser names the fields the user edited. The draft also knows those
 	// a refused save marked, and the commands moved the marks with their rows.
@@ -759,15 +770,44 @@ func (flm *formLifecycle) repeaterPaths(commands []formstate.StructuralCommand) 
 	return paths
 }
 
-func validateCurrentStructuralPolicy(preflight *formLifecycle, state *formstate.State, commands []formstate.StructuralCommand) (duplicateCopies, error) {
+// structuralPolicy is what a form allows now for the rows of the repeaters that
+// a request's commands name.
+type structuralPolicy struct {
+	repeaters map[string]currentRepeater // by path
+	copies    duplicateCopies
+}
+
+// currentRepeater is a repeater as the form resolves it now. A hidden or
+// disabled one is locked.
+type currentRepeater struct {
+	field.IRepeaterStateLayout
+	locked bool
+}
+
+func (repeater currentRepeater) allows(change formstate.StructuralCommandType) bool {
+	switch change {
+	case formstate.StructuralCommandAdd:
+		return repeater.RepeaterStateCanAdd()
+	case formstate.StructuralCommandRemove:
+		return repeater.RepeaterStateCanRemove()
+	case formstate.StructuralCommandDuplicate:
+		return repeater.RepeaterStateCanDuplicate()
+	case formstate.StructuralCommandReorder:
+		return repeater.RepeaterStateCanReorder()
+	default:
+		return false
+	}
+}
+
+// currentStructuralPolicy returns what the form allows now for the rows that
+// commands change. A command without the shape of its type, or for something
+// that isn't a repeater, fails the request: no page sends one.
+func currentStructuralPolicy(preflight *formLifecycle, state *formstate.State, commands []formstate.StructuralCommand) (structuralPolicy, error) {
+	policy := structuralPolicy{repeaters: make(map[string]currentRepeater), copies: make(duplicateCopies)}
 	if preflight == nil || state == nil || len(commands) == 0 {
-		return nil, nil
+		return policy, nil
 	}
 	result := preflight.resolveOnly(preflight.repeaterPaths(commands)...)
-	copies := make(duplicateCopies)
-	// Each command is held to the bounds the form has now, counting the rows
-	// the request's earlier commands added or removed.
-	counts := make(map[string]int)
 	for _, command := range commands {
 		var concrete field.IField
 		if candidate, exists := result.FieldsMap[command.Path]; exists {
@@ -791,46 +831,25 @@ func validateCurrentStructuralPolicy(preflight *formLifecycle, state *formstate.
 			}
 		}
 		if !ok || !nodeExists {
-			return nil, formstate.NewFailure(formstate.FailureInvalid)
+			return policy, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
 		if !exists || !structuralCommandWellFormed(command) {
-			return nil, formstate.NewFailure(formstate.FailureInvalid)
+			return policy, formstate.NewFailure(formstate.FailureInvalid)
 		}
-		// A well-formed command the form does not allow now (a repeater that
-		// was hidden or disabled, a capability that is off, a row that is no
-		// longer there) is refused: the page drops it and keeps working.
-		if effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
-			return nil, formstate.NewFailure(formstate.FailureRefused)
-		}
-		count, counted := counts[command.Path]
-		if !counted {
-			count = collection.Len()
-		}
-		maxCount := repeater.RepeaterStateMaxCount()
-		allowed := false
-		switch command.Type {
-		case formstate.StructuralCommandAdd:
-			allowed = repeater.RepeaterStateCanAdd() && (maxCount < 0 || count < maxCount)
-			count++
-		case formstate.StructuralCommandRemove:
-			allowed = repeater.RepeaterStateCanRemove() && count > repeater.RepeaterStateMinCount() && containsItem(collection.IDs(), command.ItemID)
-			count--
-		case formstate.StructuralCommandDuplicate:
-			allowed = repeater.RepeaterStateCanDuplicate() && (maxCount < 0 || count < maxCount) && containsItem(collection.IDs(), command.ItemID)
-			count++
-			if _, known := copies[command.ItemID]; allowed && !known {
-				copies[command.ItemID] = copiedRowPaths(preflight, result, command.Path, slices.Index(collection.IDs(), command.ItemID))
+		if _, known := policy.repeaters[command.Path]; !known {
+			policy.repeaters[command.Path] = currentRepeater{
+				IRepeaterStateLayout: repeater,
+				locked:               effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result),
 			}
-		case formstate.StructuralCommandReorder:
-			allowed = repeater.RepeaterStateCanReorder() && len(command.Order) == collection.Len() && sameItemSet(collection.IDs(), command.Order)
 		}
-		if !allowed {
-			return nil, formstate.NewFailure(formstate.FailureRefused)
+		if command.Type == formstate.StructuralCommandDuplicate && policy.copies[command.ItemID] == nil {
+			if index := slices.Index(collection.IDs(), command.ItemID); index >= 0 {
+				policy.copies[command.ItemID] = copiedRowPaths(preflight, result, command.Path, index)
+			}
 		}
-		counts[command.Path] = count
 	}
-	return copies, nil
+	return policy, nil
 }
 
 // structuralCommandWellFormed reports whether a command has the shape of its
@@ -851,9 +870,68 @@ func structuralCommandWellFormed(command formstate.StructuralCommand) bool {
 	}
 }
 
-func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand, copies duplicateCopies) error {
+// leftOutChange says why a change to a repeater's rows was left out: with the
+// key of a message, and the limit on the number of rows when that's the
+// reason. Without a key there is nothing to say.
+type leftOutChange struct {
+	repeater string // the repeater's label
+	key      string
+	limit    int
+}
+
+const (
+	changeRefusedKey = "errors.form_state.change_refused"
+	maxItemsKey      = "errors.form_state.max_items"
+	minItemsKey      = "errors.form_state.min_items"
+)
+
+// whyLeftOut reports whether a command is to be left out, and why. rows are
+// those the commands before it left. Both the page the command comes from and
+// the form as it is now must allow it.
+func (policy structuralPolicy) whyLeftOut(command formstate.StructuralCommand, page formstate.FieldContract, rows []string, minCount, maxCount int) (leftOutChange, bool) {
+	why := leftOutChange{key: changeRefusedKey}
+	locked := page.Omission != formstate.OmissionAccept
+	allowed := parameterBool(page.Parameters, string(command.Type))
+	if current, known := policy.repeaters[command.Path]; known {
+		why.repeater = current.GetLabel()
+		locked = locked || current.locked
+		allowed = allowed && current.allows(command.Type)
+		minCount = max(minCount, current.RepeaterStateMinCount())
+		if limit := current.RepeaterStateMaxCount(); limit >= 0 && (maxCount < 0 || limit < maxCount) {
+			maxCount = limit
+		}
+	}
+	if locked {
+		return why, true
+	}
+	switch command.Type {
+	case formstate.StructuralCommandAdd, formstate.StructuralCommandDuplicate:
+		if maxCount >= 0 && len(rows) >= maxCount {
+			why.key, why.limit = maxItemsKey, maxCount
+			return why, true
+		}
+		allowed = allowed && (command.ItemID == "" || containsItem(rows, command.ItemID))
+	case formstate.StructuralCommandRemove:
+		if !containsItem(rows, command.ItemID) {
+			return leftOutChange{}, true // The row is gone, as asked.
+		}
+		if len(rows) <= minCount {
+			why.key, why.limit = minItemsKey, minCount
+			return why, true
+		}
+	case formstate.StructuralCommandReorder:
+		allowed = allowed && sameItemSet(rows, command.Order)
+	}
+	return why, !allowed
+}
+
+// applyStructuralCommands changes the rows of a draft's repeaters, one command
+// after the other. It returns the commands it applied, and why it left out the
+// others: those that the page or the form as it is now doesn't allow (a row
+// past the maximum, a repeater disabled meanwhile, a row that is gone).
+func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand, policy structuralPolicy) (applied []formstate.StructuralCommand, leftOut []leftOutChange, err error) {
 	if len(commands) == 0 {
-		return nil
+		return nil, nil, nil
 	}
 	contract := state.SubmissionContract()
 	byPath := make(map[string]formstate.FieldContract, len(contract.Fields))
@@ -865,53 +943,60 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 	for _, command := range commands {
 		item, ok := byPath[command.Path]
 		if !ok || !structuralCommandWellFormed(command) {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
 		if !exists {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		minCount, maxCount, ok := repeaterBounds(item.Parameters)
 		if !ok {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
-		// A well-formed command the rendered repeater did not allow (locked,
-		// capability off, a count limit, a row that is no longer there) is
-		// refused: the page drops it and keeps working.
-		if item.Omission != formstate.OmissionAccept {
-			return formstate.NewFailure(formstate.FailureRefused)
+		if why, left := policy.whyLeftOut(command, item, collection.IDs(), minCount, maxCount); left {
+			leftOut = append(leftOut, why)
+			continue
 		}
 		var err error
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			if !parameterBool(item.Parameters, "add") || (maxCount >= 0 && collection.Len() >= maxCount) {
-				return formstate.NewFailure(formstate.FailureRefused)
-			}
 			_, err = state.AddCollectionItem(command.Path)
 		case formstate.StructuralCommandRemove:
-			if !parameterBool(item.Parameters, "remove") || collection.Len() <= minCount || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureRefused)
-			}
 			err = state.RemoveCollectionItem(command.Path, command.ItemID)
 		case formstate.StructuralCommandDuplicate:
-			if !parameterBool(item.Parameters, "duplicate") || (maxCount >= 0 && collection.Len() >= maxCount) || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureRefused)
-			}
-			_, err = state.DuplicateCollectionItemCopying(command.Path, command.ItemID, copies.of(command.ItemID))
+			_, err = state.DuplicateCollectionItemCopying(command.Path, command.ItemID, policy.copies.of(command.ItemID))
 		case formstate.StructuralCommandReorder:
-			if !parameterBool(item.Parameters, "reorder") || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
-				return formstate.NewFailure(formstate.FailureRefused)
-			}
 			err = state.ReorderCollection(command.Path, command.Order)
 		}
 		if err != nil {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		if err := state.Touch(command.Path); err != nil {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
+		applied = append(applied, command)
 	}
-	return nil
+	return applied, leftOut, nil
+}
+
+// tellLeftOut tells the user why changes to a repeater's rows were left out.
+func tellLeftOut(ctx *ctxform.Erased, leftOut []leftOutChange) {
+	told := make(map[leftOutChange]bool)
+	for _, why := range leftOut {
+		if why.key == "" || told[why] {
+			continue
+		}
+		told[why] = true
+		reason := i18n.T(ctx.Custom, why.key)
+		if why.key != changeRefusedKey {
+			reason = i18n.T(ctx.Custom, why.key, count.Arg(ctxbase.RequestContext(ctx.Custom), int64(why.limit)))
+		}
+		if why.repeater == "" {
+			notification.New(reason).Warning().Send(ctx.Custom)
+			continue
+		}
+		notification.New(why.repeater).Description(reason).Warning().Send(ctx.Custom)
+	}
 }
 
 func repeaterBounds(parameters map[string]string) (int, int, bool) {

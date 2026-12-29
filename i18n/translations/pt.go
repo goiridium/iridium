@@ -150,6 +150,8 @@ var Pt = map[string]string{
 	"errors.form_state.too_large":      "O estado do formulário é grande demais. Recarregue-o para continuar.",
 	"errors.form_state.unavailable":    "O estado do formulário não está disponível. Contate um administrador.",
 	"errors.form_state.change_refused": "Não foi possível aplicar essa alteração.",
+	"errors.form_state.max_items":      "Número máximo de itens: %s",
+	"errors.form_state.min_items":      "Número mínimo de itens: %s",
 
 	"fields.select.placeholder": "Faça uma seleção",
 	"fields.select.no_options":  "Nenhum resultado encontrado",

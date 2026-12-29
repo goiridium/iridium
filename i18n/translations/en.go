@@ -152,6 +152,8 @@ var En = map[string]string{
 	"errors.form_state.too_large":      "Form state is too large. Reload it to continue.",
 	"errors.form_state.unavailable":    "Form state is unavailable. Contact an administrator.",
 	"errors.form_state.change_refused": "That change could not be applied.",
+	"errors.form_state.max_items":      "Maximum number of items: %s",
+	"errors.form_state.min_items":      "Minimum number of items: %s",
 
 	/* Fields */
 	"fields.select.placeholder": "Make a selection",

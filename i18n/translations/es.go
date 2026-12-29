@@ -150,6 +150,8 @@ var Es = map[string]string{
 	"errors.form_state.too_large":      "El estado del formulario es demasiado grande. Recárguelo para continuar.",
 	"errors.form_state.unavailable":    "El estado del formulario no está disponible. Contacte con un administrador.",
 	"errors.form_state.change_refused": "No se pudo aplicar ese cambio.",
+	"errors.form_state.max_items":      "Número máximo de elementos: %s",
+	"errors.form_state.min_items":      "Número mínimo de elementos: %s",
 
 	"fields.select.placeholder": "Seleccione una opción",
 	"fields.select.no_options":  "No se encontraron resultados",
