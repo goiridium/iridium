@@ -4918,14 +4918,16 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Pinned Filters */
+  /* Equal columns, as a form's fields have, and as many as there is room for.
+     Labelled and unlabelled controls line up on their lower edge. */
   .ir-table-pinned-filters {
-    /* Keep labelled and unlabelled controls aligned on their lower edge. */
-    @apply flex flex-wrap items-end gap-2 mb-3;
+    @apply grid items-end gap-2 mb-3;
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   }
 
-  /* A select is as wide as its value; without one it would be a chevron. */
-  .ir-table-pinned-filters .ir-select-trigger {
-    @apply min-w-[8rem];
+  /* A tab filter is as wide as its tabs, on a row of its own. */
+  .ir-table-pinned-filters > :has(.ir-tabs) {
+    @apply col-span-full justify-self-start;
   }
 
   /* A tab filter's strip scrolls sideways when it is wider than the room it
