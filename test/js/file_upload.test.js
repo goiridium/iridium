@@ -427,6 +427,64 @@ test('stored files the server adds take their place in the record', async () => 
     assert.deepEqual(files.map(file => file.serverId || file.source), ['z', 'upload', 'm', 'b', 'a']);
 });
 
+// filePondList lists files as FilePond does: a removed file keeps its place in
+// the list until it has faded out, and a stored one loads after it is listed.
+function filePondList(sources) {
+    const items = sources.map(source => ({ id: `${source}-item`, origin: 3, source }));
+    return {
+        getFiles: () => items.filter(item => !item.gone).map(item => ({ ...item })),
+        removeFile: id => { items.find(item => item.id === id).gone = true; },
+        addFile: (source, { index }) => {
+            items.splice(index, 0, { id: `${source}-item-${items.length}`, origin: 3, source });
+            return new Promise(resolve => setTimeout(resolve, 1));
+        },
+    };
+}
+
+function albumRoot(...ids) {
+    return { dataset: {
+        allowMultiple: 'true',
+        currentFiles: JSON.stringify(ids),
+        initialFiles: JSON.stringify(Object.fromEntries(ids.map(id => [id, { Name: `${id}.png` }]))),
+    } };
+}
+
+// The removed file still counted as FilePond's first, so the new one went a
+// place too far up, and the next save stored the files in that order.
+test('a render that swaps a file for another keeps the order of the field', async () => {
+    const component = fileUpload();
+    component.pond = filePondList(['a', 'b', 'c']);
+    component.$root = albumRoot('b', 'new', 'c');
+    await component.syncFromServer();
+    assert.deepEqual(component.pond.getFiles().map(file => file.source), ['b', 'new', 'c']);
+});
+
+// Files were added one after the other, each once the last had loaded. An
+// update that came meanwhile added those still to come, and so did the first.
+test('a second render while files load lists each file once', async () => {
+    const component = fileUpload();
+    component.pond = filePondList([]);
+    component.$root = albumRoot('a', 'b', 'c');
+    await Promise.all([component.syncFromServer(), component.syncFromServer()]);
+    assert.deepEqual(component.pond.getFiles().map(file => file.source), ['a', 'b', 'c']);
+});
+
+// A field that came to hold several files got them before FilePond was told
+// so: each took the place of the last.
+test('FilePond is told what a field takes before it gets the files of a render', async () => {
+    const steps = [];
+    const component = fileUpload();
+    component.$root = albumRoot('a', 'b');
+    component.pond = {
+        getFiles: () => [],
+        setOptions: options => steps.push(['takes several', options.allowMultiple]),
+        addFile: async source => { steps.push(['lists', source]); },
+    };
+    component._told = [];
+    await component.syncFromServer();
+    assert.deepEqual(steps, [['takes several', true], ['lists', 'a'], ['lists', 'b']]);
+});
+
 // The field's label named an id no element had; FilePond builds the file
 // input itself, so the label is pointed at it once it exists.
 test('the field label is pointed at the file input FilePond built', () => {
@@ -555,15 +613,16 @@ test('a later render that locks or unlocks the field updates the pond', () => {
     const component = fileUpload();
     component.pond = { setOptions: options => applied.push(options) };
     component.$root = { dataset: { locked: 'true', draggable: 'true' } };
+    component._told = [];
 
-    component.syncLock();
-    component.syncLock();
+    component.syncOptions();
+    component.syncOptions();
     assert.equal(applied.length, 1);
     assert.equal(applied[0].disabled, true);
     assert.equal(applied[0].allowRemove, false);
 
     component.$root.dataset.locked = 'false';
-    component.syncLock();
+    component.syncOptions();
     assert.equal(applied.length, 2);
     assert.equal(applied[1].disabled, false);
     assert.equal(applied[1].allowDrop, true);
@@ -576,12 +635,15 @@ test('FilePond takes the name a field has after its repeater row moved', () => {
     const component = fileUpload();
     component.pond = { name: 'Rows[1].Doc', setOptions: options => applied.push(options) };
     component.$root = { dataset: { name: 'Rows[1].Doc' } };
+    component._told = [];
+    component.syncOptions();
+    applied.length = 0;
 
-    component.syncName();
+    component.syncOptions();
     assert.deepEqual(applied, []);
 
     component.$root.dataset.name = 'Rows[0].Doc';
-    component.syncName();
+    component.syncOptions();
     assert.deepEqual(applied, [{ name: 'Rows[0].Doc' }]);
 });
 
@@ -600,13 +662,14 @@ test('a later render that changes whether the field is deletable updates the pon
     const component = fileUpload();
     component.pond = { setOptions: options => applied.push(options) };
     component.$root = { dataset: { locked: 'false', draggable: 'true', deletable: 'false' } };
+    component._told = [];
 
-    component.syncLock();
+    component.syncOptions();
     assert.equal(applied.length, 1);
     assert.equal(applied[0].allowRemove, false);
 
     component.$root.dataset.deletable = 'true';
-    component.syncLock();
+    component.syncOptions();
     assert.equal(applied.length, 2);
     assert.equal(applied[1].allowRemove, true);
 });
@@ -722,9 +785,10 @@ test('limits that a later render changed reach the pond', async () => {
     component.$root = root;
     component.pond = { setOptions: options => applied.push(options) };
     component._label = name => name;
+    component._told = [];
 
-    component.syncLimits();
-    component.syncLimits();
+    component.syncOptions();
+    component.syncOptions();
     assert.equal(applied.length, 1);
     assert.equal(applied[0].maxFiles, 2);
     assert.equal(applied[0].maxFileSize, 100);
@@ -734,7 +798,7 @@ test('limits that a later render changed reach the pond', async () => {
 
     // Limits that went are taken back.
     root.dataset = { draggable: 'false', allowMultiple: 'true', maxFiles: '0', allowedExtensions: '[]' };
-    component.syncLimits();
+    component.syncOptions();
     assert.equal(applied.length, 2);
     assert.equal(applied[1].maxFiles, null);
     assert.equal(applied[1].maxFileSize, null);

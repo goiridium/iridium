@@ -171,12 +171,31 @@ export function createFileTypeValidation(allowedMimeTypes = [], allowedExtension
     };
 }
 
-// What the field takes can change with a live update: the server answers for
-// each render, in these data attributes.
-const limitNames = ['allowMultiple', 'draggable', 'maxFiles', 'maxFileSize', 'acceptedTypes', 'allowedExtensions', 'blockedExtensions'];
+// What a render says of the field itself, as FilePond's options: its name, its
+// lock and its limits, each with the data attributes it comes from. A live
+// update can change them all.
+const fieldOptions = [
+    [['name'], ({ dataset }) => ({ name: dataset.name || '' })],
+    [
+        ['locked', 'draggable', 'deletable'],
+        ({ dataset }) => fileUploadLockOptions(dataset.locked === 'true', dataset.draggable === 'true', dataset.deletable !== 'false'),
+    ],
+    [
+        ['allowMultiple', 'draggable', 'maxFiles', 'maxFileSize', 'acceptedTypes', 'allowedExtensions', 'blockedExtensions'],
+        limitOptions,
+    ],
+];
 
-function renderedLimits(root) {
-    return JSON.stringify(limitNames.map(name => root?.dataset?.[name]));
+// The options a render changed since FilePond was last given them, which told
+// remembers. FilePond builds a part of the box again for each option it gets,
+// changed or not.
+function changedOptions(root, label, told) {
+    return Object.assign({}, ...fieldOptions.map(([attributes, options], i) => {
+        const rendered = JSON.stringify(attributes.map(name => root.dataset[name]));
+        if (told[i] === rendered) return {};
+        told[i] = rendered;
+        return options(root, label);
+    }));
 }
 
 // The limits as FilePond's options, each one set: a limit that went has to be
@@ -316,9 +335,11 @@ function describedFiles(root) {
     });
 }
 
-// Where a file goes among the files shown: after the last of those before it
-// in the field.
+// Where a file the server describes goes in FilePond's list: the place it had
+// as an upload, or else after the last of those before it in the field.
 function describedFileIndex(files, ids, id) {
+    const own = files.findIndex(file => String(fileId(file)) === id);
+    if (own >= 0) return own;
     const before = new Set(ids.slice(0, ids.indexOf(id)));
     return files.reduce((index, file, i) => before.has(String(fileId(file))) ? i + 1 : index, 0);
 }
@@ -434,9 +455,10 @@ export default () => ({
     _removeAfterSettle: null,
     _destroyed: false,
     _locked: false,
-    _deletable: true,
-    _label: '',
-    _limits: '',
+    _label: () => '',
+    // What FilePond was last told of the field (see changedOptions), once
+    // there is one.
+    _told: null,
     _serverFileIds: null,
     _serverRemovedFileIds: null,
     // Files the user removed, emptying the field, while the server held
@@ -545,14 +567,11 @@ export default () => ({
         this._clearedIds = new Set();
         this._syncServerFileInputs = () => syncServerFileInputs(root, config.name, this.pond, { cleared: this._clearedIds });
         this._locked = root.dataset.locked === 'true';
-        this._deletable = root.dataset.deletable !== 'false';
         this._afterSettle = () => {
+            this.syncOptions();
             // The server doesn't know FilePond's input: its label has no for.
             labelFileInput(root);
-            this.syncName();
             window.requestAnimationFrame(this._syncServerFileInputs);
-            this.syncLock();
-            this.syncLimits();
         };
         // An outer swap settles on the element it removed, which htmx then
         // reports on document.
@@ -591,7 +610,8 @@ export default () => ({
         const defaults = FilePond.getOptions?.() || {};
         const label = name => locale[name] || defaults[name] || '';
         this._label = label;
-        this._limits = renderedLimits(root);
+        this._locked = root.dataset.locked === 'true';
+        const told = [];
 
         // Build FilePond options
         const options = {
@@ -599,8 +619,7 @@ export default () => ({
             labelFileProcessingError: function(serverError) {
                 return serverError.body || label('labelFileProcessingError');
             },
-            ...limitOptions(root, label),
-            ...fileUploadLockOptions(this._locked, root.dataset.draggable === 'true', this._deletable),
+            ...changedOptions(root, label, told),
             ...parallelUploadOptions(root.dataset.maxParallelUploads),
             allowPaste: false,
         };
@@ -879,6 +898,7 @@ export default () => ({
 
         // Create FilePond instance
         this.pond = createFilePond(input, options, FilePond);
+        this._told = told;
         this._syncServerFileInputs();
     },
 
@@ -892,81 +912,84 @@ export default () => ({
         }
     },
 
-    async syncFromServer() {
+    // syncFromServer makes FilePond match a new render of the field: what it
+    // takes, and then the files it holds, which may need the new limits.
+    syncFromServer() {
+        this.syncOptions();
+        this.syncFiles();
+    },
+
+    // syncOptions tells FilePond what a render changed of the field itself;
+    // the pond is preserved across renders.
+    syncOptions() {
+        const root = this.$root;
+        const changed = this._told ? changedOptions(root, this._label, this._told) : {};
+        if (!Object.keys(changed).length) return;
+        this._locked = root.dataset.locked === 'true';
+        this.pond.setOptions(changed);
+        const syncInput = () => {
+            labelFileInput(root);
+            filterFileInput(root);
+        };
+        syncInput();
+        // FilePond rebuilds its file input, or drops it, on its next paint.
+        globalThis.requestAnimationFrame?.(() => globalThis.requestAnimationFrame(syncInput));
+    },
+
+    // syncFiles makes FilePond list the files the server describes, each in
+    // its place. A new file the server has not heard of is left alone.
+    syncFiles() {
         if (!this.pond || this._destroyed) return;
 
-        const serverFiles = fileDetails(this.$root.dataset.initialFiles);
-        const serverIds = new Set(currentFileIds(this.$root));
-        const previousIds = this._serverFileIds || new Set();
-        const files = this.pond.getFiles();
-        this._serverFileIds = serverIds;
+        const root = this.$root;
+        const ids = currentFileIds(root);
+        const held = new Set(ids);
+        const known = this._serverFileIds || new Set();
+        this._serverFileIds = held;
         this._serverRemovedFileIds ||= new Set();
         // The component outlives renders: a removal the server has applied
         // must not clear what the field holds later.
         for (const id of this._clearedIds || []) {
-            if (!serverIds.has(id)) this._clearedIds.delete(id);
+            if (!held.has(id)) this._clearedIds.delete(id);
         }
 
-        // Once a new file is stored, the one it replaced is gone.
-        const isStored = file => holds(serverFiles, String(fileId(file)));
-        if (files.some(file => file.origin !== localFileOrigin && isStored(file))) this._replaced = null;
-
-        // A cleared server value consumes acknowledged uploads. New uploads
-        // still awaiting their live response remain in the pond.
-        const removed = files.filter(file => {
+        // FilePond keeps a removed file's place in its list until the file
+        // has faded out, so the places are counted with those that go.
+        const places = [...this.pond.getFiles()];
+        const stored = fileDetails(root.dataset.initialFiles);
+        const outdated = places.filter(file => {
             const id = String(fileId(file));
             // A stored file the server sends no metadata for is gone from
             // storage, even while the record still holds its id.
-            if (file.origin === localFileOrigin && !isStored(file)) return true;
-            return !serverIds.has(id) && (file.origin === localFileOrigin || previousIds.has(id));
+            if (file.origin === localFileOrigin) return !held.has(id) || !holds(stored, id);
+            // An upload goes once the server no longer lists it, or a save has
+            // stored it: it is one of the stored files then, and can't be undone.
+            return holds(stored, id) || (known.has(id) && !held.has(id));
         });
-        if (removed.length) this._replaced = null;
-        await Promise.all(removed.map(async file => {
+        // The file a new one took the place of is gone, too.
+        if (outdated.length) this._replaced = null;
+        for (const file of outdated) {
             this._serverRemovedFileIds.add(file.id);
             try {
-                // The action has already handled storage; this only clears the UI.
-                await this.pond.removeFile(file.id, { remove: false, revert: false });
+                // Storage is the server's: this only clears the list.
+                this.pond.removeFile(file.id, { remove: false, revert: false });
             } catch (_) {
                 this._serverRemovedFileIds.delete(file.id);
-                // FilePond reports removal failures through its own error state.
-            }
-        }));
-
-        // An upload a save has stored is one of the field's stored files now.
-        // Left as an upload, it offered to be undone: that took the file out
-        // of the box while the record kept it, even in a field whose stored
-        // files can't be deleted, and the next save was refused.
-        const saved = this.pond.getFiles().filter(file => file.origin !== localFileOrigin && isStored(file));
-        for (const file of saved) {
-            const id = String(fileId(file));
-            const index = this.pond.getFiles().findIndex(listed => listed.id === file.id);
-            this._serverRemovedFileIds.add(file.id);
-            try {
-                await this.pond.removeFile(file.id, { remove: false, revert: false });
-                await this.pond.addFile(id, { ...localFileOptions(this.$root.dataset.endpoint || '', id, serverFiles[id]), index });
-            } catch (_) {
-                this._serverRemovedFileIds.delete(file.id);
-                // FilePond reports load failures through its own error state.
             }
         }
 
         const shown = this.pond.getFiles();
-        const currentIds = new Set(shown.map(fileId).filter(Boolean).map(String));
+        const listed = new Set(shown.map(file => String(fileId(file))));
         // A new file takes the stored one's place in a field for one file. The
         // server still sends the stored one until it has the new one: adding
         // it back would drop the new one.
-        const replaced = this.$root.dataset.allowMultiple !== 'true' && shown.some(file => file.origin !== localFileOrigin);
-
-        for (const [uid, options] of replaced ? [] : describedFiles(this.$root)) {
-            if (currentIds.has(uid)) continue;
-            try {
-                await this.pond.addFile(uid, {
-                    ...options,
-                    index: describedFileIndex(this.pond.getFiles(), [...serverIds], uid),
-                });
-            } catch (_) {
-                // FilePond reports load failures through its own error state.
-            }
+        const replaced = root.dataset.allowMultiple !== 'true' && shown.some(file => file.origin !== localFileOrigin);
+        const missing = replaced ? [] : describedFiles(root).filter(([id]) => !listed.has(id));
+        for (const [id, options] of missing) {
+            const index = describedFileIndex(places, ids, id);
+            places.splice(index, 0, { serverId: id });
+            // FilePond shows a file that fails to load as such.
+            this.pond.addFile(id, { ...options, index }).catch(() => {});
         }
         this._syncServerFileInputs?.();
     },
@@ -998,7 +1021,7 @@ export default () => ({
             // A new upload replaced a single-file field's stored file in the
             // pond only, and the server keeps the stored file until a save:
             // with the new one (or a refused one) removed, show it again.
-            this.syncFromServer();
+            this.syncFiles();
         } else if (emptied && single) {
             this.showReplaced();
         }
@@ -1013,45 +1036,6 @@ export default () => ({
         const { id, details } = this._replaced || {};
         this._replaced = null;
         if (details) this.pond.addFile(id, localFileOptions(this.$root.dataset.endpoint || '', id, details)).catch(() => {});
-    },
-
-    // syncName gives the inputs FilePond adds from now on the field's name,
-    // which changes when its repeater row moves.
-    syncName() {
-        const name = this.$root?.dataset?.name || '';
-        if (this.pond && name && this.pond.name !== name) this.pond.setOptions({ name });
-    },
-
-    // syncLock applies the field's lock and deletability when a later render
-    // of the form changed them; the pond itself is preserved across renders.
-    syncLock() {
-        const locked = this.$root?.dataset?.locked === 'true';
-        const deletable = this.$root?.dataset?.deletable !== 'false';
-        if (!this.pond || (locked === this._locked && deletable === this._deletable)) return;
-        this._locked = locked;
-        this._deletable = deletable;
-        this.pond.setOptions(fileUploadLockOptions(locked, this.$root.dataset.draggable === 'true', deletable));
-        // FilePond rebuilds its file input, or drops it, on its next paint.
-        const root = this.$root;
-        if (typeof globalThis.requestAnimationFrame === 'function') {
-            globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => {
-                labelFileInput(root);
-                filterFileInput(root);
-            }));
-        }
-    },
-
-    // syncLimits does the same for what the field takes.
-    syncLimits() {
-        const root = this.$root;
-        const limits = renderedLimits(root);
-        if (!this.pond || limits === this._limits) return;
-        this._limits = limits;
-        this.pond.setOptions({
-            ...limitOptions(root, this._label),
-            allowDrop: !this._locked && root.dataset.draggable === 'true',
-        });
-        filterFileInput(root);
     },
 
     notifyLiveChangeAfterPaint() {
