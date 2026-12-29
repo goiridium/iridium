@@ -35,6 +35,23 @@ func busyPort(t *testing.T) int {
 	return 0
 }
 
+// freePort returns a port on 127.0.0.1 that the kernel picked as free a
+// moment ago. A test that only needs a free port uses it rather than
+// busyPort's neighbour, which other test processes in a full run took often
+// enough to fail the SIGTERM test.
+func freePort(t *testing.T) int {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := listener.Addr().(*net.TCPAddr).Port
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return port
+}
+
 func serveConfig(appEnv string, port int) *config.IridiumConfig {
 	cfg := config.New()
 	cfg.AppEnv, _ = config.ParseEnv(appEnv)
