@@ -2,9 +2,10 @@ import { test, expect, Page } from '../fixtures';
 
 /**
  * Keyboard shortcut E2E tests on /test/city/shortcuts: a header action with the
- * shortcut N, a bulk action with Shift+A and a row action with the shortcut E,
- * next to the table search; and on /test/city/two-tables, whose tables each
- * have a header action with the shortcut N.
+ * shortcut N, a bulk action with Shift+A, a row action with the shortcut E and
+ * a row menu whose items have shortcuts, next to the table search; and on
+ * /test/city/two-tables, whose tables each have a header action with the
+ * shortcut N.
  * Each action answers with an X-Iridium-E2E-Shortcut header naming itself.
  */
 
@@ -135,6 +136,86 @@ test.describe('Keyboard shortcuts', () => {
     // The console says so once, on a page in development.
     expect(hints).toHaveLength(1);
     expect(hints[0]).toContain('the shortcut N belongs to 2 buttons');
+  });
+
+  // A shut menu's items aren't in the page, so the key shown beside one did
+  // nothing until the menu was open.
+  test("a menu item's shortcut runs it on the focused row, with the menu open or shut", async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await gotoShortcuts(page);
+    const row = page.locator('table tbody tr[data-row-id]').nth(1);
+    const id = await row.getAttribute('data-row-id');
+    const menu = page.locator('.ir-menu-popover');
+    const search = page.locator('[data-table-search]').first();
+
+    await row.locator('td').first().click();
+    await page.keyboard.press('d');
+    await expect.poll(() => ran).toEqual([`duplicate-${id}`]);
+    await expect(menu).toHaveCount(0);
+    // An item of a submenu.
+    await page.keyboard.press('u');
+    await expect.poll(() => ran).toEqual([`duplicate-${id}`, `up-${id}`]);
+    await expect(menu).toHaveCount(0);
+
+    // Open, the item runs once, and one in a shut submenu runs too.
+    for (const [key, name] of [['d', 'Duplicate'], ['u', 'Move']]) {
+      ran.length = 0;
+      await row.getByRole('button', { name: 'Row actions' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(menu.getByRole('menuitem', { name, exact: name === 'Move' })).toBeVisible();
+      await expect(menu.getByRole('menuitem', { name: 'Duplicate' })).toBeFocused();
+      await page.keyboard.press(key);
+      await expect(menu).toHaveCount(0);
+      await settle(page);
+      expect(ran).toEqual([`${name === 'Move' ? 'up' : 'duplicate'}-${id}`]);
+    }
+    await expect(search).toHaveValue('');
+
+    // No row has focus: the key goes to the search.
+    ran.length = 0;
+    await page.locator('h1').first().click();
+    await page.keyboard.press('d');
+    await expect(search).toHaveValue('d');
+    await settle(page);
+    expect(ran).toEqual([]);
+  });
+
+  test("a menu item's shortcut asks for its confirmation and opens its form with the menu shut", async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await gotoShortcuts(page);
+    const row = page.locator('table tbody tr[data-row-id]').nth(1);
+    const id = await row.getAttribute('data-row-id');
+    const menu = page.locator('.ir-menu-popover');
+    const confirm = page.locator('dialog[open]').getByRole('button', { name: 'Remove' });
+
+    await row.locator('td').first().click();
+    await page.keyboard.press('r');
+    await expect(confirm).toBeVisible();
+    await expect(menu).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(confirm).toBeHidden();
+    await expect(menu).toHaveCount(0);
+    expect(ran).toEqual([]);
+
+    // The row still has focus, so the key works again.
+    await page.keyboard.press('r');
+    await confirm.click();
+    await expect.poll(() => ran).toEqual([`remove-${id}`]);
+    await expect(menu).toHaveCount(0);
+
+    await row.locator('td').first().click();
+    await page.keyboard.press('w');
+    await expect(page.locator('#global-modal [role="dialog"] input[name="Notes"]')).toBeVisible();
+    await expect(menu).toHaveCount(0);
+  });
+
+  test("a user menu item's shortcut runs it with the menu shut", async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await page.goto('/modern/city');
+    await expect(page.locator('.ir-menu-button').first()).toBeVisible();
+    await page.keyboard.press('Alt+p');
+    await expect.poll(() => ran).toEqual(['profile']);
+    await expect(page.locator('.ir-menu-popover')).toHaveCount(0);
   });
 
   test('while a modal is open, the page behind it does not answer shortcuts', async ({ page }) => {

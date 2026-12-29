@@ -1,5 +1,6 @@
 package layout
 
+import "github.com/goiridium/iridium/core/attributes/shortcuts"
 import "github.com/goiridium/iridium/view/blocks"
 import "github.com/goiridium/iridium-icons/icon/icons"
 import "context"
@@ -35,6 +36,11 @@ type IViewSubmenu interface {
     GetSubmenuGroups() []IViewMenuGroup
 }
 
+// IViewMenuShortcuts is a menu whose items' shortcuts its trigger answers for.
+type IViewMenuShortcuts interface {
+    GetItemShortcuts() []*shortcuts.Shortcut
+}
+
 type Menu struct {
     IViewMenu
 }
@@ -53,7 +59,14 @@ templ (m *Menu) Menu() {
 		@htmx:before:swap.window="closeWhenSwapReplacesMenu($event)"
 		class="ir-menu"
 	>
-	    <div @click.stop="toggleMenu($event)" @keydown="onTriggerKeydown($event)" x-ref="button">
+	    <div
+	        @click.stop="toggleMenu($event)"
+	        @keydown="onTriggerKeydown($event)"
+	        x-ref="button"
+	        if withShortcuts, ok := m.IViewMenu.(IViewMenuShortcuts); ok {
+	            { blocks.MenuShortcutAttrs(withShortcuts.GetItemShortcuts())... }
+	        }
+	    >
 	        {children...}
 	    </div>
 		<template x-if="menuRendered">

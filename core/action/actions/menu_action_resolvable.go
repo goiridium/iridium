@@ -97,6 +97,9 @@ func (mar *MenuActionResolvable[Context, T]) IconFn(icon func(ctx Context) (*ico
 	return mar
 }
 
+// Shortcut binds a key to this item, as an action's Shortcut does. It answers
+// with the menu open or shut: a row menu's on the row that has focus, the user
+// menu's anywhere in the panel.
 func (mar *MenuActionResolvable[Context, T]) Shortcut(shortcut string) *MenuActionResolvable[Context, T] {
 	s := shortcuts.NewShortcut(shortcut)
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)

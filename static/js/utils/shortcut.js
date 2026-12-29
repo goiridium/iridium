@@ -81,27 +81,48 @@ export function shortcutKeyMatches(event, config) {
     return false;
 }
 
-// Disabled and hidden controls stay inert when their shortcut is pressed.
+// The shortcuts an x-shortcut element answers: its own, or, for a menu's
+// trigger, those of the menu's items (data-shortcuts).
+function shortcutsOf(el) {
+    const dataset = el?.dataset ?? {};
+    if (!dataset.shortcuts) return [shortcutConfig(dataset)];
+    return JSON.parse(dataset.shortcuts).map(shortcut => ({ ...shortcutConfig({}), ...shortcut }));
+}
+
+// Disabled and hidden controls stay inert when their shortcut is pressed, and
+// so do the items of a menu whose trigger is one.
 export function isInactiveShortcut(el) {
-    if (el.disabled || el.getAttribute?.('aria-disabled') === 'true') return true;
-    if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return true;
+    const control = el.dataset?.shortcuts ? el.querySelector('button, a') : el;
+    if (!control || control.disabled || control.getAttribute?.('aria-disabled') === 'true') return true;
+    if (control.offsetParent === null && getComputedStyle(control).position !== 'fixed') return true;
     return false;
 }
 
-// Whether a key press matches the shortcut of an active x-shortcut element.
-export function elementShortcutMatches(el, event, navigatorRef = globalThis.navigator) {
-    const config = shortcutConfig(el?.dataset || {});
-    return Boolean(config.key) && !isInactiveShortcut(el) && shortcutMatches(event, config, isApplePlatform(navigatorRef));
-}
-
-// Whether the shortcut of the x-shortcut element el takes this key press: it
-// matches, the element is active, the key doesn't belong to the field it was
+// The shortcuts of the x-shortcut element el that take this key press: they
+// match, the element is active, the key doesn't belong to the field it was
 // pressed in (unless the shortcut has Ctrl, Cmd or Alt), no modal covers the
 // element, and a row action is on the focused row.
+function shortcutsTakingKey(el, event, navigatorRef) {
+    if (isOnAnotherRow(el)) return [];
+    const applePlatform = isApplePlatform(navigatorRef);
+    const matching = shortcutsOf(el).filter(config => config.key && shortcutMatches(event, config, applePlatform));
+    if (matching.length === 0 || isInactiveShortcut(el) || isBehindOpenModal(el)) return [];
+    if (!keyBelongsToField(keyEventTarget(event), event.key)) return matching;
+    return matching.filter(hasCommandModifier);
+}
+
+// Whether a shortcut of the x-shortcut element el takes this key press.
 export function shortcutTakesKey(el, event, navigatorRef = globalThis.navigator) {
-    if (!elementShortcutMatches(el, event, navigatorRef)) return false;
-    if (!hasCommandModifier(shortcutConfig(el.dataset)) && keyBelongsToField(keyEventTarget(event), event.key)) return false;
-    return !isBehindOpenModal(el) && !isOnAnotherRow(el);
+    return shortcutsTakingKey(el, event, navigatorRef).length > 0;
+}
+
+// The item of a menu, or of a submenu in it, whose shortcut a key press
+// matches. The menu may be shut, and its items unseen.
+export function shortcutItem(menu, event, navigatorRef = globalThis.navigator) {
+    const applePlatform = isApplePlatform(navigatorRef);
+    return Array.from(menu?.querySelectorAll?.('[x-shortcut]') ?? []).find(item =>
+        !item.disabled && item.getAttribute('aria-disabled') !== 'true'
+        && shortcutMatches(event, shortcutConfig(item.dataset), applePlatform));
 }
 
 // Input types that take no typing; every other input type is a text field.
@@ -156,12 +177,14 @@ export function isBehindOpenModal(el, documentRef = globalThis.document) {
 
 // A row action is rendered on every row of its table, each copy with the same
 // shortcut. Only the copy on the row that has focus (the row a click or the
-// arrow keys moved to) answers, so one key press acts on one record.
+// arrow keys moved to) answers, so one key press acts on one record. A row's
+// open menu is in <body>, but the template it came from is in the row.
 export function isOnAnotherRow(el, documentRef = globalThis.document) {
     const row = el.closest?.('tr[data-row-id]');
     if (!row) return false;
     const focused = documentRef?.activeElement;
-    return !focused || !row.contains(focused);
+    const template = focused?.closest?.('.ir-menu-popover')?._x_teleportBack;
+    return !focused || !row.contains(template ?? focused);
 }
 
 // Where a shortcut's button is looked for, from the focus outwards.
@@ -197,38 +220,48 @@ export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navi
 
     // Shortcuts named in the console already.
     const named = new Set();
-    const nameSharedShortcut = (buttons) => {
+    const nameSharedShortcut = (buttons, count, event) => {
         if (!globalThis.document?.documentElement?.hasAttribute('data-iridium-development')) return;
-        const shortcut = shortcutDisplay(shortcutConfig(buttons[0].dataset), applePlatform);
+        const [config] = shortcutsTakingKey(buttons[0], event, navigatorRef);
+        const shortcut = shortcutDisplay(config, applePlatform);
         if (named.has(shortcut)) return;
         named.add(shortcut);
-        console.warn(`Iridium: the shortcut ${shortcut} belongs to ${buttons.length} buttons on this page. ` +
+        console.warn(`Iridium: the shortcut ${shortcut} belongs to ${count} buttons on this page. ` +
             'A press runs one: the one in the row, table, form or widget that has focus, else the first.', ...buttons);
     };
 
-    // One listener for every button, so that one press runs one of them.
-    const bound = new Set();
+    // One listener for every button, so that one press runs one of them. Each
+    // is bound with what runs it: a click, or a menu's own expression.
+    const bound = new Map();
     const onKeydown = (event) => {
-        let buttons = Array.from(bound).filter(el => shortcutTakesKey(el, event, navigatorRef));
-        if (buttons.length === 0) return;
-        if (buttons.length > 1) {
-            buttons = inPageOrder(buttons);
-            nameSharedShortcut(buttons);
+        const takers = new Map();
+        for (const el of bound.keys()) {
+            const { length } = shortcutsTakingKey(el, event, navigatorRef);
+            if (length > 0) takers.set(el, length);
         }
+        if (takers.size === 0) return;
+        const buttons = inPageOrder(takers.keys());
+        const button = shortcutButton(buttons);
+        const count = Array.from(takers.values()).reduce((sum, length) => sum + length, 0);
+        // An open menu's trigger answers for the item too: that is one button.
+        if (count > 1 && !button.closest('.ir-menu-popover')) nameSharedShortcut(buttons, count, event);
         event.preventDefault();
-        shortcutButton(buttons).click();
+        bound.get(button)(event);
     };
 
-    Alpine.directive('shortcut', (el, {}, { cleanup }) => {
-        const config = shortcutConfig(el.dataset);
-        if (!config.key) return;
+    Alpine.directive('shortcut', (el, { expression }, { cleanup, evaluateLater }) => {
+        const shortcuts = shortcutsOf(el);
+        if (!shortcuts.some(config => config.key)) return;
 
-        el.querySelectorAll('[data-shortcut-hint]').forEach((hint) => {
-            hint.textContent = shortcutDisplay(config, applePlatform);
-        });
+        if (!el.dataset.shortcuts) {
+            el.querySelectorAll('[data-shortcut-hint]').forEach((hint) => {
+                hint.textContent = shortcutDisplay(shortcuts[0], applePlatform);
+            });
+        }
 
+        const evaluate = expression ? evaluateLater(expression) : null;
         if (bound.size === 0) window.addEventListener('keydown', onKeydown);
-        bound.add(el);
+        bound.set(el, event => (evaluate ? evaluate(() => {}, { params: [event] }) : el.click()));
         cleanup(() => {
             bound.delete(el);
             if (bound.size === 0) window.removeEventListener('keydown', onKeydown);

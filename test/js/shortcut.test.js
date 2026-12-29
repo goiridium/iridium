@@ -449,7 +449,7 @@ function pageOfButtons(shortcutKey, { development = false } = {}) {
         parentElement?.inside.push(el);
         return el;
     };
-    const button = (name, parent, props = {}) => {
+    const button = (name, parent, props = {}, expression = '') => {
         const el = {
             name,
             dataset: { shortcutKey },
@@ -465,7 +465,20 @@ function pageOfButtons(shortcutKey, { development = false } = {}) {
         order.push(el);
         parent?.inside.push(el);
         el.unbind = () => el.cleanup();
-        directive(el, {}, { cleanup(callback) { el.cleanup = callback; } });
+        directive(el, { expression }, {
+            cleanup(callback) { el.cleanup = callback; },
+            evaluateLater: () => (_receiver, { params: [event] }) => clicked.push(`${name}: ${event.key}`),
+        });
+        return el;
+    };
+    // A menu's trigger, which answers for the shortcuts of the menu's items.
+    const menuTrigger = (name, parent, ...shortcuts) => {
+        const control = { disabled: false, offsetParent: {}, getAttribute: () => null };
+        const el = button(name, parent, {
+            dataset: { shortcuts: JSON.stringify(shortcuts) },
+            querySelector: () => control,
+        }, 'runItemShortcut');
+        el.control = control;
         return el;
     };
     const press = () => {
@@ -478,7 +491,7 @@ function pageOfButtons(shortcutKey, { development = false } = {}) {
         }
         return [...clicked];
     };
-    return { documentRef, container, button, press, restore: () => Object.assign(globalThis, previous) };
+    return { documentRef, container, button, menuTrigger, press, restore: () => Object.assign(globalThis, previous) };
 }
 
 // Each button listened for its own key, so a page of two tables with a New
@@ -544,6 +557,36 @@ test("an open menu's item runs before a button of the page with the same shortcu
     }
 });
 
+// A shut menu's items aren't in the page, so their shortcuts did nothing until
+// the menu opened.
+test("a menu's trigger answers for its items' shortcuts on the focused row, with the menu open or shut", () => {
+    const page = pageOfButtons('D');
+    try {
+        const table = page.container('[data-table-root]');
+        const rows = [1, 2].map(() => page.container('tr[data-row-id]', table));
+        const [first, second] = rows.map((row, i) => page.menuTrigger(`menu ${i + 1}`, row, { key: 'M' }, { key: 'D' }));
+        assert.deepEqual(page.press(), [], 'no row has focus');
+        page.documentRef.activeElement = second;
+        assert.deepEqual(page.press(), ['menu 2: d']);
+
+        // With the menu open, the focus is on an item in <body>.
+        const open = page.container('.ir-menu-popover');
+        open._x_teleportBack = second;
+        page.documentRef.activeElement = open;
+        assert.deepEqual(page.press(), ['menu 2: d'], "an item of a closed submenu isn't there to answer itself");
+        const item = page.button('item', open);
+        assert.deepEqual(page.press(), ['item'], 'the open item and its trigger both answered');
+        item.unbind();
+
+        page.documentRef.activeElement = first;
+        assert.deepEqual(page.press(), ['menu 1: d']);
+        first.control.disabled = true;
+        assert.deepEqual(page.press(), [], "a disabled trigger's menu can't be used");
+    } finally {
+        page.restore();
+    }
+});
+
 test('in development the console names a shortcut that several buttons have, once', () => {
     const previousWarn = console.warn;
     const warnings = [];
@@ -567,6 +610,23 @@ test('in development the console names a shortcut that several buttons have, onc
             } finally {
                 page.restore();
             }
+        }
+        // Two items of one menu, whose trigger answers for both; then one of
+        // them alone, in the open menu.
+        warnings.length = 0;
+        const page = pageOfButtons('N', { development: true });
+        try {
+            page.menuTrigger('user menu', null, { key: 'N' });
+            const item = page.button('item', page.container('.ir-menu-popover'));
+            page.press();
+            assert.equal(warnings.length, 0, 'an open item and its trigger are one button');
+            item.unbind();
+            page.menuTrigger('other menu', null, { key: 'N' }, { key: 'N' });
+            page.press();
+            assert.equal(warnings.length, 1);
+            assert.match(warnings[0][0], /\bN\b.*\b3 buttons\b/);
+        } finally {
+            page.restore();
         }
     } finally {
         console.warn = previousWarn;

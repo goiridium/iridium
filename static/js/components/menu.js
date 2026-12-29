@@ -1,6 +1,7 @@
 import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover, swapReplacesAny } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
 import { focusMenuItem, handleMenuKeydown, menuTrigger, openingKey } from '../utils/menu_keys.js';
+import { shortcutItem } from '../utils/shortcut.js';
 
 const MENU_LEAVE_DURATION = 100;
 
@@ -107,6 +108,20 @@ export default () => ({
         setTimeout(() => {
             closeAllPopovers('menu-action');
         }, 0);
+    },
+
+    // Runs the item whose shortcut was pressed, which the trigger answers for
+    // with the menu open or shut. A shut menu is rendered for it unseen, and
+    // stays until the item is done, as an open one does.
+    runItemShortcut(event) {
+        this.clearMenuRemovalTimer();
+        this.menuRendered = true;
+        this.$nextTick(() => {
+            this.processMenuContent();
+            const item = shortcutItem(this.$refs.menuPopover, event);
+            item?.click();
+            if (!this.dropdownOpen && !this.actionUsesHtmx(item)) this.scheduleMenuRemoval();
+        });
     },
 
     handleActionRequestFinished(event) {

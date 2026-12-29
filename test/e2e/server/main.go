@@ -31,6 +31,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
@@ -428,7 +429,16 @@ func newModernPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		Path("modern").
 		NavStyle(panel.NavLeft).
 		PanelItems(resources.NewCityResource(db), resources.NewRegionPage()).
-		UserMenu(panel.NewUserMenu().Actions(panel.NewMenuAction("profile").Label("Profile"))).
+		UserMenu(panel.NewUserMenu().Actions(
+			panel.NewMenuAction("profile").
+				Label("Profile").
+				Shortcut("Alt+P").
+				HideShortcut().
+				Callback(func(ctx *ctxpanel.PanelMenu) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "profile")
+					return nil
+				}),
+		)).
 		// One header action in the bottom row, one kept in sight above the
 		// user menu.
 		HeaderActions(

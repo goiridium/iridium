@@ -28,6 +28,7 @@ templ (rga *RowGroupedActions) Component() {
             @keydown="onRowMenuTriggerKeydown($event)"
             data-menu-position={ rga.Menu.GetPosition() }
             data-menu-offset={ strconv.Itoa(rga.Menu.GetOffsetPx()) }
+            { viewblocks.MenuShortcutAttrs(rga.Menu.GetItemShortcuts())... }
         >
             @rga.trigger(ctx).Component()
         </div>

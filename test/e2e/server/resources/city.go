@@ -245,15 +245,22 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 		)
 }
 
-// getCityShortcutTable has plain-letter shortcuts on a header action and a
-// row action, next to the table search, for the keyboard shortcut specs.
-// Each action names itself in a response header. A header action and a row
-// action open a form in a modal, and one asks for a confirmation.
+// getCityShortcutTable has plain-letter shortcuts on a header action, a row
+// action and the items of a row menu, next to the table search, for the
+// keyboard shortcut specs. Each action names itself in a response header. A
+// header action, a row action and a menu item open a form in a modal, and a
+// header action and a menu item ask for a confirmation.
 func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	noteForm := func() *form.FormDefinitionResolvable[City] {
 		return form.New[City](driver).
 			Schema(fields.NewInput[City]("Notes")).
 			Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })
+	}
+	nameRow := func(name string) func(ctx *ctxtable.TableRowAction[City]) error {
+		return func(ctx *ctxtable.TableRowAction[City]) error {
+			ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", name+"-"+strconv.Itoa(int(ctx.Model.ID)))
+			return nil
+		}
 	}
 	return table.New[City](driver).
 		Columns(
@@ -292,14 +299,19 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 			tableactions.NewRowAction[City]("shortcut-edit").
 				Label("Edit").
 				Shortcut("E").
-				Callback(func(ctx *ctxtable.TableRowAction[City]) error {
-					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "edit-"+strconv.Itoa(int(ctx.Model.ID)))
-					return nil
-				}),
+				Callback(nameRow("edit")),
 			tableactions.NewRowAction[City]("shortcut-note-on").
 				Label("Note").
 				ModalForm(noteForm()),
-		)
+		).
+		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
+			cityMenuItem("duplicate").Label("Duplicate").Shortcut("D").Callback(nameRow("duplicate")),
+			cityMenuItem("remove").Label("Remove").Shortcut("R").RequiresConfirmation().Callback(nameRow("remove")),
+			cityMenuItem("write").Label("Write").Shortcut("W").ModalForm(noteForm()),
+			cityMenuItem("move").Label("Move").Submenu(
+				cityMenuItem("up").Label("Up").Shortcut("U").Callback(nameRow("up")),
+			),
+		))
 }
 
 func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {

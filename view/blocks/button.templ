@@ -1,5 +1,6 @@
 package blocks
 
+import "encoding/json"
 import "github.com/goiridium/iridium-icons/icon"
 import "strings"
 import "strconv"
@@ -148,6 +149,38 @@ func ShortcutAttrs(s *shortcuts.Shortcut) templ.Attributes {
 		"data-shortcut-ctrl":    strconv.FormatBool(s.Ctrl),
 		"data-shortcut-alt":     strconv.FormatBool(s.Alt),
 		"data-shortcut-shift":   strconv.FormatBool(s.Shift),
+	}
+}
+
+// MenuShortcutAttrs makes a menu's trigger answer for the shortcuts of the
+// menu's items, which are in the page only while it is open: on a key press,
+// x-shortcut runs the menu component's runItemShortcut. Returns nil when no
+// item has a shortcut.
+func MenuShortcutAttrs(items []*shortcuts.Shortcut) templ.Attributes {
+	type shortcut struct {
+		Key     string `json:"key"`
+		Primary bool   `json:"primary,omitempty"`
+		Meta    bool   `json:"meta,omitempty"`
+		Ctrl    bool   `json:"ctrl,omitempty"`
+		Alt     bool   `json:"alt,omitempty"`
+		Shift   bool   `json:"shift,omitempty"`
+	}
+	list := make([]shortcut, 0, len(items))
+	for _, s := range items {
+		if hasShortcutKey(s) {
+			list = append(list, shortcut{s.Key, s.Primary, s.Meta, s.Ctrl, s.Alt, s.Shift})
+		}
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	encoded, err := json.Marshal(list)
+	if err != nil {
+		return nil
+	}
+	return templ.Attributes{
+		"x-shortcut":     "runItemShortcut",
+		"data-shortcuts": string(encoded),
 	}
 }
 
