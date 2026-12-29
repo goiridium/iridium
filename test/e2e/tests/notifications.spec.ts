@@ -88,6 +88,8 @@ test.describe('Notifications - toast rendering', () => {
 
     const toastText = await page.locator('.ir-toast-item').first().textContent();
     expect(toastText).toContain('City Saved');
+    // It waits for a screen reader to finish what it is reading.
+    await expect(page.locator('.ir-toast-container').getByRole('alert')).toHaveCount(0);
   });
 
   test('danger notification appears as a toast', async ({ page }) => {
@@ -98,6 +100,8 @@ test.describe('Notifications - toast rendering', () => {
 
     const toastText = await page.locator('.ir-toast-item').first().textContent();
     expect(toastText).toContain('Something went wrong');
+    // An error interrupts a screen reader rather than waiting its turn.
+    await expect(page.locator('.ir-toast-container').getByRole('alert')).toContainText('Something went wrong');
   });
 
   test('warning notification appears as a toast', async ({ page }) => {

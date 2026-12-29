@@ -18,6 +18,12 @@ export default () => ({
         }
     },
 
+    // An error interrupts a screen reader. The rest wait for it to finish what
+    // it is reading, as the list of toasts asks it to.
+    get announcedAs() {
+        return ['danger', 'error'].includes(this.toast?.type) ? 'alert' : null;
+    },
+
     get paddingAttr() {
         return this.toast?.padHtml ? 'padded' : 'no-padding';
     },
