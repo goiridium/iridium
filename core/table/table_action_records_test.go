@@ -23,6 +23,7 @@ import (
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/apptest"
+	routes2 "github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -108,7 +109,9 @@ func (h *actionRecordsHarness) post(t *testing.T, path string, form url.Values) 
 	return rec
 }
 
-func withID(route, id string) string { return strings.Replace(route, "{id}", id, 1) }
+func withID(route, id string) string {
+	return strings.Replace(route, "{"+routes2.TableRowParam+"}", id, 1)
+}
 
 // Table actions used to copy the table's driver when they were attached, so
 // New(nil).RowActions(...).DriverFn(...) left every action without a

@@ -4,10 +4,16 @@ const (
 	DefaultRoutePrefixAdmin         string = "/admin"
 	DefaultNamePrefixAdmin          string = "admin"
 	DefaultHeaderActionsPrefix      string = "/header-actions/"
-	DefaultTableRowActionsPrefix    string = "/table/actions/{id}/"
-	DefaultTableRowClickAction      string = "/table/row/click/{id}/"
+	DefaultTableRowActionsPrefix    string = "/table/actions/{" + TableRowParam + "}/"
+	DefaultTableRowClickAction      string = "/table/row/click/{" + TableRowParam + "}/"
 	DefaultTableHeaderActionsPrefix string = "/table/header-actions/"
 	DefaultTableBulkActionPrefix    string = "/table/bulk-actions/"
+
+	// TableRowParam and TableColumnParam name the row and the column in a
+	// table's own routes, so the page showing the table can have an {id} or a
+	// {column} in its route.
+	TableRowParam    string = "iridiumRow"
+	TableColumnParam string = "iridiumColumn"
 
 	TableRowClick       = "row-click"
 	TableRowDoubleClick = "row-double-click"

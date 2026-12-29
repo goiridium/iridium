@@ -5,6 +5,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/internal/routeparam"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 type TableRowAction[T core.Model] struct {
@@ -21,9 +22,11 @@ type TableRowAction[T core.Model] struct {
 	RowIndex int
 }
 
-// Param returns a route value, including the current row's record ID.
+// Param returns a route value. "id" is the row's record ID, also on a page
+// with an {id} of its own: such a page names its record with RecordParam for a
+// row's callbacks to read it.
 func (a *TableRowAction[T]) Param(name string) string {
-	if name == "id" && a.Model != nil {
+	if a.Model != nil && (name == "id" || name == routes.TableRowParam) {
 		return core.GetID[T](a.Model)
 	}
 	return a.Context.Param(name)

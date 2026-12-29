@@ -10,6 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/internal/routeparam"
+	netroutes "github.com/goiridium/iridium/network/routes"
 )
 
 // SlugResolverConfig configures request-time URL generation for a registered
@@ -57,24 +58,38 @@ func IntParam(r *http.Request, name string, minValue, maxValue int) (int, error)
 // Resolve expands every named parameter in pattern. Explicit values take
 // precedence; remaining values are inherited from r.PathValue. Each segment is
 // escaped before insertion so route generation cannot change the path shape.
+//
+// In a request for a table's row (a row action, its modal form, an inline
+// edit), {id} is the row, also on a page with an {id} of its own.
 func Resolve(pattern string, r *http.Request, values ...Value) (string, error) {
-	return resolve(pattern, func(name string) string {
-		if r == nil {
-			return ""
-		}
-		return r.PathValue(name)
-	}, false, values...)
+	return resolve(pattern, requestValue(pattern, r), false, values...)
 }
 
 // ResolvePartial expands available values and preserves unresolved parameters.
 // It is intended for URL templates that still require row-specific values.
 func ResolvePartial(pattern string, r *http.Request, values ...Value) (string, error) {
-	return resolve(pattern, func(name string) string {
+	return resolve(pattern, requestValue(pattern, r), true, values...)
+}
+
+// requestValue reads r's route values for a URL of pattern.
+func requestValue(pattern string, r *http.Request) func(string) string {
+	return func(name string) string {
 		if r == nil {
 			return ""
 		}
+		if name == "id" && !namesRow(pattern) {
+			if row := r.PathValue(netroutes.TableRowParam); row != "" {
+				return row
+			}
+		}
 		return r.PathValue(name)
-	}, true, values...)
+	}
+}
+
+// namesRow reports whether pattern is the route of a table's row. An {id} in
+// it is the record of the page showing the table.
+func namesRow(pattern string) bool {
+	return strings.Contains(pattern, "{"+netroutes.TableRowParam+"}")
 }
 
 // ParameterNames lists the named parameters of a route pattern in order,
@@ -102,7 +117,13 @@ func ParameterNames(pattern string) []string {
 
 // ResolveContext expands route values from a framework request context.
 func ResolveContext(pattern string, ctx ctxbase.CustomContext, values ...Value) (string, error) {
-	return resolve(pattern, ctx.Param, false, values...)
+	return resolve(pattern, func(name string) string {
+		if name == "id" && namesRow(pattern) {
+			// The row's own context answers to "id" with the row.
+			return requestValue(pattern, ctx.GetRequest())(name)
+		}
+		return ctx.Param(name)
+	}, false, values...)
 }
 
 func resolve(pattern string, routeValue func(string) string, allowMissing bool, values ...Value) (string, error) {

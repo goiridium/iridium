@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"strings"
+
+	"github.com/goiridium/iridium/network/routes"
 )
 
 type GeneralMux struct {
@@ -22,7 +25,7 @@ func (g *GeneralMux) HandleFunc(pattern string, handler func(w http.ResponseWrit
 
 func (g *GeneralMux) Handle(pattern string, handler http.Handler) {
 	checkPattern(pattern)
-	g.baseMux.Handle(pattern, handler)
+	g.baseMux.Handle(pattern, nameRow(pattern, handler))
 	if g.observer != nil {
 		g.observer((&PrefixMux{prefix: g.prefix}).prefixed(pattern))
 	}
@@ -57,9 +60,30 @@ func checkPattern(pattern string) {
 	for _, match := range routeValueRe.FindAllStringSubmatch(pattern, -1) {
 		name := match[1]
 		if seen[name] {
-			panic(fmt.Sprintf("the route %q names {%s} twice. A table's routes name its row {id}, so a page showing one needs another name for "+
-				"its own record: RecordParam(\"order\") on a record page, or {order} in the page's slug", pattern, name))
+			panic(fmt.Sprintf("the route %q names {%s} twice. A page beneath another record's page needs a name of its own for "+
+				"its record: RecordParam(\"order\") on a record page, or {order} in the page's slug", pattern, name))
 		}
 		seen[name] = true
 	}
+}
+
+// nameRow lets what runs on a table's row routes read the row and the column
+// as "id" and "column", unless the page showing the table has a value of that
+// name in its own route.
+func nameRow(pattern string, handler http.Handler) http.Handler {
+	var names [][2]string
+	for _, name := range [][2]string{{"id", routes.TableRowParam}, {"column", routes.TableColumnParam}} {
+		if strings.Contains(pattern, "{"+name[1]+"}") && !strings.Contains(pattern, "{"+name[0]+"}") {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return handler
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for _, name := range names {
+			r.SetPathValue(name[0], r.PathValue(name[1]))
+		}
+		handler.ServeHTTP(w, r)
+	})
 }

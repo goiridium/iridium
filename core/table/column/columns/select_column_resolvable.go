@@ -31,6 +31,7 @@ import (
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 const maxInlineSelectBodyBytes = 64 << 10
@@ -188,9 +189,9 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	model, err := modelDriver.FindByID(r.Context(), r.PathValue("id"))
+	model, err := modelDriver.FindByID(r.Context(), r.PathValue(routes.TableRowParam))
 	if err != nil || model == nil {
-		recordlookup.Log("inline select", &driver.RecordLookupError{Param: "id", Err: err})
+		recordlookup.Log("inline select", &driver.RecordLookupError{Param: routes.TableRowParam, Err: err})
 		http.NotFound(w, r)
 		return
 	}
@@ -235,7 +236,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
-	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
+	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if err := callbackerr.Err(r.Context()); err != nil {
 		failInlineCallback(w, r, err)
 		return
@@ -260,7 +261,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
 		return
 	}
-	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
+	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if err := callbackerr.Err(r.Context()); err != nil {
 		failInlineCallback(w, r, err)
 		return
@@ -285,7 +286,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	finalCtx := newInlineSelectFieldContext(r, w, model, modelDriver, s.GetKey(), updated, false)
-	renderInlineField(w, r, s.resolveField(finalCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest).Component())
+	renderInlineField(w, r, s.resolveField(finalCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest).Component())
 }
 
 // renderInlineField answers an inline edit with its field, unless a builder

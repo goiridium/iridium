@@ -527,8 +527,9 @@ func (rt *TableDefinition[T]) GroupedActions(a *tableactions.RowGroupedActionsRe
 	rt.Actionable.RemoveSource(groupedActionsRoutes)
 	for _, menuAction := range a.Menu.MenuActions {
 		menuAction.SetDriver(rt.actionModelDriver())
+		menuAction.SetRecordParam(routes2.TableRowParam)
 		menuAction.SetSlugResolver(coreRoutes.RequestSlugResolver)
-		rt.Actionable.PrefixedSubActionableFrom(groupedActionsRoutes, "/grouped-actions/{id}/", menuAction.GetActionable())
+		rt.Actionable.PrefixedSubActionableFrom(groupedActionsRoutes, "/grouped-actions/{"+routes2.TableRowParam+"}/", menuAction.GetActionable())
 	}
 	return rt
 }

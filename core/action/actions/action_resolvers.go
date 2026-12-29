@@ -26,6 +26,7 @@ import (
 	"github.com/goiridium/iridium/internal/count"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 type AttributeStrategy[RoutingContext ctxbase.CustomContext, ButtonContext ctxbase.CustomContext, T core.Model] = func(ctx ButtonContext, slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
@@ -188,11 +189,11 @@ func registerTableRowAction[T core.Model]() {
 				logger.Assert("Driver not set for Row Action")
 				return nil, errors.New("row action requires a driver")
 			}
-			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
+			model, _, err := driver.GetModelFromRequest[T](r, routes.TableRowParam, d)
 			if err == nil && model == nil {
 				// A row action runs on a record: a callback never sees a nil
 				// Model.
-				err = &driver.RecordLookupError{Param: "id"}
+				err = &driver.RecordLookupError{Param: routes.TableRowParam}
 			}
 			if err != nil {
 				recordlookup.Log("row action", err)
@@ -227,11 +228,11 @@ func registerTableMenuAction[T core.Model]() {
 				logger.Assert("Driver not set for Row Action")
 				return nil, errors.New("table menu action requires a driver")
 			}
-			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
+			model, _, err := driver.GetModelFromRequest[T](r, routes.TableRowParam, d)
 			if err == nil && model == nil {
 				// A row action runs on a record: a callback never sees a nil
 				// Model.
-				err = &driver.RecordLookupError{Param: "id"}
+				err = &driver.RecordLookupError{Param: routes.TableRowParam}
 			}
 			if err != nil {
 				recordlookup.Log("row action", err)

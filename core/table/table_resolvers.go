@@ -28,7 +28,12 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
+
+// cellRouteNames gives a column the names its inline edit route is documented
+// to have (ctxdriver.Column.TableInlineUpdateRoute).
+var cellRouteNames = strings.NewReplacer("{"+routes.TableColumnParam+"}", "{column}", "{"+routes.TableRowParam+"}", "{id}")
 
 func RegisterTableResolvers[T core.Model]() {
 	registerTableResolverOnce[*TableResolvable[T]](func() {
@@ -103,7 +108,8 @@ func registerTableResolvers[T core.Model]() {
 			if err != nil {
 				return &TableInstance{}, err
 			}
-			ctx.TableInlineUpdateRoute = panelPath + inlineRoute
+			// The page's own values are filled in, so what is left is the cell's.
+			ctx.TableInlineUpdateRoute = panelPath + cellRouteNames.Replace(inlineRoute)
 			applyTableRequestLifecycle(ctx, v.TableDefinition, feID)
 
 			// FIRST PASS — inject filter defaults into ctx.TableRequest BEFORE

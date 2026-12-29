@@ -23,6 +23,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
+	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -139,7 +140,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 		request := httptest.NewRequest(r.method, "/", nil)
 		for _, wildcard := range routeWildcard.FindAllStringSubmatch(r.path, -1) {
 			value := "1"
-			if wildcard[1] == "column" {
+			if wildcard[1] == routes.TableColumnParam {
 				value = "Status"
 			}
 			request.SetPathValue(wildcard[1], value)

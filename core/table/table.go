@@ -24,6 +24,7 @@ import (
 	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	routes2 "github.com/goiridium/iridium/network/routes"
 )
 
 func RegisterRoutes[T core.Model](t *TableResolvable[T], mux wrapper.IMux) {
@@ -73,7 +74,7 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 			return
 		}
 
-		resolvable, ok := t.TableDefinition.ColumnsMap.Get(r.PathValue("column"))
+		resolvable, ok := t.TableDefinition.ColumnsMap.Get(r.PathValue(routes2.TableColumnParam))
 		if !ok {
 			http.NotFound(w, r)
 			return

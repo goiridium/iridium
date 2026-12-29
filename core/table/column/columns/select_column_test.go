@@ -23,6 +23,7 @@ import (
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 func TestMain(m *testing.M) {
@@ -58,7 +59,7 @@ func inlineSelectRequest(value string) *http.Request {
 	req := httptest.NewRequest(http.MethodPost, "/events/table/inline/Status/1?feid=events", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.SetPathValue("column", "Status")
-	req.SetPathValue("id", "1")
+	req.SetPathValue(routes.TableRowParam, "1")
 	return req
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/internal/registry"
+	routes2 "github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -41,6 +42,10 @@ func assertModelHasID[M core.Model]() {
 	}
 }
 
+// inlineUpdateRoute takes the edits of a table's cells, beneath the table's
+// own route.
+const inlineUpdateRoute = "/table/inline/{" + routes2.TableColumnParam + "}/{" + routes2.TableRowParam + "}"
+
 type TableResolvable[M core.Model] struct {
 	TableDefinition  *TableDefinition[M]
 	RootSlug         string
@@ -60,7 +65,7 @@ func NewTableResolvable[M core.Model](prefixSlug string, tableDefinition *TableD
 		TableSlug:        prefixSlug + "/table",
 		DataSlug:         prefixSlug + "/table/data",
 		RowSlug:          prefixSlug + "/table/row",
-		InlineUpdateSlug: prefixSlug + "/table/inline/{column}/{id}",
+		InlineUpdateSlug: prefixSlug + inlineUpdateRoute,
 	}
 }
 
@@ -69,7 +74,7 @@ func (rt *TableResolvable[M]) SetSlug(slug string) {
 	rt.TableSlug = slug + "/table"
 	rt.DataSlug = slug + "/table/data"
 	rt.RowSlug = slug + "/table/row"
-	rt.InlineUpdateSlug = slug + "/table/inline/{column}/{id}"
+	rt.InlineUpdateSlug = slug + inlineUpdateRoute
 }
 
 func (rt *TableResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
