@@ -303,6 +303,7 @@ var Ja = map[string]string{
 	"ui.example.customize":              "このダッシュボードページはカスタマイズできます。詳しくはドキュメントをご覧ください。",
 	"ui.example.welcome_back":           "おかえりなさい",
 	"ui.example.sign_in_subtitle":       "ダッシュボードを続けるにはログインしてください",
+	"ui.example.needs_scripts":          "このページにはJavaScriptが必要です。ログインするには、ブラウザーで有効にしてください。",
 	"ui.example.session_ended":          "セッションが終了しました。続けるにはログインしてください。",
 	"ui.example.login":                  "ログイン",
 	"ui.example.email":                  "メールアドレス",

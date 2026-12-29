@@ -114,6 +114,20 @@ func TestTheLoginPageNamesItself(t *testing.T) {
 	}
 }
 
+// With scripts off, the login page's button did nothing, and the page didn't
+// say why.
+func TestTheLoginPageSaysThatItNeedsScripts(t *testing.T) {
+	for locale, want := range map[string]string{
+		"en": "This page needs JavaScript. Turn it on in your browser to log in.",
+		"ja": "このページにはJavaScriptが必要です。",
+	} {
+		shown := regexp.MustCompile(`(?s)<noscript>(.*?)</noscript>`).FindString(loginPageIn(t, locale))
+		if !strings.Contains(shown, want) {
+			t.Errorf("in %s, without scripts the login page says %q, want %q", locale, shown, want)
+		}
+	}
+}
+
 // labelsOf lists a page's labels, to say what a test found instead.
 func labelsOf(page string) []string {
 	return regexp.MustCompile(`<label[^>]*>.*?</label>`).FindAllString(page, -1)

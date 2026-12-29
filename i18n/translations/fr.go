@@ -303,6 +303,7 @@ var Fr = map[string]string{
 	"ui.example.customize":              "Cette page de tableau de bord peut être personnalisée. Consultez la documentation pour plus de détails.",
 	"ui.example.welcome_back":           "Bon retour",
 	"ui.example.sign_in_subtitle":       "Connectez-vous pour accéder à votre tableau de bord",
+	"ui.example.needs_scripts":          "Cette page a besoin de JavaScript. Activez-le dans votre navigateur pour vous connecter.",
 	"ui.example.session_ended":          "Votre session a pris fin. Connectez-vous pour continuer.",
 	"ui.example.login":                  "Se connecter",
 	"ui.example.email":                  "Adresse e-mail",

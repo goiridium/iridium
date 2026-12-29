@@ -46,3 +46,15 @@ test.describe('The login page', () => {
     expect(container.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
   });
 });
+
+test.describe('The login page without scripts', () => {
+  test.use({ javaScriptEnabled: false });
+
+  // Its button did nothing, and nothing said why.
+  test('says that it needs them', async ({ page }) => {
+    await page.goto('/test/login');
+    const line = page.locator('noscript [data-login-subtitle]');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveText('This page needs JavaScript. Turn it on in your browser to log in.');
+  });
+});

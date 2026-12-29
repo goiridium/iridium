@@ -307,6 +307,7 @@ var En = map[string]string{
 	"ui.example.customize":              "This dashboard page can be customized. See documentation for details.",
 	"ui.example.welcome_back":           "Welcome back",
 	"ui.example.sign_in_subtitle":       "Log in to continue to your dashboard",
+	"ui.example.needs_scripts":          "This page needs JavaScript. Turn it on in your browser to log in.",
 	"ui.example.session_ended":          "Your session ended. Log in to carry on.",
 	"ui.example.login":                  "Log in",
 	"ui.example.email":                  "Email",

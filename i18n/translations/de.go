@@ -303,6 +303,7 @@ var De = map[string]string{
 	"ui.example.customize":              "Diese Dashboard-Seite kann angepasst werden. Weitere Informationen finden Sie in der Dokumentation.",
 	"ui.example.welcome_back":           "Willkommen zurück",
 	"ui.example.sign_in_subtitle":       "Melden Sie sich an, um zu Ihrem Dashboard zu gelangen",
+	"ui.example.needs_scripts":          "Diese Seite benötigt JavaScript. Aktivieren Sie es in Ihrem Browser, um sich anzumelden.",
 	"ui.example.session_ended":          "Ihre Sitzung ist beendet. Melden Sie sich an, um fortzufahren.",
 	"ui.example.login":                  "Anmelden",
 	"ui.example.email":                  "E-Mail",

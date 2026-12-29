@@ -303,6 +303,7 @@ var Ar = map[string]string{
 	"ui.example.customize":              "خصّص تطبيقك",
 	"ui.example.welcome_back":           "مرحبًا بعودتك",
 	"ui.example.sign_in_subtitle":       "سجّل الدخول إلى حسابك للمتابعة",
+	"ui.example.needs_scripts":          "تحتاج هذه الصفحة إلى JavaScript. فعّله في متصفحك لتسجيل الدخول.",
 	"ui.example.session_ended":          "انتهت جلستك. سجّل الدخول للمتابعة.",
 	"ui.example.login":                  "تسجيل الدخول",
 	"ui.example.email":                  "البريد الإلكتروني",

@@ -303,6 +303,7 @@ var Zh = map[string]string{
 	"ui.example.customize":              "自定义您的应用",
 	"ui.example.welcome_back":           "欢迎回来",
 	"ui.example.sign_in_subtitle":       "登录您的帐户以继续",
+	"ui.example.needs_scripts":          "此页面需要 JavaScript。请在浏览器中启用它以登录。",
 	"ui.example.session_ended":          "您的会话已结束。请登录以继续。",
 	"ui.example.login":                  "登录",
 	"ui.example.email":                  "电子邮箱",

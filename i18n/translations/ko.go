@@ -303,6 +303,7 @@ var Ko = map[string]string{
 	"ui.example.customize":              "애플리케이션을 맞춤 설정하세요",
 	"ui.example.welcome_back":           "다시 오신 것을 환영합니다",
 	"ui.example.sign_in_subtitle":       "계정에 로그인하여 계속하세요",
+	"ui.example.needs_scripts":          "이 페이지를 사용하려면 JavaScript가 필요합니다. 로그인하려면 브라우저에서 켜세요.",
 	"ui.example.session_ended":          "세션이 종료되었습니다. 계속하려면 로그인하세요.",
 	"ui.example.login":                  "로그인",
 	"ui.example.email":                  "이메일",
