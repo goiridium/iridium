@@ -30,10 +30,11 @@ type Shortcut struct {
 
 // NewShortcut creates a shortcut from a string like "Ctrl+K" or "Cmd+Shift+P".
 // Cmd, Command, Mod, and Primary use the platform's primary modifier. The key
-// is a character or a key's name as browsers give it (Enter, ArrowUp, F2);
-// Space and Plus name those two keys, as does a trailing "++" for Plus. A
-// modifier it doesn't know ("Crtl+S") is left out, and a shortcut without a
-// key ("Ctrl+") never matches: both are logged once as a warning.
+// is a character or a key's name as browsers give it (Enter, ArrowUp, F2), or
+// one of its short names (Esc, Up, Del, PgDn; see keyNames); Space and Plus
+// name those two keys, as does a trailing "++" for Plus. A modifier it doesn't
+// know ("Crtl+S") is left out, and a shortcut without a key ("Ctrl+") never
+// matches: both are logged once as a warning.
 func NewShortcut(shortcut string) *Shortcut {
 	s := &Shortcut{}
 	if strings.TrimSpace(shortcut) == "" {
@@ -51,6 +52,9 @@ func NewShortcut(shortcut string) *Shortcut {
 		if i == len(parts)-1 {
 			// Last part is the key
 			s.Key = strings.ToUpper(part)
+			if name, ok := keyNames[s.Key]; ok {
+				s.Key = name
+			}
 			continue
 		}
 		switch part {
@@ -72,6 +76,21 @@ func NewShortcut(shortcut string) *Shortcut {
 		warnOnce(shortcut, "keyboard shortcut %q has no key and never matches", shortcut)
 	}
 	return s
+}
+
+// keyNames are the short names a key can be written with, and the browser's
+// name for it, which is what a key press is compared with.
+var keyNames = map[string]string{
+	"ESC":    "ESCAPE",
+	"UP":     "ARROWUP",
+	"DOWN":   "ARROWDOWN",
+	"LEFT":   "ARROWLEFT",
+	"RIGHT":  "ARROWRIGHT",
+	"DEL":    "DELETE",
+	"INS":    "INSERT",
+	"RETURN": "ENTER",
+	"PGUP":   "PAGEUP",
+	"PGDN":   "PAGEDOWN",
 }
 
 // warned holds the shortcuts already warned about: ShortcutFn builds its

@@ -484,3 +484,22 @@ func BenchmarkToAlpineDirective(b *testing.B) {
 		s.ToAlpineDirective()
 	}
 }
+
+// The modifiers take several names each, but a key matched only by the name
+// the browser gives it, so "Esc" and "Ctrl+Up" printed a hint and did nothing.
+func TestNewShortcutReadsTheShortNamesOfKeys(t *testing.T) {
+	for short, name := range map[string]string{
+		"Esc": "Escape", "Up": "ArrowUp", "Down": "ArrowDown", "Left": "ArrowLeft", "Right": "ArrowRight",
+		"Del": "Delete", "Ins": "Insert", "Return": "Enter", "PgUp": "PageUp", "PgDn": "PageDown",
+	} {
+		for _, prefix := range []string{"", "Ctrl+", "Ctrl+Shift+ "} {
+			got, want := NewShortcut(prefix+short), NewShortcut(prefix+name)
+			if *got != *want {
+				t.Errorf("NewShortcut(%q) = %+v, want %+v as for %q", prefix+short, *got, *want, prefix+name)
+			}
+			if hint := got.ToDisplayString(PlatformOther); hint != want.ToDisplayString(PlatformOther) {
+				t.Errorf("%q shows the hint %q", prefix+short, hint)
+			}
+		}
+	}
+}
