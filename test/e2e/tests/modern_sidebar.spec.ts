@@ -185,6 +185,22 @@ test.describe('Modern sidebar', () => {
     expect(seen.title).toBe(0);
   });
 
+  // Collapsed, a group's heading is a short rule that divides it from what is
+  // above. The first group's divided nothing: it sat alone at the top.
+  test('the first group in the rail has no rule above it', async ({ page }) => {
+    await gotoModern(page);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+    const rules = await page.locator('[data-sidebar-section]').evaluate(section => {
+      const first = section.querySelector('[role="group"]')!;
+      section.append(first.cloneNode(true));
+      return [...section.querySelectorAll('[data-sidebar-group-label]')].map(label => ({
+        first: label.parentElement === section.firstElementChild,
+        rule: getComputedStyle(label, '::before').content !== 'none',
+      }));
+    });
+    expect(rules).toEqual([{ first: true, rule: false }, { first: false, rule: true }]);
+  });
+
   test('a pointer passing on its way to the content does not open it', async ({ page }) => {
     await gotoModern(page);
     await page.mouse.move(20, 300);

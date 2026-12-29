@@ -3072,7 +3072,8 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* A group's heading keeps its row: its text fades in and out, and the rail
-     shows a short rule in its place. */
+     shows a short rule in its place, but for the first group, which has nothing
+     above it to be divided from. */
   [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] [data-sidebar-group-label] {
     @apply relative flex overflow-hidden whitespace-nowrap;
     transition: color 120ms ease-out;
@@ -3082,7 +3083,7 @@ html[data-iridium-animation-mode="none"] {
     color: transparent;
   }
 
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-group-label]::before {
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] :not(:first-child) > [data-sidebar-group-label]::before {
     content: "";
     @apply absolute top-1/2 left-2 h-px w-4 bg-sidebar-border;
   }
