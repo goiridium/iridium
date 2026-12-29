@@ -3275,6 +3275,13 @@ html[data-iridium-animation-mode="none"] {
     display: none !important;
   }
 
+  /* Without the pin button (HideCollapser) the collapsed sidebar's row is
+     empty. It keeps its place, unseen: were it gone, the user button would
+     move from under the pointer as the sidebar opens. */
+  [data-sidebar][data-sidebar-state="mini"] [data-sidebar-controls]:not(:has(.ir-sidebar-pin)) {
+    @apply invisible;
+  }
+
   .ir-sidebar-pin,
   .ir-sidebar-controls-more {
     @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground

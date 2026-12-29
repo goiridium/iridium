@@ -201,6 +201,24 @@ test.describe('Modern sidebar', () => {
     expect(rules).toEqual([{ first: true, rule: false }, { first: false, rule: true }]);
   });
 
+  // The row of controls under the user button was empty and still drew its
+  // line.
+  test('without its pin button the collapsed sidebar shows no row of controls', async ({ page }) => {
+    await gotoModern(page);
+    // HideCollapser leaves the button out.
+    await page.locator('.ir-sidebar-pin').evaluate(pin => pin.closest('.ir-action-tooltip-wrapper')!.remove());
+    const row = page.locator('[data-sidebar-controls]');
+    const avatar = sidebar(page).getByRole('button', { name: 'User', exact: true }).locator('.ir-menu-button-avatar');
+    const avatarTop = () => avatar.evaluate(el => Math.round(el.getBoundingClientRect().top));
+    await expect(row).toBeHidden();
+    const collapsed = await avatarTop();
+
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await expect(row).toBeVisible();
+    expect(await avatarTop(), 'the user button stays under the pointer').toBe(collapsed);
+  });
+
   test('a pointer passing on its way to the content does not open it', async ({ page }) => {
     await gotoModern(page);
     await page.mouse.move(20, 300);
