@@ -53,6 +53,37 @@ async function gotoRepeater(page: Page, url = REPEATER_URL, expectedCards = 3) {
     );
 }
 
+/** The WCAG contrast of an element's text with the colours behind it. */
+function contrast(text: Locator): Promise<number> {
+    return text.evaluate(element => {
+        const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+        const paint = (colour: string) => {
+            pixel.fillStyle = colour;
+            pixel.fillRect(0, 0, 1, 1);
+            const [r, g, b] = Array.from(pixel.getImageData(0, 0, 1, 1).data, value => {
+                const channel = value / 255;
+                return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const behind: string[] = [];
+        for (let el: Element | null = element; el; el = el.parentElement) behind.unshift(getComputedStyle(el).backgroundColor);
+        const background = ['white', ...behind].map(paint).pop()!;
+        const colour = paint(getComputedStyle(element).color);
+        return (Math.max(background, colour) + 0.05) / (Math.min(background, colour) + 0.05);
+    });
+}
+
+// Text of 10 px needs the contrast of any small text, 4.5 to 1.
+test('a row\'s number is easy to read in light and dark', async ({ page }) => {
+    await gotoRepeater(page);
+    const number = page.locator(`${ITEMS_ROOT} [data-repeater-display-index]`).first();
+    for (const dark of [false, true]) {
+        await page.evaluate(on => document.documentElement.classList.toggle('dark', on), dark);
+        expect(await contrast(number), dark ? 'dark' : 'light').toBeGreaterThanOrEqual(4.5);
+    }
+});
+
 test('deleting the first card keeps validation on the edited second card', async ({ page }) => {
     await gotoRepeater(page, '/test/city/repeater-validation', 1);
 

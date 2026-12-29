@@ -130,7 +130,7 @@ func (r *RepeaterCard) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70\" data-repeater-display-index>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"text-[10px] font-bold uppercase tracking-wider text-muted-foreground\" data-repeater-display-index>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
