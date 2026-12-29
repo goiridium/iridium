@@ -96,6 +96,7 @@ var Ko = map[string]string{
 	"validation.file_count_max":             "최대 파일 수(%d)를 초과했습니다",
 	"validation.directory_size_max":         "최대 디렉터리 크기(%s)를 초과했습니다",
 	"ui.size.bytes":                         "%s바이트",
+	"ui.size.bytes_one":                     "1바이트",
 	"ui.size.kilobytes":                     "%s KB",
 	"ui.size.megabytes":                     "%s MB",
 	"ui.size.gigabytes":                     "%s GB",

@@ -96,6 +96,7 @@ var Es = map[string]string{
 	"validation.file_count_max":             "Se superó el número máximo de archivos (%d)",
 	"validation.directory_size_max":         "Se superó el tamaño máximo del directorio (%s)",
 	"ui.size.bytes":                         "%s bytes",
+	"ui.size.bytes_one":                     "1 byte",
 	"ui.size.kilobytes":                     "%s KB",
 	"ui.size.megabytes":                     "%s MB",
 	"ui.size.gigabytes":                     "%s GB",

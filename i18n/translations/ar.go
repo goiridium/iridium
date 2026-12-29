@@ -96,6 +96,7 @@ var Ar = map[string]string{
 	"validation.file_count_max":             "تم تجاوز الحد الأقصى لعدد الملفات (%d)",
 	"validation.directory_size_max":         "تم تجاوز الحد الأقصى لحجم المجلد (%s)",
 	"ui.size.bytes":                         "%s بايت",
+	"ui.size.bytes_one":                     "بايت واحد",
 	"ui.size.kilobytes":                     "%s KB",
 	"ui.size.megabytes":                     "%s MB",
 	"ui.size.gigabytes":                     "%s GB",

@@ -96,6 +96,7 @@ var De = map[string]string{
 	"validation.file_count_max":             "Die maximale Dateianzahl wurde überschritten (%d)",
 	"validation.directory_size_max":         "Die maximale Verzeichnisgröße wurde überschritten (%s)",
 	"ui.size.bytes":                         "%s Bytes",
+	"ui.size.bytes_one":                     "1 Byte",
 	"ui.size.kilobytes":                     "%s KB",
 	"ui.size.megabytes":                     "%s MB",
 	"ui.size.gigabytes":                     "%s GB",

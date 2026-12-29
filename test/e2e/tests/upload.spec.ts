@@ -981,6 +981,19 @@ test.describe('File upload - several files in one field', () => {
     expect((await storedAlbum(page)).Photos.slice(0, 3)).toEqual(before);
   });
 
+  // FilePond rounds kilobytes down and has one word for any number of bytes:
+  // these read "3 KB" and "1 bytes".
+  test('a file is listed with its size as the server writes sizes', async ({ page }) => {
+    const sizes = photos(page).locator('.filepond--file-info-sub');
+    const uploaded = photos(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]');
+    await page.goto('/test/album/1/edit');
+    await expect(sizes).toHaveText(['9 bytes', '8 bytes', '8 bytes'], { timeout: 10_000 });
+    await photos(page).locator('.filepond--browser').setInputFiles([makeTempFile('long.txt', 'x'.repeat(4000)), makeTempFile('short.txt', 'x')]);
+    await expect(uploaded).toHaveCount(2, { timeout: 10_000 });
+    await expect(sizes.filter({ hasText: '3.9 KB' })).toHaveCount(1);
+    await expect(sizes.filter({ hasText: /^1 byte$/ })).toHaveCount(1);
+  });
+
   // FilePond kept the limits the page had loaded with: it refused files the
   // server had come to take. Unlocking the field lost the picker's filter.
   test('the box takes what the field takes after a live update', async ({ page }) => {

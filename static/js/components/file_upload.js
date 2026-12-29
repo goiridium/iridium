@@ -22,7 +22,7 @@ async function defaultFilePondImport() {
         import('filepond-plugin-file-validate-size'),
         import('filepond-plugin-file-validate-type'),
     ]);
-    FilePond.registerPlugin(validateSize.default, validateType.default);
+    FilePond.registerPlugin(validateSize.default, validateType.default, fileSizePlugin);
     return FilePond;
 }
 
@@ -32,7 +32,6 @@ export function createFilePond(input, options, filePond) {
     // file: filterFileInput does it instead.
     input.removeAttribute('accept');
     return filePond.create(input, {
-        ...fileSizeLabels(),
         // FilePond holds a finished upload back for up to 1.5 s, for its
         // progress to be seen, and the form can't be saved meanwhile.
         allowMinimumUploadDuration: false,
@@ -43,23 +42,43 @@ export function createFilePond(input, options, filePond) {
     });
 }
 
-// FilePond's locales name no size units, so it wrote English ones in every
-// language ("100 bytes" in a Japanese sentence, "KB" for French "Ko"). The
-// catalogue has them, with the number as %s or {0}: FilePond puts the number
-// first itself.
-function fileSizeLabels() {
-    const unit = key => {
-        const template = t(key);
-        if (template === key || !/%s|\{0\}/.test(template)) return '';
-        return template.replace(/%s|\{0\}/, '').trim();
+const sizeUnits = ['ui.size.bytes', 'ui.size.kilobytes', 'ui.size.megabytes', 'ui.size.gigabytes', 'ui.size.terabytes'];
+
+// readableSize writes a size as the server's messages do (readableSize in
+// core/rules): in the largest unit it is at least one of, with at most one
+// decimal, in the catalogue's words and decimal separator ("5 MB", "1,5 Mo").
+// It is empty for a unit the catalogue doesn't have.
+export function readableSize(bytes) {
+    let value = bytes;
+    let unit = 0;
+    for (; value >= 1024 && unit < sizeUnits.length - 1; unit++) value /= 1024;
+    const key = bytes === 1 ? 'ui.size.bytes_one' : sizeUnits[unit];
+    const template = t(key);
+    if (template === key) return '';
+    const separator = t('ui.number.decimal_separator');
+    const number = String(Math.round(value * 10) / 10);
+    return template.replace(/%s|\{0\}/, () => separator.length === 1 ? number.replace('.', separator) : number);
+}
+
+// FilePond rounds kilobytes down ("3 KB" for 4000 bytes) and has one word for
+// any number of bytes, in English. This plugin writes a listed file's size
+// over it, in the same paint.
+function fileSizePlugin({ addFilter, utils: { createRoute, text } }) {
+    const writeSize = ({ root, props }) => {
+        const size = root.query('GET_ITEM_SIZE', props.id);
+        const readable = Number.isInteger(size) ? readableSize(size) : '';
+        if (readable) text(root.ref.fileSize, readable);
     };
-    const labels = {
-        labelFileSizeBytes: unit('ui.size.bytes'),
-        labelFileSizeKilobytes: unit('ui.size.kilobytes'),
-        labelFileSizeMegabytes: unit('ui.size.megabytes'),
-        labelFileSizeGigabytes: unit('ui.size.gigabytes'),
-    };
-    return Object.fromEntries(Object.entries(labels).filter(([, label]) => label));
+    addFilter('CREATE_VIEW', ({ is, view }) => {
+        if (!is('file-info')) return;
+        view.registerWriter(createRoute({
+            DID_LOAD_ITEM: writeSize,
+            DID_UPDATE_ITEM_META: writeSize,
+            DID_THROW_ITEM_LOAD_ERROR: writeSize,
+            DID_THROW_ITEM_INVALID: writeSize,
+        }));
+    });
+    return { options: {} };
 }
 
 export function parseFileSize(value) {
@@ -204,11 +223,13 @@ function changedOptions(root, label, told) {
 // taken back.
 export function limitOptions(root, label = () => '') {
     const { allowMultiple, draggable, maxFiles, maxFileSize, acceptedTypes, allowedExtensions, blockedExtensions } = root.dataset;
+    const maxBytes = parseFileSize(maxFileSize);
     return {
         allowMultiple: allowMultiple === 'true',
         labelIdle: draggable === 'true' ? label('labelIdle') : t('ui.file.click_browse'),
         maxFiles: parseInt(maxFiles, 10) || null,
-        maxFileSize: parseFileSize(maxFileSize),
+        maxFileSize: maxBytes,
+        labelMaxFileSize: label('labelMaxFileSize').replace('{filesize}', placeholder => readableSize(maxBytes) || placeholder),
         // 5 MB is 5 * 1024 * 1024 bytes, as in the server's message.
         fileSizeBase: 1024,
         acceptedFileTypes: [],

@@ -96,6 +96,7 @@ var Ja = map[string]string{
 	"validation.file_count_max":             "ファイル数の上限（%d）を超えました",
 	"validation.directory_size_max":         "ディレクトリサイズの上限（%s）を超えました",
 	"ui.size.bytes":                         "%sバイト",
+	"ui.size.bytes_one":                     "1バイト",
 	"ui.size.kilobytes":                     "%s KB",
 	"ui.size.megabytes":                     "%s MB",
 	"ui.size.gigabytes":                     "%s GB",

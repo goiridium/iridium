@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, pastedFiles, pasteTarget, redirectedElsewhere, syncServerFileInputs } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, limitOptions, parallelUploadOptions, parseFileSize, pastedFiles, pasteTarget, readableSize, redirectedElsewhere, syncServerFileInputs } from '../../static/js/components/file_upload.js';
 import { snapshotFormState } from '../../static/js/components/form_state.js';
 import { registerI18n } from '../../static/js/utils/i18n.js';
 import fileUpload from '../../static/js/components/file_upload.js';
@@ -725,29 +725,31 @@ test('an upload is done when the server has answered', () => {
     assert.equal(options.allowMinimumUploadDuration, false);
 });
 
+const catalogue = messages => ({ getElementById: () => ({ getAttribute: name => name === 'data-messages' ? JSON.stringify(messages) : null }) });
+
 // FilePond's locales name no size units, so a refused file read "Maximum file
 // size is 100 bytes" in the middle of a Japanese sentence, and "KB" in French,
-// which writes "Ko".
+// which writes "Ko". Its own sizes are rounded down, too: a limit of 5000
+// bytes read "4 KB" where the server says 4.9 KB.
 test('an upload field writes sizes in the units of the panel language', () => {
-    const catalogue = messages => ({ getElementById: () => ({ getAttribute: name => name === 'data-messages' ? JSON.stringify(messages) : null }) });
-    const created = () => {
-        let options;
-        createFilePond({ getAttribute: () => null, removeAttribute: () => {} }, {}, { create: (_input, given) => { options = given; return { element: {} }; } });
-        return options;
+    const french = {
+        'ui.size.bytes': '%s octets', 'ui.size.bytes_one': '1 octet', 'ui.size.kilobytes': '%s Ko',
+        'ui.size.megabytes': '%s Mo', 'ui.size.gigabytes': '%s Go', 'ui.size.terabytes': '%s To', 'ui.number.decimal_separator': ',',
     };
-    registerI18n(catalogue({ 'ui.size.bytes': '%s octets', 'ui.size.kilobytes': '%s Ko', 'ui.size.megabytes': '%s Mo', 'ui.size.gigabytes': '%s Go' }));
+    const limit = bytes => limitOptions({ dataset: { maxFileSize: `${bytes}B` } }, () => 'Au plus {filesize}').labelMaxFileSize;
     try {
-        const options = created();
-        assert.equal(options.labelFileSizeBytes, 'octets');
-        assert.equal(options.labelFileSizeKilobytes, 'Ko');
-        assert.equal(options.labelFileSizeMegabytes, 'Mo');
-        assert.equal(options.labelFileSizeGigabytes, 'Go');
+        registerI18n(catalogue(french));
+        for (const [bytes, text] of [
+            [0, '0 octets'], [1, '1 octet'], [1023, '1023 octets'], [1024, '1 Ko'], [4000, '3,9 Ko'], [5000, '4,9 Ko'],
+            [5 * 1024 ** 2, '5 Mo'], [1.5 * 1024 ** 3, '1,5 Go'], [2 * 1024 ** 5, '2048 To'],
+        ]) assert.equal(readableSize(bytes), text);
+        assert.equal(limit(5000), 'Au plus 4,9 Ko');
 
         registerI18n(catalogue({ 'ui.size.bytes': '{0}バイト' }));
-        assert.equal(created().labelFileSizeBytes, 'バイト');
-        // A unit without the number's place, or none at all, leaves FilePond's.
-        registerI18n(catalogue({ 'ui.size.bytes': 'octets' }));
-        assert.equal(created().labelFileSizeBytes, undefined);
+        assert.equal(readableSize(100), '100バイト');
+        // A unit the catalogue doesn't have leaves FilePond's.
+        assert.equal(readableSize(2048), '');
+        assert.equal(limit(2048), 'Au plus {filesize}');
     } finally {
         registerI18n(catalogue({}));
     }

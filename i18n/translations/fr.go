@@ -96,6 +96,7 @@ var Fr = map[string]string{
 	"validation.file_count_max":             "Le nombre maximal de fichiers est dépassé (%d)",
 	"validation.directory_size_max":         "La taille maximale du répertoire est dépassée (%s)",
 	"ui.size.bytes":                         "%s octets",
+	"ui.size.bytes_one":                     "1 octet",
 	"ui.size.kilobytes":                     "%s Ko",
 	"ui.size.megabytes":                     "%s Mo",
 	"ui.size.gigabytes":                     "%s Go",

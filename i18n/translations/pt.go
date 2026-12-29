@@ -96,6 +96,7 @@ var Pt = map[string]string{
 	"validation.file_count_max":             "O número máximo de arquivos foi excedido (%d)",
 	"validation.directory_size_max":         "O tamanho máximo do diretório foi excedido (%s)",
 	"ui.size.bytes":                         "%s bytes",
+	"ui.size.bytes_one":                     "1 byte",
 	"ui.size.kilobytes":                     "%s KB",
 	"ui.size.megabytes":                     "%s MB",
 	"ui.size.gigabytes":                     "%s GB",

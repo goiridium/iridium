@@ -96,6 +96,7 @@ var Zh = map[string]string{
 	"validation.file_count_max":             "超过最大文件数量（%d）",
 	"validation.directory_size_max":         "超过最大目录大小（%s）",
 	"ui.size.bytes":                         "%s 字节",
+	"ui.size.bytes_one":                     "1 字节",
 	"ui.size.kilobytes":                     "%s KB",
 	"ui.size.megabytes":                     "%s MB",
 	"ui.size.gigabytes":                     "%s GB",
