@@ -1412,22 +1412,21 @@ html[data-iridium-animation-mode="none"] {
     @apply w-full;
   }
 
+  /* The markers share the width. When that leaves less than a circle for
+     each, as with many steps on a phone, they go on to another line. */
   .ir-wizard-steps {
-    @apply flex items-start justify-between gap-2 list-none p-0 m-0 relative;
-
-    /* The connecting line behind the markers — sits at circle-center
-       height and stretches from the first to the last marker.  Drawn
-       with a pseudo-element so we don't need an extra DOM node. */
-    &::before {
-      content: '';
-      @apply absolute top-4 left-0 right-0 h-px bg-border;
-      z-index: 0;
-    }
+    @apply grid items-start gap-y-4 list-none p-0 m-0;
+    grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
   }
 
   .ir-wizard-step-marker {
-    @apply flex flex-col items-center gap-2 flex-1 min-w-0 relative cursor-default select-none;
-    z-index: 1;
+    @apply flex flex-col items-center gap-2 min-w-0 px-1 relative cursor-default select-none;
+
+    /* The marker's part of the line that joins the circles, behind its own. */
+    &::before {
+      content: '';
+      @apply absolute top-4 inset-x-0 h-px bg-border;
+    }
 
     /* A marker that can open its step has a button's hover
        affordance; a locked one (aria-disabled) doesn't. */
@@ -1458,7 +1457,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-wizard-step-circle {
-    @apply flex h-8 w-8 items-center justify-center rounded-full border-2 bg-background text-sm font-medium transition-colors shrink-0;
+    @apply relative flex h-8 w-8 items-center justify-center rounded-full border-2 bg-background text-sm font-medium transition-colors shrink-0;
     @apply border-border text-muted-foreground;
 
     /* Icon size when an icon is rendered inside the circle. */
