@@ -307,7 +307,8 @@ func (rt *TableDefinition[T]) Live(on ...bool) *TableDefinition[T] {
 	return rt
 }
 
-// LiveFn resolves whether event-driven background refreshes are enabled per request.
+// LiveFn decides whether event-driven background refreshes are enabled as the
+// table's page renders. An open page keeps the answer it was rendered with.
 func (rt *TableDefinition[T]) LiveFn(fn func(ctx *ctxdriver.Table) (bool, error)) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.LiveBool, fn)
 	return rt
@@ -322,7 +323,8 @@ func (rt *TableDefinition[T]) LivePulse(on ...bool) *TableDefinition[T] {
 	return rt
 }
 
-// LivePulseFn resolves whether the live indicator flashes per request.
+// LivePulseFn decides whether the live indicator flashes as the table's page
+// renders. An open page keeps the answer it was rendered with.
 func (rt *TableDefinition[T]) LivePulseFn(fn func(ctx *ctxdriver.Table) (bool, error)) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.LivePulseBool, fn)
 	return rt
