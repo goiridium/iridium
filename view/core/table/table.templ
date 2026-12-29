@@ -382,6 +382,7 @@ templ (c *Table) ActiveFilters() {
 			<div class="ir-active-filters-list">
 				<template x-for="entry in activeFilterEntries()" :key="entry.key">
 					<button
+						type="button"
 						@click="clearFilterFromEvent"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 						:data-filter-key="entry.key"
@@ -395,6 +396,7 @@ templ (c *Table) ActiveFilters() {
 				</template>
 				<template x-if="activeSearch()">
 					<button
+						type="button"
 						@click="clearSearch"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 					>
@@ -404,6 +406,7 @@ templ (c *Table) ActiveFilters() {
 				</template>
 				<template x-for="entry in activeSortEntries()" :key="entry.col">
 					<button
+						type="button"
 						@click="removeSortFromEvent"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 						:data-sort-remove-col="entry.col"
@@ -415,6 +418,7 @@ templ (c *Table) ActiveFilters() {
 			</div>
 			@blocks.TooltipTarget(i18n.T(ctx, "ui.table.clear_all_tooltip"), "ir-active-filters-label-tooltip") {
 				<button
+					type="button"
 					@click="clearAllFilters"
 					class="ir-btn-sm-link ir-active-filters-clear"
 				>
@@ -760,6 +764,7 @@ templ (c *Table) FilterPopover() {
 	if c.HasOneModalFilter() {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
+				type="button"
 				x-ref="popoverButton"
 				@click="togglePopover('table-filter')"
 				class="ir-filter-popover-trigger"
@@ -821,6 +826,7 @@ templ (c *Table) ColumnVisibilityPopover() {
 	if c.HasToggleableColumns() || c.HasResizableColumns() || c.Reorderable {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
+				type="button"
 				x-ref="popoverButton"
 				@click="togglePopover('column-visibility')"
 				class="ir-filter-popover-trigger"
