@@ -169,26 +169,26 @@ func serveCountedForms(t *testing.T, ran callbackRuns) *http.ServeMux {
 func TestCallbackRunsPerRequest(t *testing.T) {
 	want := `
 request                                    Form Layout MaxCount Hidden Disabled Required Default Options FirstOptions Search
-page: create                                  4      2       10      2        2        2       2       2            2      0
-page: edit                                    3      1        7      1        1        1       0       1            1      0
-page: view                                    3      1        7      1        0        1       0       1            1      0
-live: a field changed                         4      3       10      3        4        5       0       1            1      0
-live: its AfterStateUpdated sets another      5      3       12      1        1        1       0       2            1      0
-live: a repeater row added                    4      1       11      1        1        1       0       1            1      0
-refresh: nothing changed                      3      1        8      1        1        1       0       1            1      0
-refresh: a field changed                      3      3        8      1        1        1       0       1            1      0
+page: create                                  3      2        8      2        2        2       2       2            2      0
+page: edit                                    2      1        5      1        1        1       0       1            1      0
+page: view                                    2      1        5      1        0        1       0       1            1      0
+live: a field changed                         2      3        7      3        4        5       0       1            1      0
+live: its AfterStateUpdated sets another      3      3        9      1        1        1       0       2            1      0
+live: a repeater row added                    3      1        9      1        1        1       0       1            1      0
+refresh: nothing changed                      2      1        7      1        1        1       0       1            1      0
+refresh: a field changed                      2      3        7      1        1        1       0       1            1      0
 remote search                                 1      1        2      0        0        0       0       0            0      1
 upload                                        1      1        3      1        1        1       0       0            0      0
 upload removed                                1      1        3      1        1        1       0       0            0      0
-save: refused                                 5      3       12      3        3        5       0       1            1      0
-save                                          6      4       15      4        4        6       0       2            2      0
-save: the form stays                          6      4       15      4        4        6       0       2            2      0
-save: a record created                        6      4       15      4        4        6       1       2            2      0
-modal: opened                                 3      1        7      1        1        1       0       1            1      0
-modal: a field changed                        4      3       10      3        4        5       0       1            1      0
-modal: saved                                  6      4       15      4        4        6       0       2            2      0
-wizard: opened                                3      1        0      1        0        0       0       2            0      0
-wizard: a field shows the next step           4      1        0      1        0        0       0       2            0      0
+save: refused                                 2      3        7      3        3        5       0       1            1      0
+save                                          3      4       10      4        4        6       0       2            2      0
+save: the form stays                          3      4       10      4        4        6       0       2            2      0
+save: a record created                        3      4       10      4        4        6       1       2            2      0
+modal: opened                                 2      1        5      1        1        1       0       1            1      0
+modal: a field changed                        2      3        7      3        4        5       0       1            1      0
+modal: saved                                  3      4       10      4        4        6       0       2            2      0
+wizard: opened                                2      1        0      1        0        0       0       2            0      0
+wizard: a field shows the next step           2      1        0      1        0        0       0       2            0      0
 `
 	ran := callbackRuns{}
 	mux := serveCountedForms(t, ran)

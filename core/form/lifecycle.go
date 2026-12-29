@@ -3,6 +3,7 @@ package form
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"mime/multipart"
 	"net/url"
 	"reflect"
@@ -257,6 +258,25 @@ func (flm *formLifecycle) prepareBrowserState() error {
 	}
 	flm.stateCanonical = true
 	return nil
+}
+
+// prepareSubmission makes the submitted draft canonical, and gives the form's
+// callbacks its values as the fields show them. The definition was resolved
+// before that: it is resolved again only when the callbacks now read other
+// values, such as a date field's, which shows a date as its picker writes it.
+func (flm *formLifecycle) prepareSubmission() error {
+	read, held := flm.FormCtx.FormValues(), flm.State.View().Values()
+	if err := flm.prepareBrowserState(); err != nil {
+		return err
+	}
+	if err := flm.syncDisplayValues(); err != nil {
+		return err
+	}
+	if maps.EqualFunc(read, flm.FormCtx.FormValues(), slicesEqual) && maps.EqualFunc(held, flm.State.View().Values(), sameStateValue) {
+		return nil
+	}
+	flm.refreshDefinition()
+	return flm.syncDisplayValues()
 }
 
 // FormLifecycleManager runs a form's lifecycle for one request.
@@ -1091,10 +1111,10 @@ func (flm *formLifecycle) RunLoadLifecycle() (*field.FormResolutionResult, error
 		if err := flm.FormHooks.MutateStateBeforeFill(flm.FormCtx.Typed); err != nil {
 			return nil, err
 		}
-	}
-	flm.refreshDefinition()
-	if err := flm.syncDisplayValues(); err != nil {
-		return nil, err
+		flm.refreshDefinition()
+		if err := flm.syncDisplayValues(); err != nil {
+			return nil, err
+		}
 	}
 
 	// Resolve once before field mutators so field defaults become part of the
@@ -1185,32 +1205,31 @@ func (flm *formLifecycle) RunActionLifecycle() (*field.FormResolutionResult, err
 
 func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolutionResult, error) {
 	flm.submitting = true
-	if err := flm.prepareBrowserState(); err != nil {
-		return nil, err
-	}
-	if err := flm.syncDisplayValues(); err != nil {
+	if err := flm.prepareSubmission(); err != nil {
 		return nil, err
 	}
 	if flm.FormHooks.MutateStateBeforeValidation != nil {
 		if err := flm.FormHooks.MutateStateBeforeValidation(flm.FormCtx.Typed); err != nil {
 			return nil, err
 		}
-	}
-	flm.refreshDefinition()
-	if err := flm.syncDisplayValues(); err != nil {
-		return nil, err
+		flm.refreshDefinition()
+		if err := flm.syncDisplayValues(); err != nil {
+			return nil, err
+		}
 	}
 
 	// Keep a list of touched fields. During an action request, all fields must be marked as touched,
 	// and therefore will revalidate after every request here-after.
 	touched := collections.SetOf[string]()
 
+	mutated := false
 	for path, node := range flm.FlatForm {
 		if node == nil {
 			continue
 		}
 		touched.Add(path)
 		if fn := node.ResolvableField.MutateStateBeforeValidation(); fn != nil {
+			mutated = true
 			fieldCtx := flm.createFieldLevelContext(node)
 			newState, err := fn(flm.stateValues(path), fieldCtx)
 			if err != nil {
@@ -1229,9 +1248,11 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 		return nil, err
 	}
 
-	flm.refreshDefinition()
-	if err := flm.syncDisplayValues(); err != nil {
-		return nil, err
+	if mutated {
+		flm.refreshDefinition()
+		if err := flm.syncDisplayValues(); err != nil {
+			return nil, err
+		}
 	}
 	results := flm.resolveForm()
 
@@ -1504,10 +1525,7 @@ func (flm *formLifecycle) runLiveRequestLifecycleBatch(changedFieldPaths []strin
 }
 
 func (flm *formLifecycle) runLiveLifecycleBatch(changedFieldPaths []string, strictTrigger bool) (*field.FormResolutionResult, error) {
-	if err := flm.prepareBrowserState(); err != nil {
-		return nil, err
-	}
-	if err := flm.syncDisplayValues(); err != nil {
+	if err := flm.prepareSubmission(); err != nil {
 		return nil, err
 	}
 	seen := make(map[string]struct{}, len(changedFieldPaths))
@@ -1576,6 +1594,7 @@ func (flm *formLifecycle) runLiveLifecycleBatch(changedFieldPaths []string, stri
 			newState, err := hook(f.GetValue(), fieldCtx)
 			if err != nil {
 				if flm.failUnreadableValue(changedFieldPath, err) {
+					flm.refreshDefinition()
 					continue
 				}
 				var halt *HaltError
@@ -1607,8 +1626,8 @@ func (flm *formLifecycle) runLiveLifecycleBatch(changedFieldPaths []string, stri
 		return flm.haltedLiveResult(err)
 	}
 
-	// Resolve the final form post modification from AfterStateUpdated hooks
-	flm.refreshDefinition()
+	// Resolve the final form post modification from AfterStateUpdated hooks.
+	// The definition was resolved again after each of them.
 	if err := flm.syncDisplayValues(); err != nil {
 		return nil, err
 	}

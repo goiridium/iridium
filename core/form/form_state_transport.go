@@ -384,7 +384,9 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 	// The browser names the fields the user edited. The draft also knows those
 	// a refused save marked, and the commands moved the marks with their rows.
 	data.Meta.Touched = candidateState.TouchedPaths()
-	definition = resolveFormDefinitionReadOnly(ctx, v)
+	if len(data.Meta.Commands) > 0 {
+		definition = resolveFormDefinitionReadOnly(ctx, v)
+	}
 	return candidateState, definition, changedPaths, nil
 }
 
