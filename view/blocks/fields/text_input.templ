@@ -69,6 +69,7 @@ templ inputField(i *Input) {
 			}
 
 			if i.GetType() == "number" {
+				x-on:paste="pasteNumber"
 				if i.HasMinValue() {
 					min={ i.GetMinValue() }
 				}

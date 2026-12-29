@@ -185,6 +185,38 @@ test.describe('Form - rendering', () => {
 
 // ── Live callback / reactivity ────────────────────────────────────────────────
 
+// Each browser drops what a number box can't hold from pasted text: "(5)" and
+// a dash before the 5 both left 5, and Chromium dropped the minus sign too.
+test('a number pasted with a minus that is no hyphen stays negative', async ({ page }) => {
+  await page.goto('/test/city/values');
+  await page.waitForFunction(() => (window as any).Alpine !== undefined);
+  const text = page.locator('input[name="Name"]');
+  const balance = page.locator('input[name="Balance"]');
+  const paste = async (copied: string) => {
+    await text.fill(copied);
+    await text.selectText();
+    await page.keyboard.press('ControlOrMeta+C');
+    await balance.selectText();
+    await page.keyboard.press('ControlOrMeta+V');
+  };
+  for (const [copied, pasted] of [
+    ['\u22125', '-5'],
+    ['\u20132.5', '-2.5'],
+    ['(12)', '-12'],
+    ['-7', '-7'],
+    ['8', '8'],
+  ]) {
+    await paste(copied);
+    await expect(balance, copied).toHaveValue(pasted);
+  }
+
+  // One undo takes the pasted number back, as it does any other.
+  await paste('(5)');
+  await expect(balance).toHaveValue('-5');
+  await page.keyboard.press('ControlOrMeta+Z');
+  await expect(balance).not.toHaveValue('-5');
+});
+
 test.describe('Form - live callback / reactivity', () => {
   test('Population input has hx-post pointing to the live route', async ({ page }) => {
     await gotoCreate(page);
