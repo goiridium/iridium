@@ -152,6 +152,27 @@ test.describe('File upload - FilePond rendering', () => {
     // The City Logo field uses .Draggable() → label includes "Drag"
     expect(text).toMatch(/drag|browse/i);
   });
+
+  // It took focus and opened the file picker, but was a span without a role:
+  // a screen reader read it as plain text.
+  test('Browse is a button, but not in a locked field', async ({ page }) => {
+    const box = page.locator('[x-data="global_file_upload"]').first();
+    const browse = box.getByRole('button', { name: 'Browse', exact: true });
+    for (const url of ['/test/city/create', '/test/album/1/picky']) {
+      await page.goto(url);
+      const picker = page.waitForEvent('filechooser');
+      await browse.press('Enter');
+      await picker;
+    }
+
+    await page.getByLabel('Title').fill('Locked');
+    await expect(box.locator('.filepond--browser')).toHaveCount(0);
+    await expect(browse).toHaveCount(0);
+    await expect(box.getByText('Browse')).not.toHaveAttribute('tabindex');
+
+    await page.getByLabel('Title').fill('Pictures');
+    await expect(browse).toHaveAttribute('tabindex', '0');
+  });
 });
 
 // -----------------------------------------------------------------------

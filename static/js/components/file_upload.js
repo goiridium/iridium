@@ -222,8 +222,7 @@ export function limitOptions(root, label = () => '') {
     };
 }
 
-// The file picker offers what the field takes. FilePond builds its file input
-// again when the field is unlocked.
+// The file picker offers what the field takes.
 export function filterFileInput(root) {
     const input = root?.querySelector?.('.filepond--browser');
     if (!input) return;
@@ -231,6 +230,25 @@ export function filterFileInput(root) {
     const accept = [...jsonList(acceptedTypes), ...jsonList(allowedExtensions).map(normaliseExtension)].join(',');
     if (accept) input.setAttribute('accept', accept);
     else input.removeAttribute('accept');
+}
+
+// FilePond's "Browse" takes focus and opens the file picker, but is a span
+// without a role. In a locked field there is nothing for it to open.
+function markBrowse(root) {
+    const browse = root?.querySelector?.('.filepond--label-action');
+    const opens = root?.querySelector?.('.filepond--browser');
+    for (const [name, value] of [['role', 'button'], ['tabindex', '0']]) {
+        if (opens) browse?.setAttribute(name, value);
+        else browse?.removeAttribute(name);
+    }
+}
+
+// What the page needs of the file input FilePond builds, which it builds
+// again when the field is unlocked.
+function fitFileInput(root) {
+    labelFileInput(root);
+    filterFileInput(root);
+    markBrowse(root);
 }
 
 // Helper: read the current CSRF token from the Alpine security store,
@@ -892,10 +910,7 @@ export default () => ({
             window.requestAnimationFrame(this._syncServerFileInputs);
         };
         // FilePond builds its file input during init, not in create.
-        options.oninit = () => {
-            labelFileInput(root);
-            filterFileInput(root);
-        };
+        options.oninit = () => fitFileInput(root);
         options.onremovefile = (error, file) => this.handleRemoveFile(error, file);
 
         // Create FilePond instance
@@ -929,13 +944,9 @@ export default () => ({
         if (!Object.keys(changed).length) return;
         this._locked = root.dataset.locked === 'true';
         this.pond.setOptions(changed);
-        const syncInput = () => {
-            labelFileInput(root);
-            filterFileInput(root);
-        };
-        syncInput();
+        fitFileInput(root);
         // FilePond rebuilds its file input, or drops it, on its next paint.
-        globalThis.requestAnimationFrame?.(() => globalThis.requestAnimationFrame(syncInput));
+        globalThis.requestAnimationFrame?.(() => globalThis.requestAnimationFrame(() => fitFileInput(root)));
     },
 
     // syncFiles makes FilePond list the files the server describes, each in
