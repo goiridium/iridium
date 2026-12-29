@@ -60,7 +60,9 @@ templ (c *Color) Component() {
 					}
 					x-ref="input"
 					@input="pick"
-					value={ value }
+					if value != "" {
+						value={ value }
+					}
 					class={ inputClass }
 					{ csp.WithHTMXNonce(ctx, withValidationAttrs(c, inputAttrs))... }
 				/>
