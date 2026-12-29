@@ -1,11 +1,11 @@
 import 'htmx.org/dist/ext/hx-preload';
 import 'htmx.org/dist/ext/hx-alpine-compat';
 import 'htmx.org/dist/ext/hx-download';
-import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
 import sort from '@alpinejs/sort'
 import "./utils/general.js"
+import { registerAnchorDirective } from './utils/anchor.js';
 import { registerMobileStore } from "./utils/mobile.js";
 import { registerShortcutDirective } from "./utils/shortcut.js";
 import { registerLocalTimeDirective } from './utils/local_time.js';
@@ -161,13 +161,13 @@ export function init(Alpine, htmx) {
 
     // Alpine
     window.Alpine = Alpine;
-    Alpine.plugin(anchor)
     Alpine.plugin(collapse)
     Alpine.plugin(focus)
     Alpine.plugin(sort)
     prepareDragCopies();
     registerStableRefs(Alpine);
     // On the Alpine the entry starts: the CSP entry's is not alpinejs's.
+    registerAnchorDirective(Alpine);
     registerShortcutDirective(Alpine);
     registerLocalTimeDirective(Alpine);
     registerWheelScrollDirective(Alpine);

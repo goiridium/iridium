@@ -36,7 +36,7 @@ AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### [Alpine.js and its plugins (anchor, collapse, csp, focus, sort)](https://alpinejs.dev)
+### [Alpine.js and its plugins (collapse, csp, focus, sort)](https://alpinejs.dev)
 
 alpinejs 3.17.6
 

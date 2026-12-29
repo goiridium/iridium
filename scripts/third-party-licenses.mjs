@@ -15,7 +15,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').trim();
 // another one carries in its own files.
 const bundled = [
     { name: 'htmx', pkg: 'htmx.org', url: 'https://htmx.org' },
-    { name: 'Alpine.js and its plugins (anchor, collapse, csp, focus, sort)', pkg: 'alpinejs', url: 'https://alpinejs.dev', file: 'scripts/licenses/alpinejs.txt' },
+    { name: 'Alpine.js and its plugins (collapse, csp, focus, sort)', pkg: 'alpinejs', url: 'https://alpinejs.dev', file: 'scripts/licenses/alpinejs.txt' },
     { name: 'Vue reactivity', pkg: '@vue/reactivity', url: 'https://github.com/vuejs/core', also: ['@vue/shared'], inside: 'alpinejs' },
     { name: 'focus-trap', pkg: 'focus-trap', url: 'https://github.com/focus-trap/focus-trap', inside: '@alpinejs/focus' },
     { name: 'tabbable', pkg: 'tabbable', url: 'https://github.com/focus-trap/tabbable', inside: '@alpinejs/focus' },
