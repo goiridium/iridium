@@ -128,6 +128,7 @@ func NewVenueResource() resource.IResource[Venue] {
 					columns.NewText[Venue]("Name"),
 					columns.NewBadge[Venue]("Status"),
 					columns.NewText[Venue]("Capacity").Numeric(),
+					columns.NewBadge[Venue]("Tags"),
 				).
 				ClickRecordPage(view)).
 				Title("Venues").

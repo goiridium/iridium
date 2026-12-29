@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
@@ -247,7 +248,8 @@ func registerTableResolvers[T core.Model]() {
 					}
 					tableCellContext := &ctxdriver.TableCell[T]{
 						Column: ctx,
-						Value:  cellData,
+						Value:  cellText(cellData),
+						Values: cellData,
 						Model:  &rowResult.Model,
 						Driver: d,
 					}
@@ -441,9 +443,19 @@ type tableQueryData[T core.Model] struct {
 }
 
 type tableQueryRow[T core.Model] struct {
-	ID    string
-	Data  []string
+	ID string
+	// Data holds each column's values: one, or a list's items.
+	Data  [][]string
 	Model T
+}
+
+// cellText is a cell's value as text. A list's items are joined, without its
+// blank ones.
+func cellText(values []string) string {
+	if len(values) == 1 {
+		return values[0]
+	}
+	return format.JoinList(format.Labels{}.Shown(values))
 }
 
 func buildDriverQuery[T core.Model](ctx *ctxdriver.Column, table *TableConcrete[T], columns []column.IColumnConcrete[T]) driver.Query {
@@ -544,22 +556,20 @@ func projectTableData[T core.Model](
 			return nil, err
 		}
 
-		rowData := make([]string, 0, len(columns))
+		rowData := make([][]string, 0, len(columns))
 		for _, col := range columns {
-			cellValue := ""
-			if valuesForColumn := values[col.GetKey()]; len(valuesForColumn) > 0 {
-				cellValue = valuesForColumn[0]
-			}
+			cellValues := values[col.GetKey()]
 			if state := col.GetStateCallback(); state != nil {
 				cellContext := &ctxdriver.TableCell[T]{
 					Column: ctx,
 					Model:  &model,
-					Value:  cellValue,
+					Value:  cellText(cellValues),
+					Values: cellValues,
 					Driver: modelDriver,
 				}
-				cellValue = state(cellValue, cellContext)
+				cellValues = []string{state(cellContext.Value, cellContext)}
 			}
-			rowData = append(rowData, cellValue)
+			rowData = append(rowData, cellValues)
 		}
 
 		rows = append(rows, tableQueryRow[T]{

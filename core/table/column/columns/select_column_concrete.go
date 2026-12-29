@@ -15,6 +15,6 @@ type SelectColumnConcrete[T core.Model] struct {
 
 func (s *SelectColumnConcrete[T]) Resolve(ctx *ctxdriver.TableCell[T]) column.IColumnInstance[T] {
 	return registry.MustResolveConcreteWithContext[*SelectColumnConcrete[T], *SelectColumnInstance[T], *ctxdriver.TableCell[T]](
-		ctx, resolvers.SelectColumnResolver, s,
+		firstItemContext(ctx), resolvers.SelectColumnResolver, s,
 	)
 }

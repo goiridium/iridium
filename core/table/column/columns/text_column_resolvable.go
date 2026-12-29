@@ -122,13 +122,14 @@ func (tcr *TextColumnResolvable[T]) State(value string) *TextColumnResolvable[T]
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
+// A field that holds a list gives its items as one text ("lighting, sale"), and one by one in ctx.Values.
 func (tcr *TextColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxdriver.TableCell[T]) (string, error)) *TextColumnResolvable[T] {
 	tcr.StateCallbackFn = column.StateCallback("StateFn", fn)
 	return tcr
 }
 
 // StateFnAs is StateFn for a value read as the type S its callback names: a time.Time for a time, an int for a
-// count. A value that doesn't read as an S is shown as it is.
+// count, a []string for a list. A value that doesn't read as an S is shown as it is.
 func (tcr *TextColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(value S, ctx *ctxdriver.TableCell[T]) (string, error)) *TextColumnResolvable[T] {
 	tcr.StateCallbackFn = column.StateCallback("StateFnAs", column.TypedState(fn))
 	return tcr

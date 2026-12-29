@@ -38,11 +38,15 @@ func registerColumnResolvers[T core.Model]() {
 	registry.RegisterContextResolver[*ColumnConcrete[T], *ColumnInstance[T], *ctxdriver.TableCell[T]](
 		resolvers.BaseColumnResolver,
 		func(ctx *ctxdriver.TableCell[T], v *ColumnConcrete[T]) (*ColumnInstance[T], error) {
-			return &ColumnInstance[T]{
+			instance := &ColumnInstance[T]{
 				ColumnConcrete:     *v,
 				ColumnCellConcrete: *v.ColumnCellResolvable.Resolve(ctx),
 				ValueStr:           ctx.Value,
-			}, nil
+			}
+			if len(ctx.Values) > 1 {
+				instance.ValuesArr = ctx.Values
+			}
+			return instance, nil
 		},
 	)
 }

@@ -216,6 +216,28 @@ test.describe('Table - column widths', () => {
   });
 });
 
+test.describe('Table - lists', () => {
+  // A venue's Tags are a list.
+  test('a badge column shows a badge for each item, on one line', async ({ page }) => {
+    await page.goto('/test/venue');
+    const list = page.locator('tr[data-row-id="1"] td[data-col-key="Tags"] .ir-table-cell-badges');
+    const badges = list.locator('> *');
+    await expect(badges).toHaveText(['waterfront', 'all ages', 'licensed bar']);
+    const boxes = () => badges.evaluateAll(all => all.map(badge => badge.getBoundingClientRect()).map(box => ({ left: box.left, right: box.right, top: box.top })));
+    const wide = await boxes();
+    for (let i = 1; i < wide.length; i++) {
+      expect(wide[i].top).toBe(wide[0].top);
+      expect(wide[i].left).toBeGreaterThan(wide[i - 1].right + 2);
+    }
+
+    // A list too long for its cell is cut, as a long text is.
+    await list.evaluate(element => { (element as HTMLElement).style.width = '100px'; });
+    const narrow = await boxes();
+    expect(narrow.map(box => box.top)).toEqual(Array(3).fill(narrow[0].top));
+    expect(await list.evaluate(element => element.scrollWidth > element.clientWidth && getComputedStyle(element).textOverflow === 'ellipsis')).toBe(true);
+  });
+});
+
 test.describe('Table - sorting', () => {
   test('repeated clicks cycle through ascending, descending, and unsorted', async ({ page }) => {
     await gotoTable(page);

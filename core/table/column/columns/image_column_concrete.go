@@ -15,6 +15,6 @@ type ImageColumnConcrete[T core.Model] struct {
 
 func (icc *ImageColumnConcrete[T]) Resolve(ctx *ctxdriver.TableCell[T]) column.IColumnInstance[T] {
 	return registry.MustResolveConcreteWithContext[*ImageColumnConcrete[T], *ImageColumnInstance[T], *ctxdriver.TableCell[T]](
-		ctx, resolvers.ImageColumnResolver, icc,
+		firstItemContext(ctx), resolvers.ImageColumnResolver, icc,
 	)
 }

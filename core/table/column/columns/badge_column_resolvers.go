@@ -32,10 +32,22 @@ func registerBadgeColumnResolvers[T core.Model]() {
 	registry.RegisterContextResolver[*BadgeColumnConcrete[T], *BadgeColumnInstance[T], *ctxdriver.TableCell[T]](
 		resolvers.BadgeColumnResolver,
 		func(ctx *ctxdriver.TableCell[T], v *BadgeColumnConcrete[T]) (*BadgeColumnInstance[T], error) {
-			return &BadgeColumnInstance[T]{
-				ColumnInstance:          *v.ColumnConcrete.Resolve(ctx),
-				BadgeColumnCellConcrete: *v.BadgeColumnCellResolvable.Resolve(ctx),
-			}, nil
+			instance := &BadgeColumnInstance[T]{ColumnInstance: *v.ColumnConcrete.Resolve(ctx)}
+			if len(ctx.Values) > 1 {
+				// Each badge has its item's own style.
+				for _, item := range v.labels.Shown(ctx.Values) {
+					instance.BadgesArr = append(instance.BadgesArr, CellBadge{
+						ValueStr:                item,
+						BadgeColumnCellConcrete: *v.BadgeColumnCellResolvable.Resolve(itemContext(ctx, item)),
+					})
+				}
+			}
+			if len(instance.BadgesArr) > 0 {
+				instance.BadgeColumnCellConcrete = instance.BadgesArr[0].BadgeColumnCellConcrete
+			} else {
+				instance.BadgeColumnCellConcrete = *v.BadgeColumnCellResolvable.Resolve(ctx)
+			}
+			return instance, nil
 		},
 	)
 

@@ -4891,6 +4891,16 @@ html[data-iridium-animation-mode="none"] {
     @apply block max-w-full truncate;
   }
 
+  /* A list's badges, on one line that ends as text does where its column is
+     too narrow for them all. */
+  .ir-table-cell-badges {
+    @apply block max-w-full truncate;
+  }
+
+  .ir-table-cell-badges > * + * {
+    @apply ms-1.5;
+  }
+
   /* Numeric columns: right-aligned tabular figures so digits line up. */
   .ir-table [data-numeric] {
     @apply text-end tabular-nums;
