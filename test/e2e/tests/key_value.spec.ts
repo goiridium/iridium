@@ -161,3 +161,32 @@ test('the last row of a locked key-value keeps the table\'s corners round', asyn
   const [, , above] = await radius('<button type="button" class="ir-key-value-add">Add</button>');
   expect(above, 'a row above the add button is square').toEqual(['0px', '0px']);
 });
+
+// A field in one of several columns on a phone is about 60 px wide, and the
+// words of some languages are wider than that.
+test('a key-value field\'s words stay in their boxes in a narrow column', async ({ page }) => {
+  await page.goto('/test/city');
+  for (const [lang, key, value, add] of [
+    ['de', 'Schlüssel', 'Wert', 'Zeile hinzufügen'],
+    ['pt', 'Chave', 'Valor', 'Adicionar linha'],
+  ]) {
+    for (const width of [60, 90, 300]) {
+      await page.setContent(`<!doctype html><html lang="${lang}"><head>
+        <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+        <link rel="stylesheet" href="/static/assets/css/iridium.css">
+        </head><body><div class="ir-key-value-table" style="width: ${width}px">
+        <div class="ir-key-value-header"><div class="ir-key-value-heading">${key}</div><div class="ir-key-value-heading">${value}</div></div>
+        <button type="button" class="ir-key-value-add"><svg width="16" height="16"></svg><span>${add}</span></button>
+        </div></body></html>`);
+      const escaped = await page.evaluate(() => [...document.querySelectorAll('.ir-key-value-heading, .ir-key-value-add')].filter(box => {
+        if (getComputedStyle(box).overflowX !== 'visible') return false;
+        const text = document.createRange();
+        text.selectNodeContents(box);
+        const inner = text.getBoundingClientRect();
+        const outer = box.getBoundingClientRect();
+        return inner.left < outer.left || inner.right > outer.right || inner.bottom > outer.bottom;
+      }).map(box => box.textContent));
+      expect(escaped, `${lang} at ${width}px`).toEqual([]);
+    }
+  }
+});

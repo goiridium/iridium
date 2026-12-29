@@ -1306,8 +1306,10 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* A word too long for its column is hyphenated, or cut off, rather than
+     running over the next heading. */
   .ir-key-value-heading {
-    @apply flex-1 min-w-0 px-3 py-2;
+    @apply flex-1 min-w-0 ps-3 pe-1 py-2 overflow-hidden text-ellipsis hyphens-auto;
   }
 
   .ir-key-value-rows {
@@ -1382,10 +1384,16 @@ html[data-iridium-animation-mode="none"] {
     @apply text-destructive hover:bg-muted/50;
   }
 
+  /* In a narrow column the label goes below the icon, and breaks where even
+     a word of it is too long. */
   .ir-key-value-add {
-    @apply flex w-full items-center justify-center gap-2 rounded-b-lg px-3 py-2 text-sm font-medium
+    @apply flex w-full flex-wrap items-center justify-center gap-x-2 rounded-b-lg px-2 py-2 text-sm font-medium
         transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset
         focus-visible:ring-ring/50;
+
+    > span {
+      @apply min-w-0 hyphens-auto break-words;
+    }
 
     /* Alone in the table, the button rounds every corner. */
     &:first-child {
