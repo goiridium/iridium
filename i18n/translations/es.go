@@ -127,6 +127,7 @@ var Es = map[string]string{
 	"errors.method_not_allowed":            "Método no permitido",
 	"errors.request_too_large":             "La solicitud es demasiado grande",
 	"errors.csrf_invalid":                  "Esta página está desactualizada. Recárguela para continuar.",
+	"errors.session_ended":                 "Su sesión ha terminado. Inicie sesión de nuevo para continuar.",
 	"errors.file_path_invalid":             "Ruta de archivo no válida",
 	"errors.file_id_missing":               "Falta el ID del archivo",
 	"errors.streaming_unsupported":         "La transmisión no es compatible",

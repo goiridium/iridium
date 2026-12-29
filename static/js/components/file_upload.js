@@ -760,9 +760,11 @@ export default () => ({
                         releaseUpload();
                         return;
                     }
-                    // Keep the CSRF token current with the one the server advertises
+                    // Keep the CSRF token current with the one the server
+                    // advertises. After the session ended it is a guest's,
+                    // no use once the page's user has signed in again.
                     const newToken = request.getResponseHeader('X-CSRF-Token');
-                    if (newToken) {
+                    if (newToken && request.status !== 401) {
                         try { window.Alpine.store('security').csrf = newToken; } catch(_) {}
                     }
                     const redirected = redirectedElsewhere(request.responseURL, config.endpoint);

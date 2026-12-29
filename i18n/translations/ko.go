@@ -127,6 +127,7 @@ var Ko = map[string]string{
 	"errors.method_not_allowed":            "허용되지 않는 메서드입니다",
 	"errors.request_too_large":             "요청이 너무 큽니다",
 	"errors.csrf_invalid":                  "이 페이지는 최신 상태가 아닙니다. 다시 불러와 계속하세요.",
+	"errors.session_ended":                 "세션이 종료되었습니다. 계속하려면 다시 로그인하세요.",
 	"errors.file_path_invalid":             "파일 경로가 올바르지 않습니다",
 	"errors.file_id_missing":               "파일 ID가 없습니다",
 	"errors.streaming_unsupported":         "스트리밍을 지원하지 않습니다",

@@ -347,6 +347,27 @@ test.describe('File upload - server upload', () => {
     await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
   });
 
+  // The page took the guest's token with that answer, so sending the file again
+  // was refused although its user had signed in again.
+  test('an upload after the session ended says so, and can be sent again once signed in', async ({ page }) => {
+    await gotoCreateForm(page);
+    const item = logoUpload(page).locator('.filepond--item');
+    await page.route('**/form/upload**', route => route.request().method() === 'POST'
+      ? route.fulfill({
+        status: 401,
+        contentType: 'text/plain; charset=utf-8',
+        headers: { 'X-CSRF-Token': 'of-a-guest' },
+        body: 'Your session ended. Log in again to carry on.\n',
+      })
+      : route.continue());
+    await setFilePondFiles(page, [makeTempPng('left-open.png')]);
+    await expect(item.locator('.filepond--file-status')).toHaveText(/Your session ended\. Log in again to carry on\.\s*tap to retry$/i, { timeout: 10_000 });
+
+    await page.unroute('**/form/upload**');
+    await item.getByRole('button', { name: 'Retry' }).click();
+    await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
+  });
+
   // It ran out of the row on a phone, and left no room for the file's name.
   test('a long message about a file wraps, and its row makes room for it', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

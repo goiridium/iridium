@@ -127,6 +127,7 @@ var Ja = map[string]string{
 	"errors.method_not_allowed":            "許可されていないメソッドです",
 	"errors.request_too_large":             "リクエストが大きすぎます",
 	"errors.csrf_invalid":                  "このページは古くなっています。再読み込みしてください。",
+	"errors.session_ended":                 "セッションが終了しました。続けるにはもう一度ログインしてください。",
 	"errors.file_path_invalid":             "ファイルパスが無効です",
 	"errors.file_id_missing":               "ファイルIDがありません",
 	"errors.streaming_unsupported":         "ストリーミングはサポートされていません",

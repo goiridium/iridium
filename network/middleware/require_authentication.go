@@ -25,6 +25,19 @@ func redirectToLogin(w http.ResponseWriter, r *http.Request, loginPath string) {
 	http.Redirect(w, r, loginPath, http.StatusSeeOther)
 }
 
+// shownAsPage reports whether the browser loads the answer to r as a page, or
+// htmx acts on it, so that a redirect takes the user to sign in. A script's
+// own request, such as an upload, would follow the redirect and take the login
+// page for its answer. The browser says how a request was made, on a secure
+// origin, and Iridium's scripts ask for no page around the answer (Wrap).
+func shownAsPage(r *http.Request) bool {
+	if r.Header.Get("HX-Request") == "true" {
+		return true
+	}
+	mode := r.Header.Get("Sec-Fetch-Mode")
+	return r.Header.Get("Wrap") != "false" && (mode == "" || mode == "navigate")
+}
+
 // loginRoute reports whether the route that matched r is the panel's login
 // page or one of its routes. The panel strips its prefix before routing, so
 // these are registered as /login and /login/... whatever the panel's path.
@@ -44,7 +57,8 @@ func loginRoute(r *http.Request) bool {
 // RequireUserAccount lets through only requests whose user the app's guard
 // (config Guard) names, and sends a guest where the guard says to sign in
 // (with Iridium's own sign-in, the panel's login page), to come back to the
-// page they asked for. The panel's login routes are let through. A guard
+// page they asked for. A guest's request that isn't for a page, such as an
+// upload, is answered with 401. The panel's login routes are let through. A guard
 // that keeps sessions alive (guard.Refresher, as sessionguard does) refreshes
 // the session of each request let through with a user, except those a page
 // makes by itself (routes.BackgroundHeader): a table that polls doesn't keep
@@ -81,6 +95,10 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		if err != nil {
 			report.Errorf(r, "finding the request's user failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+			return
+		}
+		if u == nil && !shownAsPage(r) {
+			i18n.Error(r.Context(), w, "errors.session_ended", http.StatusUnauthorized)
 			return
 		}
 		if u == nil {

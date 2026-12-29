@@ -127,6 +127,7 @@ var Fr = map[string]string{
 	"errors.method_not_allowed":            "Méthode non autorisée",
 	"errors.request_too_large":             "La requête est trop volumineuse",
 	"errors.csrf_invalid":                  "Cette page n'est plus à jour. Rechargez-la pour continuer.",
+	"errors.session_ended":                 "Votre session a pris fin. Reconnectez-vous pour continuer.",
 	"errors.file_path_invalid":             "Chemin de fichier invalide",
 	"errors.file_id_missing":               "L'identifiant du fichier est manquant",
 	"errors.streaming_unsupported":         "La diffusion en continu n'est pas prise en charge",

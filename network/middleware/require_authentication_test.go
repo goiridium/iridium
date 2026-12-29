@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,6 +91,48 @@ func (g *outsideGuard) LoginURL(_ *http.Request, _, returnTo string) string {
 
 func (g *outsideGuard) Logout(http.ResponseWriter, *http.Request, string) (string, error) {
 	return "https://accounts.example/", nil
+}
+
+// An upload made after the session ended followed the redirect to the login
+// page, and the uploader could only say "Error during upload". A request that
+// isn't for a page is told that the session ended; one a page is loaded for,
+// or that htmx made, still goes to sign in.
+func TestRequireUserAccountTellsAScriptThatTheSessionEnded(t *testing.T) {
+	useAuthApp(t)
+	testauth.Use(t)
+	handler := RequireUserAccount(okHandler)
+	for name, tc := range map[string]struct {
+		method string
+		header http.Header
+		status int
+	}{
+		"an upload":                     {http.MethodPost, http.Header{"Wrap": {"false"}}, http.StatusUnauthorized},
+		"an upload on a secure origin":  {http.MethodPost, http.Header{"Wrap": {"false"}, "Sec-Fetch-Mode": {"cors"}}, http.StatusUnauthorized},
+		"an app's own fetch":            {http.MethodGet, http.Header{"Sec-Fetch-Mode": {"same-origin"}}, http.StatusUnauthorized},
+		"a page":                        {http.MethodGet, http.Header{"Sec-Fetch-Mode": {"navigate"}}, http.StatusSeeOther},
+		"a form the browser sends":      {http.MethodPost, http.Header{"Sec-Fetch-Mode": {"navigate"}}, http.StatusSeeOther},
+		"a client that says nothing":    {http.MethodGet, http.Header{}, http.StatusSeeOther},
+		"an htmx request":               {http.MethodPost, http.Header{"Hx-Request": {"true"}, "Sec-Fetch-Mode": {"same-origin"}}, http.StatusOK},
+		"an htmx request for no layout": {http.MethodGet, http.Header{"Hx-Request": {"true"}, "Wrap": {"false"}}, http.StatusOK},
+	} {
+		t.Run(name, func(t *testing.T) {
+			request := withPanelPath(httptest.NewRequest(tc.method, "/admin/orders", nil), "/admin")
+			request.Header = tc.header
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, request)
+			if response.Code != tc.status {
+				t.Fatalf("status %d, want %d", response.Code, tc.status)
+			}
+			body, login := strings.TrimSpace(response.Body.String()), response.Header().Get("Location")+response.Header().Get("HX-Redirect")
+			if tc.status == http.StatusUnauthorized {
+				if want := "Your session ended. Log in again to carry on."; body != want || login != "" {
+					t.Fatalf("answered %q and sent to %q, want %q", body, login, want)
+				}
+			} else if !strings.HasPrefix(login, "/admin/login") {
+				t.Fatalf("sent to %q, want the login page", login)
+			}
+		})
+	}
 }
 
 // The app's guard decides who is signed in: its user reaches the route, once

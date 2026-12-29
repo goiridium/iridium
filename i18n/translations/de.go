@@ -127,6 +127,7 @@ var De = map[string]string{
 	"errors.method_not_allowed":            "Methode nicht erlaubt",
 	"errors.request_too_large":             "Die Anfrage ist zu groß",
 	"errors.csrf_invalid":                  "Diese Seite ist nicht mehr aktuell. Laden Sie sie neu, um fortzufahren.",
+	"errors.session_ended":                 "Ihre Sitzung ist beendet. Melden Sie sich erneut an, um fortzufahren.",
 	"errors.file_path_invalid":             "Ungültiger Dateipfad",
 	"errors.file_id_missing":               "Datei-ID fehlt",
 	"errors.streaming_unsupported":         "Streaming wird nicht unterstützt",

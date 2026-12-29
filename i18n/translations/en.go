@@ -129,6 +129,7 @@ var En = map[string]string{
 	"errors.method_not_allowed":            "Method not allowed",
 	"errors.request_too_large":             "Request is too large",
 	"errors.csrf_invalid":                  "This page is out of date. Reload it to continue.",
+	"errors.session_ended":                 "Your session ended. Log in again to carry on.",
 	"errors.file_path_invalid":             "Invalid file path",
 	"errors.file_id_missing":               "File ID is missing",
 	"errors.streaming_unsupported":         "Streaming is unsupported",
