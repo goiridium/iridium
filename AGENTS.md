@@ -491,8 +491,9 @@ Form(d).
 
 - **Fields**: input (text, email, password, `Numeric()`, URL), text area, select (`Multiple`, `Searchable`,
   `Native`, remote search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time, file upload,
-  colour, range, custom (`FormCustom`: you render its label, errors and wiring) and key-value (`FormKeyValue`: rows
-  saved into a `[]Pair`, stored with `gorm:"serializer:json"`).
+  colour, range, custom (`FormCustom`: you render its label, errors and wiring, and its input's `name` is
+  `ctx.FieldPath()`: `Phones[0].Kind` in a repeater's row) and key-value (`FormKeyValue`: rows saved into a `[]Pair`,
+  stored with `gorm:"serializer:json"`).
 - **Layout**: `FormGrid`, `FormCard`, `FormFieldSet`, `FormTabs` with `FormTab`, `FormWizard` with `WizardStep`,
   and `FormRepeater` (`Reorderable`, `Deletable`, `Duplicable`, `FixedCount`; `MaxCount` is 100 by default).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
