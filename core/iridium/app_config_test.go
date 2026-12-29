@@ -2,6 +2,7 @@ package iridium
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
@@ -65,6 +67,49 @@ func TestEachAppsRequestsCarryItsOwnConfig(t *testing.T) {
 		served.mux.ServeHTTP(asset, httptest.NewRequest(http.MethodGet, "/static/assets/css/iridium.css", nil))
 		if varies := strings.Contains(asset.Header().Get("Vary"), "Accept-Encoding"); asset.Code != http.StatusOK || varies != served.production {
 			t.Errorf("an asset of %s: %d, varies on Accept-Encoding %v, want %v", served.name, asset.Code, varies, served.production)
+		}
+	}
+}
+
+// A MaxLength over what a form holds of one value stops the app that serves the
+// form, by that app's own limits, wherever the form is.
+func TestAFormsMaxLengthIsCheckedAgainstItsAppsLimits(t *testing.T) {
+	notes := func() *form.FormDefinitionResolvable[standaloneFeedback] {
+		return form.New[standaloneFeedback](nil).
+			Schema(fields.NewTextArea[standaloneFeedback]("Message").MaxLength(100_000))
+	}
+	inPanel := func(p pages.IPanelPage) func(*IridiumApp, *http.ServeMux) {
+		return func(app *IridiumApp, mux *http.ServeMux) {
+			app.RegisterPanels(panel.New(mux).ID("admin").Path("admin").PanelItems(resource.New[struct{}]("Docs").Pages(p)))
+		}
+	}
+	for name, add := range map[string]func(*IridiumApp, *http.ServeMux){
+		"a standalone page": func(app *IridiumApp, _ *http.ServeMux) {
+			app.RegisterStandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", notes()))
+		},
+		"a panel's page": inPanel(pages.NewPanelFormPage[standaloneFeedback]("Feedback", "feedback", notes())),
+		"an action's modal": inPanel(pages.NewPanelFormPage[standaloneFeedback]("Feedback", "feedback", form.New[standaloneFeedback](nil)).
+			HeaderActions(page.NewHeaderAction[standaloneFeedback]("Write").ModalForm(notes()))),
+	} {
+		start := func(limit int) (stopped string) {
+			defer func() {
+				if reason := recover(); reason != nil {
+					stopped = fmt.Sprint(reason)
+				}
+			}()
+			cfg := keyedConfig()
+			cfg.FormStateLimits.MaxStringBytes = limit
+			mux := http.NewServeMux()
+			app := newTestApp(t, cfg)
+			add(app, mux)
+			app.Initialize(mux)
+			return ""
+		}
+		if stopped := start(64 << 10); !strings.Contains(stopped, `"Message" has MaxLength(100000)`) {
+			t.Errorf("%s: with the default limit the app stopped with %q, want it to name the field", name, stopped)
+		}
+		if stopped := start(100_000); stopped != "" {
+			t.Errorf("%s: with a limit of 100,000 bytes the app stopped with %q", name, stopped)
 		}
 	}
 }

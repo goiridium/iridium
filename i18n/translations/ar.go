@@ -8,6 +8,7 @@ var Ar = map[string]string{
 	"validation.min":                        "قصير جدًا",
 	"validation.max":                        "طويل جدًا",
 	"validation.max_length":                 "الحد الأقصى للطول هو %d حرفًا",
+	"validation.max_bytes":                  "هذا طويل جدًا: يشغل %s والحد الأقصى هو %s",
 	"validation.min_length":                 "الحد الأدنى للطول هو %d حرفًا",
 	"validation.length_between":             "يجب أن يتراوح الطول بين %d و%d حرفًا",
 	"validation.exact_length":               "يجب أن يكون بالضبط %d حرفًا",

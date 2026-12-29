@@ -8,6 +8,7 @@ var Pt = map[string]string{
 	"validation.min":                        "Muito curto",
 	"validation.max":                        "Muito longo",
 	"validation.max_length":                 "O comprimento máximo é de %d caracteres",
+	"validation.max_bytes":                  "É longo demais: ocupa %s e o limite é %s",
 	"validation.min_length":                 "O comprimento mínimo é de %d caracteres",
 	"validation.length_between":             "O comprimento deve estar entre %d e %d caracteres",
 	"validation.exact_length":               "Deve ter exatamente %d caracteres",

@@ -8,6 +8,7 @@ var Zh = map[string]string{
 	"validation.min":                        "太短",
 	"validation.max":                        "太长",
 	"validation.max_length":                 "最大长度为 %d 个字符",
+	"validation.max_bytes":                  "内容过长：占用 %s，上限为 %s",
 	"validation.min_length":                 "最小长度为 %d 个字符",
 	"validation.length_between":             "长度必须在 %d 到 %d 个字符之间",
 	"validation.exact_length":               "必须正好包含 %d 个字符",

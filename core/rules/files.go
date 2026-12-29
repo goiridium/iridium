@@ -307,16 +307,27 @@ var sizeUnits = []string{"ui.size.bytes", "ui.size.kilobytes", "ui.size.megabyte
 // readableSize writes a size as the user reads it: in the largest unit it is
 // at least one of, with at most one decimal, in the locale's words and
 // decimal separator ("5 MB", "1,5 Mo").
-func readableSize(ctx ctxrules.ICtxRule, bytes int64) string {
+func readableSize(ctx any, bytes int64) string {
+	return roundedSize(ctx, bytes, math.Round)
+}
+
+func roundedSize(ctx any, bytes int64, round func(float64) float64) string {
 	value := float64(bytes)
 	unit := 0
 	for value >= 1024 && unit < len(sizeUnits)-1 {
 		value /= 1024
 		unit++
 	}
-	number := strconv.FormatFloat(math.Round(value*10)/10, 'f', -1, 64)
+	number := strconv.FormatFloat(round(value*10)/10, 'f', -1, 64)
 	if separator := i18n.T(ctx, "ui.number.decimal_separator"); separator != "" && separator != "." {
 		number = strings.Replace(number, ".", separator, 1)
 	}
 	return i18n.T(ctx, sizeUnits[unit], number)
+}
+
+// TooLongMessage is the validation message for a value of size bytes, more than
+// the limit bytes a form holds of one. The size is rounded up and the limit
+// down, so a value just over the limit doesn't read as just as long.
+func TooLongMessage(ctx any, size, limit int) string {
+	return Message(ctx, "validation.max_bytes", roundedSize(ctx, int64(size), math.Ceil), roundedSize(ctx, int64(limit), math.Floor))
 }

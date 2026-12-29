@@ -1,6 +1,7 @@
 package wrapper
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -13,6 +14,7 @@ type GeneralMux struct {
 	baseMux  *http.ServeMux
 	prefix   string
 	observer func(string)
+	ctx      context.Context
 }
 
 func NewGeneralMux(mux *http.ServeMux) *GeneralMux {
@@ -36,6 +38,20 @@ func (g *GeneralMux) WithMiddleware(middleware ...func(http.Handler) http.Handle
 		parent:     g,
 		middleware: middleware,
 	}
+}
+
+// InContext gives the mux the context of the app that serves its routes. See
+// ContextOf.
+func (g *GeneralMux) InContext(ctx context.Context) *GeneralMux {
+	g.ctx = ctx
+	return g
+}
+
+func (g *GeneralMux) appContext() context.Context {
+	if g.ctx == nil {
+		return context.Background()
+	}
+	return g.ctx
 }
 
 // ObserveRoutes reports successfully registered patterns with the mounted path.

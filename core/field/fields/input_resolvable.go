@@ -397,12 +397,14 @@ func (ir *InputResolvable[T]) MinValueFn(val func(ctx *ctxform.Field[T]) (float6
 
 func (ir *InputResolvable[T]) Length(length int) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	ir.FieldNode().SetMaxLength(length)
 	tools.SetFieldValue(&ir.MinLengthInt, length)
 	return ir
 }
 
 func (ir *InputResolvable[T]) LengthFn(length func(ctx *ctxform.Field[T]) (int, error)) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	ir.FieldNode().SetMaxLength(0)
 	tools.SetFieldValue(&ir.MinLengthInt, length)
 	return ir
 }
@@ -417,13 +419,18 @@ func (ir *InputResolvable[T]) MinLengthFn(length func(ctx *ctxform.Field[T]) (in
 	return ir
 }
 
+// MaxLength is the most characters the input takes. A form holds at most
+// FormStateLimits.MaxStringBytes of one value (64 KB unless the app's config
+// says otherwise), so a longer limit stops the app as it starts.
 func (ir *InputResolvable[T]) MaxLength(length int) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	ir.FieldNode().SetMaxLength(length)
 	return ir
 }
 
 func (ir *InputResolvable[T]) MaxLengthFn(length func(ctx *ctxform.Field[T]) (int, error)) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	ir.FieldNode().SetMaxLength(0)
 	return ir
 }
 

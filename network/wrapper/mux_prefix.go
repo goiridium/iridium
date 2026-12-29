@@ -1,6 +1,7 @@
 package wrapper
 
 import (
+	"context"
 	"net/http"
 	"strings"
 )
@@ -38,3 +39,5 @@ func (p *PrefixMux) WithMiddleware(middleware ...func(http.Handler) http.Handler
 		prefix: p.prefix,
 	}
 }
+
+func (p *PrefixMux) appContext() context.Context { return ContextOf(p.parent) }

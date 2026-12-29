@@ -392,7 +392,7 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	candidate.metadata.IssuedAt = now.Unix()
 	candidate.metadata.ExpiresAt = expires.Unix()
 
-	payload, err := c.encodeState(candidate)
+	payload, err := c.encodeState(candidate.sealable())
 	if err != nil {
 		return "", err
 	}

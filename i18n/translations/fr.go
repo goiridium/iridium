@@ -8,6 +8,7 @@ var Fr = map[string]string{
 	"validation.min":                        "Trop court",
 	"validation.max":                        "Trop long",
 	"validation.max_length":                 "La longueur maximale est de %d caractères",
+	"validation.max_bytes":                  "C'est trop long : la saisie occupe %s et la limite est de %s",
 	"validation.min_length":                 "La longueur minimale est de %d caractères",
 	"validation.length_between":             "La longueur doit être comprise entre %d et %d caractères",
 	"validation.exact_length":               "Doit contenir exactement %d caractères",

@@ -25,6 +25,7 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -1280,6 +1281,10 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 			continue
 		}
 		touched.Add(path)
+		if flm.State.TooLong(path) > 0 {
+			// Refused whatever its callback would make of it.
+			continue
+		}
 		if fn := node.ResolvableField.MutateStateBeforeValidation(); fn != nil {
 			mutated = true
 			fieldCtx := flm.createFieldLevelContext(node)
@@ -1591,6 +1596,12 @@ func (flm *formLifecycle) runLiveLifecycleBatch(changedFieldPaths []string, stri
 			continue
 		}
 		seen[changedFieldPath] = struct{}{}
+		if flm.State.TooLong(changedFieldPath) > 0 {
+			// Refused on its field each time it is sent, and no callback
+			// reads it. Those of the fields changed with it still run.
+			flm.touchedFields.Add(changedFieldPath)
+			continue
+		}
 
 		node, exists := flm.FlatForm[changedFieldPath]
 		if !exists {
@@ -1966,6 +1977,12 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 		}
 	}
 
+	var refusal func(ctx any) string
+	if size := flm.State.TooLong(node.FullPath); size > 0 {
+		limit := erasedConfig(flm.FormCtx).FormStateLimits.StringBytes()
+		refusal = func(ctx any) string { return rules.TooLongMessage(ctx, size, limit) }
+	}
+
 	// The typed context is built last, from these hooks; the hooks that hand
 	// it to the field's codec read it through fieldCtx.
 	var fieldCtx any
@@ -2031,6 +2048,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 		TakenFn: func(value string, holders ctxform.HoldersFunc) (bool, error) {
 			return flm.takenByAnother(node.FullPath, value, holders)
 		},
+		RefusalFn: refusal,
 	}
 
 	if codec, ok := stateCodecOf(node.ResolvableField); ok {

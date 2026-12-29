@@ -84,13 +84,14 @@ type Field[M core.Model] struct {
 // filter.
 type HoldersFunc = func(filter driver.Filter) ([]string, error)
 
-// fieldExtras holds the field's path in the form, and its own wording for
+// fieldExtras holds the field's path in the form, its own wording for
 // validation messages, by catalogue key (its ValidationMessages), set as the
-// field resolves. It is not generic, so every model's Field shares its
-// methods.
+// field resolves, and what words the refusal of a value no rule reads. It is
+// not generic, so every model's Field shares its methods.
 type fieldExtras struct {
 	path     string
 	messages map[string]string
+	refusal  func(ctx any) string
 }
 
 // FieldPath returns the path in the form of the field whose callback runs
@@ -98,6 +99,16 @@ type fieldExtras struct {
 // names the field in the error of a callback that fails.
 func (f *fieldExtras) FieldPath() string {
 	return f.path
+}
+
+// Refusal returns, in ctx's language, why the form can't hold what was
+// submitted in the field, or "" when it can. The field's rules don't run on
+// input that is refused so.
+func (f *fieldExtras) Refusal(ctx any) string {
+	if f.refusal == nil {
+		return ""
+	}
+	return f.refusal(ctx)
 }
 
 func ParseState[V types.Value, M core.Model](ctx *Field[M], state []string) (V, error) {

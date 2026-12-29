@@ -8,6 +8,7 @@ var De = map[string]string{
 	"validation.min":                        "Zu kurz",
 	"validation.max":                        "Zu lang",
 	"validation.max_length":                 "Die maximale Länge beträgt %d Zeichen",
+	"validation.max_bytes":                  "Das ist zu lang: Es belegt %s, das Limit liegt bei %s",
 	"validation.min_length":                 "Die minimale Länge beträgt %d Zeichen",
 	"validation.length_between":             "Die Länge muss zwischen %d und %d Zeichen liegen",
 	"validation.exact_length":               "Muss genau %d Zeichen enthalten",

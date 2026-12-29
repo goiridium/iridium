@@ -8,6 +8,7 @@ var Ko = map[string]string{
 	"validation.min":                        "너무 짧습니다",
 	"validation.max":                        "너무 깁니다",
 	"validation.max_length":                 "최대 길이는 %d자입니다",
+	"validation.max_bytes":                  "너무 깁니다. 입력한 내용은 %s이고 제한은 %s입니다",
 	"validation.min_length":                 "최소 길이는 %d자입니다",
 	"validation.length_between":             "길이는 %d자에서 %d자 사이여야 합니다",
 	"validation.exact_length":               "정확히 %d자여야 합니다",

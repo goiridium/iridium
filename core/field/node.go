@@ -58,6 +58,9 @@ type fieldNode struct {
 	state stateTypes
 	// unique marks a field that refuses a value another record has.
 	unique bool
+	// maxLength is the most characters the field takes, or 0 when it sets no
+	// limit or works one out for each request.
+	maxLength int
 }
 
 // FieldNode is a form field's name and its place in its form. Reach it
@@ -245,6 +248,17 @@ func (n *FieldNode) SetDataShaping() {
 	n.dataShaping = true
 }
 
+// SetMaxLength records the most characters the field takes (its builder's
+// MaxLength), so its form checks that it can hold them.
+func (n *FieldNode) SetMaxLength(characters int) {
+	n.maxLength = characters
+}
+
+// MaxLength returns what SetMaxLength recorded, or 0.
+func (n *FieldNode) MaxLength() int {
+	return n.maxLength
+}
+
 // SetUnique marks the field as one that refuses a value another record has (its
 // builder's Unique), so its form checks that it can look for one.
 func (n *FieldNode) SetUnique() {
@@ -288,6 +302,7 @@ func copyFieldNode(n *fieldNode) fieldNode {
 			uses:  slices.Clone(n.state.uses),
 			many:  n.state.many,
 		},
-		unique: n.unique,
+		unique:    n.unique,
+		maxLength: n.maxLength,
 	}
 }

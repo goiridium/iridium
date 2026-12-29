@@ -8,6 +8,7 @@ var Ja = map[string]string{
 	"validation.min":                        "短すぎます",
 	"validation.max":                        "長すぎます",
 	"validation.max_length":                 "最大%d文字です",
+	"validation.max_bytes":                  "長すぎます。入力は%sで、上限は%sです",
 	"validation.min_length":                 "最低%d文字必要です",
 	"validation.length_between":             "%d文字から%d文字の間で入力してください",
 	"validation.exact_length":               "ちょうど%d文字で入力してください",

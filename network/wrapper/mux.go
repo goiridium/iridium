@@ -1,6 +1,9 @@
 package wrapper
 
-import "net/http"
+import (
+	"context"
+	"net/http"
+)
 
 type PanelMuxStack struct {
 	Root  IMux // root middleware only
@@ -55,6 +58,8 @@ type stackTier struct {
 func (t *stackTier) WithMiddleware(middleware ...func(http.Handler) http.Handler) IMux {
 	return &stackTier{IMux: t.IMux.WithMiddleware(middleware...), stack: t.stack.WithMiddleware(middleware...)}
 }
+
+func (t *stackTier) appContext() context.Context { return ContextOf(t.IMux) }
 
 // WithMiddleware returns the stack with middleware added to every tier, for
 // the routes of a group of pages whatever tier each page is on.

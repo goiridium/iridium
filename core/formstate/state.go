@@ -33,6 +33,9 @@ type Value struct {
 	values  []string
 	raw     []string
 	message string
+	// before is set on input too long for a checkpoint (SetTooLong): the value
+	// it replaced, KindMissing when there was none.
+	before *Value
 }
 
 // Present constructs a canonical present value. Calling it without values is
@@ -86,6 +89,12 @@ func (v Value) IsNull() bool {
 
 func (v Value) IsInvalid() bool {
 	return v.kind == KindInvalid
+}
+
+// IsTooLong reports whether the value is input longer than a checkpoint may
+// hold (SetTooLong).
+func (v Value) IsTooLong() bool {
+	return v.before != nil
 }
 
 // Values returns canonical values for a present value. It returns a defensive
@@ -622,6 +631,52 @@ func (s *State) SetNull(path string) error {
 
 func (s *State) SetInvalid(path string, raw []string, err error) error {
 	return s.Set(path, Invalid(raw, err))
+}
+
+// SetTooLong records browser input that is too long for a checkpoint
+// (Limits.TooLong). It is invalid input for as long as the request lasts. A
+// checkpoint keeps the path's value before it, and the browser, which still
+// shows the input, sends it again with the next request.
+func (s *State) SetTooLong(path string, raw []string) error {
+	var before Value
+	if held, ok := s.Get(path); ok {
+		before = held
+	}
+	value := Invalid(raw, ErrTooLarge)
+	value.before = &before
+	return s.Set(path, value)
+}
+
+// TooLong returns the length in bytes of the longest value at path when it is
+// input too long for a checkpoint (SetTooLong), and 0 for any other value.
+func (s *State) TooLong(path string) int {
+	if s == nil || !s.values[path].IsTooLong() {
+		return 0
+	}
+	longest := 0
+	for _, value := range s.values[path].raw {
+		longest = max(longest, len(value))
+	}
+	return longest
+}
+
+// sealable returns the state as a checkpoint keeps it (SetTooLong).
+func (s *State) sealable() *State {
+	kept := s
+	for path, value := range s.values {
+		if !value.IsTooLong() {
+			continue
+		}
+		if kept == s {
+			kept = s.clone()
+		}
+		if value.before.kind == KindMissing {
+			delete(kept.values, path)
+		} else {
+			kept.values[path] = value.before.clone()
+		}
+	}
+	return kept
 }
 
 // Clear records an explicit empty value. A field codec that distinguishes

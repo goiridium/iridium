@@ -31,6 +31,9 @@ type FieldHooks struct {
 	FailFn            func(msg string)
 	PendingFailuresFn func() []string
 	TakenFn           func(value string, holders HoldersFunc) (bool, error)
+	// RefusalFn words why the form can't hold what was submitted in the field
+	// (Refusal). Nil when it can.
+	RefusalFn func(ctx any) string
 
 	WillValidateBool         bool
 	ValidateLockedFieldsBool bool
@@ -147,7 +150,7 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 				FailFn:                   hooks.FailFn,
 				PendingFailuresFn:        hooks.PendingFailuresFn,
 				TakenFn:                  hooks.TakenFn,
-				fieldExtras:              fieldExtras{path: hooks.Path},
+				fieldExtras:              fieldExtras{path: hooks.Path, refusal: hooks.RefusalFn},
 			}
 		},
 	}

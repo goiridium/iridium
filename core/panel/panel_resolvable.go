@@ -601,7 +601,11 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	base.Handle(a.path+"/{path...}", mountHandler)
 	base.Handle(a.path, mountHandler)
 
-	a.routeMux = wrapper.NewGeneralMux(subMux).ObserveRoutes(a.path, a.routeObserver)
+	routeMux := wrapper.NewGeneralMux(subMux).ObserveRoutes(a.path, a.routeObserver)
+	if a.appContext != nil {
+		routeMux.InContext(a.appContext(context.Background()))
+	}
+	a.routeMux = routeMux
 	a.muxStack = a.muxTiers()
 	return a.muxStack
 }

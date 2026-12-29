@@ -9,6 +9,7 @@ var En = map[string]string{
 	"validation.min":                        "Too short",
 	"validation.max":                        "Too long",
 	"validation.max_length":                 "Maximum length is %d characters",
+	"validation.max_bytes":                  "This is too long: it takes up %s, and the limit is %s",
 	"validation.min_length":                 "Minimum length is %d characters",
 	"validation.length_between":             "Length must be between %d and %d characters (inclusive)",
 	"validation.exact_length":               "Must be exactly %d characters",
