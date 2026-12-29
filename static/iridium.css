@@ -1222,8 +1222,10 @@ html[data-iridium-animation-mode="none"] {
 
 /* Repeater */
 @layer components {
+  /* In a narrow column the padding of a repeater and of its rows shrinks with
+     them, or it would leave the fields no room. */
   .ir-repeater-container {
-    @apply space-y-4 rounded-lg border border-dashed p-4 bg-muted/10;
+    @apply space-y-4 rounded-lg border border-dashed px-[min(1rem,8%)] py-4 bg-muted/10;
   }
 
   .ir-repeater-item {
@@ -1269,7 +1271,7 @@ html[data-iridium-animation-mode="none"] {
        below the toolbar. */
     > [data-repeater-content],
     > [data-repeater-collapse] > [data-repeater-content] {
-      @apply border-t p-6;
+      @apply border-t px-[min(1.5rem,12%)] py-6;
 
       &[class*="grid-cols-"] {
         @apply grid gap-6;

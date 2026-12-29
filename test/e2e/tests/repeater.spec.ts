@@ -84,6 +84,28 @@ test('a row\'s number is easy to read in light and dark', async ({ page }) => {
     }
 });
 
+// A repeater in one of several columns on a phone is about 60 px wide.
+test('a row in a narrow column keeps its field inside it', async ({ page }) => {
+    await page.goto('/test/city');
+    for (const [width, padding] of [[60, 0], [300, 24]]) {
+        await page.setContent(`<!doctype html><html><head>
+          <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+          <link rel="stylesheet" href="/static/assets/css/iridium.css">
+          </head><body><div style="width: ${width}px"><div class="ir-repeater-container"><div class="ir-repeater-item">
+          <div data-repeater-toolbar></div>
+          <div data-repeater-content class="grid-cols-1"><div><input style="width: 100%"></div></div>
+          </div></div></div></body></html>`);
+        const [row, field] = await page.evaluate(() => ['.ir-repeater-item', 'input'].map(selector => {
+            const { left, right } = document.querySelector(selector)!.getBoundingClientRect();
+            return { left, right };
+        }));
+        expect(field.right, `${width}px`).toBeLessThan(row.right);
+        expect(field.right - field.left, `${width}px`).toBeGreaterThan(width / 3);
+        // One pixel is the row's border.
+        if (padding) expect(field.left - row.left).toBe(padding + 1);
+    }
+});
+
 test('deleting the first card keeps validation on the edited second card', async ({ page }) => {
     await gotoRepeater(page, '/test/city/repeater-validation', 1);
 
