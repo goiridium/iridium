@@ -1,6 +1,7 @@
 package table_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -29,6 +31,12 @@ type formattedCell = ctxdriver.TableCell[formattedRow]
 
 func formattedTable(t *testing.T, cols ...table.IColumnResolvable[formattedRow]) string {
 	t.Helper()
+	return formattedTableIn(t, "en", cols...)
+}
+
+// formattedTableIn is formattedTable as a reader of locale gets it.
+func formattedTableIn(t *testing.T, locale string, cols ...table.IColumnResolvable[formattedRow]) string {
+	t.Helper()
 	defaults.RegisterDefaultViews()
 	rows := []formattedRow{{
 		ID: 1, Paid: time.Date(2026, 3, 9, 15, 4, 0, 0, time.UTC), Total: 1234.5,
@@ -38,7 +46,8 @@ func formattedTable(t *testing.T, cols ...table.IColumnResolvable[formattedRow])
 	mux := http.NewServeMux()
 	table.NewTableResolvable("/orders", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))
 	recorder := httptest.NewRecorder()
-	mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/orders/table/data", nil))
+	request := httptest.NewRequest(http.MethodGet, "/orders/table/data", nil)
+	mux.ServeHTTP(recorder, request.WithContext(context.WithValue(request.Context(), ctxkeys.Locale, locale)))
 	return responseBody(t, recorder)
 }
 
@@ -123,6 +132,29 @@ func TestAClickToCopyCellCopiesTheTextItShows(t *testing.T) {
 	} {
 		if cell := cellMarkup(t, body, key); !strings.Contains(cell, `data-copy-value="`+want+`"`) {
 			t.Errorf("a click on the %s cell should copy %q, got %s", key, want, cell)
+		}
+	}
+}
+
+// A date column showed "9 Mar 2026" whatever the reader's language, beside
+// numbers written the way that language writes them. The time stays that of
+// the app's zone, and a layout of the column's own is Go's.
+func TestDateColumnsReadInTheReadersLanguage(t *testing.T) {
+	paid := time.Date(2026, 3, 9, 15, 4, 0, 0, time.UTC).In(apptest.Config().GetLocation())
+	arabic := strings.NewReplacer("0", "٠", "1", "١", "2", "٢", "3", "٣", "4", "٤", "5", "٥", "6", "٦", "7", "٧", "8", "٨", "9", "٩")
+	for locale, want := range map[string]string{
+		"en": paid.Format("2 Jan 2006, 15:04"),
+		"fr": paid.Format("2 mars 2006, 15:04"),
+		"ja": paid.Format("2006年1月2日 15:04"),
+		"ar": arabic.Replace(paid.Format("2 مارس 2006، 15:04")),
+	} {
+		body := formattedTableIn(t, locale, columns.NewText[formattedRow]("Paid").DateTime())
+		if cell := cellMarkup(t, body, "Paid"); !strings.Contains(cell, want) {
+			t.Errorf("the Paid cell should show %q in %s, got %s", want, locale, cell)
+		}
+		body = formattedTableIn(t, locale, columns.NewText[formattedRow]("Paid").DateTime("Jan 2 15:04"))
+		if cell, want := cellMarkup(t, body, "Paid"), paid.Format("Jan 2 15:04"); !strings.Contains(cell, want) {
+			t.Errorf("with its own layout the Paid cell should show %q in %s, got %s", want, locale, cell)
 		}
 	}
 }

@@ -432,6 +432,8 @@ Table(d).
   `Relationship("Customer")`.
 - A text column formats like a display text field: `Date()`, `DateTime()`, `Money("USD")`, `Limit(40)`, `Prefix`,
   `Suffix`, `Placeholder`, `Numeric()`. `Numeric()` groups thousands, so leave it off years and codes (1,871).
+  `Date()` and `DateTime()` write the date as the reader's language does; a layout of your own
+  (`Date("Jan 2, 2006")`) has English month names in every language.
   `StateFn` computes a cell as a string; `StateFnAs` reads the value as the type its callback names.
 - A field that holds a list (`Tags []string`) shows its items joined with commas in a text column, and as a badge
   each in a badge column, whose `VariantFn` and `CustomColorFn` are asked about each. `StateFn` gets the joined text,

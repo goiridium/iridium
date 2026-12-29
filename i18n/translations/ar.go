@@ -324,4 +324,11 @@ var Ar = map[string]string{
 	"ui.example.reset_password":         "إعادة تعيين كلمة المرور؟",
 	"ui.example.no_account":             "ليس لديك حساب؟",
 	"ui.example.sign_up":                "إنشاء حساب",
+
+	// How a date reads when the app gives no layout: layouts as Go's time
+	// package has them, whose January or Jan is named from the lists.
+	"format.date":         "2 Jan 2006",
+	"format.date_time":    "2 Jan 2006، 15:04",
+	"format.months":       "يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر",
+	"format.months_short": "يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر",
 }

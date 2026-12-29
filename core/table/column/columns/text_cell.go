@@ -30,9 +30,8 @@ type TextColumnCellConcrete struct {
 // value.
 type TextFormat struct {
 	format.Labels
+	format.Dates
 	CurrencyStr    string
-	DateLayout     string
-	DateOnlyBool   bool
 	LimitInt       int
 	PrefixStr      string
 	SuffixStr      string

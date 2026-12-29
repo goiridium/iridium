@@ -6,7 +6,6 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/bootstrap/views"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -17,10 +16,10 @@ import (
 	"github.com/goiridium/iridium/internal/registry"
 )
 
-// Default layouts of Date and DateTime.
+// The layouts of Date and DateTime in English.
 const (
-	DateLayout     = "2 Jan 2006"
-	DateTimeLayout = "2 Jan 2006, 15:04"
+	DateLayout     = format.DateLayout
+	DateTimeLayout = format.DateTimeLayout
 )
 
 // TextResolvable shows a record's value as text. Several values (a slice
@@ -29,8 +28,7 @@ type TextResolvable[T core.Model] struct {
 	base[T]
 	numeric  tools.Resolvable[*ctxform.Field[T], bool]
 	money    tools.Resolvable[*ctxform.Field[T], string]
-	date     tools.Resolvable[*ctxform.Field[T], string]
-	dateOnly bool
+	dates    format.Dates
 	limit    tools.Resolvable[*ctxform.Field[T], int]
 	prefix   tools.Resolvable[*ctxform.Field[T], string]
 	suffix   tools.Resolvable[*ctxform.Field[T], string]
@@ -53,8 +51,7 @@ func (d *TextResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 			Field:        f,
 			NumericBool:  d.numeric.Get(ctx),
 			CurrencyStr:  d.money.Get(ctx),
-			DateLayout:   d.date.Get(ctx),
-			DateOnlyBool: d.dateOnly,
+			Dates:        d.dates,
 			LimitInt:     d.limit.Get(ctx),
 			PrefixStr:    d.prefix.Get(ctx),
 			SuffixStr:    d.suffix.Get(ctx),
@@ -117,23 +114,21 @@ func (d *TextResolvable[T]) MoneyFn(currency func(ctx *ctxform.Field[T]) (string
 	return d
 }
 
-// Date shows a time value as a date with Go's time layout (DateLayout,
-// "2 Jan 2006", without one). A date stored without a time (at midnight UTC,
-// as a date field stores it) shows as that date; any other time shows its
-// date in the app's time zone. A value that isn't a time is shown as it is.
-// Month and day names are English; use State to show them in the reader's
-// language.
+// Date shows a time value as a date, the way the reader's language writes one:
+// "2 Jan 2006" in English, "2 janv. 2006" in French. layout is Go's time
+// layout to use in every language instead, with Go's English names. A date
+// stored without a time (at midnight UTC, as a date field stores it) shows as
+// that date; any other time shows its date in the app's time zone. A value
+// that isn't a time is shown as it is.
 func (d *TextResolvable[T]) Date(layout ...string) *TextResolvable[T] {
-	tools.SetFieldValue(&d.date, firstOr(layout, DateLayout))
-	d.dateOnly = true
+	d.dates = format.AsDate(layout)
 	return d
 }
 
 // DateTime shows a time value as its date and time of day in the app's time
-// zone (DateTimeLayout, "2 Jan 2006, 15:04", without a layout).
+// zone, "2 Jan 2006, 15:04" in English, with layout as Date takes it.
 func (d *TextResolvable[T]) DateTime(layout ...string) *TextResolvable[T] {
-	tools.SetFieldValue(&d.date, firstOr(layout, DateTimeLayout))
-	d.dateOnly = false
+	d.dates = format.AsDateTime(layout)
 	return d
 }
 
@@ -175,20 +170,12 @@ func (d *TextResolvable[T]) OpenURLInNewTab(on ...bool) *TextResolvable[T] {
 	return d
 }
 
-func firstOr(values []string, fallback string) string {
-	if len(values) > 0 && values[0] != "" {
-		return values[0]
-	}
-	return fallback
-}
-
 // TextConcrete is a resolved text display field, as its view renders it.
 type TextConcrete struct {
 	Field
+	format.Dates
 	NumericBool  bool
 	CurrencyStr  string
-	DateLayout   string
-	DateOnlyBool bool
 	LimitInt     int
 	PrefixStr    string
 	SuffixStr    string
@@ -224,10 +211,8 @@ func (t *TextConcrete) Items(ctx stdcontext.Context) []TextItem {
 	for i, value := range t.Values {
 		text := value.Text
 		switch {
-		case t.DateLayout != "" && t.DateOnlyBool:
-			text = format.Date(text, t.DateLayout, config.From(ctx).GetLocation())
 		case t.DateLayout != "":
-			text = format.Time(text, t.DateLayout, config.From(ctx).GetLocation())
+			text = t.DateText(ctx, text)
 		case t.CurrencyStr != "":
 			text = format.Money(text, t.CurrencyStr, locale)
 		case t.NumericBool:

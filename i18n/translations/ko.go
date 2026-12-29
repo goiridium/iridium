@@ -324,4 +324,11 @@ var Ko = map[string]string{
 	"ui.example.reset_password":         "비밀번호를 재설정하시겠습니까?",
 	"ui.example.no_account":             "계정이 없으신가요?",
 	"ui.example.sign_up":                "가입",
+
+	// How a date reads when the app gives no layout: layouts as Go's time
+	// package has them, whose January or Jan is named from the lists.
+	"format.date":         "2006년 1월 2일",
+	"format.date_time":    "2006년 1월 2일 15:04",
+	"format.months":       "1월|2월|3월|4월|5월|6월|7월|8월|9월|10월|11월|12월",
+	"format.months_short": "1월|2월|3월|4월|5월|6월|7월|8월|9월|10월|11월|12월",
 }

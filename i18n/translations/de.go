@@ -324,4 +324,11 @@ var De = map[string]string{
 	"ui.example.reset_password":         "Passwort zurücksetzen",
 	"ui.example.no_account":             "Sie haben noch kein Konto?",
 	"ui.example.sign_up":                "Registrieren",
+
+	// How a date reads when the app gives no layout: layouts as Go's time
+	// package has them, whose January or Jan is named from the lists.
+	"format.date":         "2. Jan 2006",
+	"format.date_time":    "2. Jan 2006, 15:04",
+	"format.months":       "Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember",
+	"format.months_short": "Jan.|Feb.|März|Apr.|Mai|Juni|Juli|Aug.|Sept.|Okt.|Nov.|Dez.",
 }

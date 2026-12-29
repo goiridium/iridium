@@ -5,7 +5,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/views"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/column"
@@ -103,10 +102,8 @@ func formattedValue(value string, numeric bool, f TextFormat, ctx stdcontext.Con
 		value = label
 	case format.IsBlank(value):
 		return "", false
-	case f.DateLayout != "" && f.DateOnlyBool:
-		value = format.Date(value, f.DateLayout, config.From(ctx).GetLocation())
 	case f.DateLayout != "":
-		value = format.Time(value, f.DateLayout, config.From(ctx).GetLocation())
+		value = f.DateText(ctx, value)
 	case f.CurrencyStr != "":
 		value = format.Money(value, f.CurrencyStr, i18n.Locale(ctx))
 	case numeric:

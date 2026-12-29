@@ -324,4 +324,11 @@ var Zh = map[string]string{
 	"ui.example.reset_password":         "重置密码？",
 	"ui.example.no_account":             "还没有帐户？",
 	"ui.example.sign_up":                "注册",
+
+	// How a date reads when the app gives no layout: layouts as Go's time
+	// package has them, whose January or Jan is named from the lists.
+	"format.date":         "2006年1月2日",
+	"format.date_time":    "2006年1月2日 15:04",
+	"format.months":       "1月|2月|3月|4月|5月|6月|7月|8月|9月|10月|11月|12月",
+	"format.months_short": "1月|2月|3月|4月|5月|6月|7月|8月|9月|10月|11月|12月",
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -45,26 +46,27 @@ func (tcr *TextColumnResolvable[T]) OptionsFn(fn func(ctx *ctxdriver.Column) ([]
 	return tcr
 }
 
-// Default layouts of Date and DateTime, as a display text field's.
+// The layouts of Date and DateTime in English, as a display text field's.
 const (
-	DateLayout     = "2 Jan 2006"
-	DateTimeLayout = "2 Jan 2006, 15:04"
+	DateLayout     = format.DateLayout
+	DateTimeLayout = format.DateTimeLayout
 )
 
-// Date shows a time value as a date with Go's time layout (DateLayout,
-// "2 Jan 2006", without one). A date stored without a time (at midnight UTC)
-// shows as that date; any other time shows its date in the app's time zone.
-// A value that isn't a time is shown as it is. It changes what the cell
-// shows, not how the column sorts or searches.
+// Date shows a time value as a date, the way the reader's language writes one:
+// "2 Jan 2006" in English, "2 janv. 2006" in French. layout is Go's time
+// layout to use in every language instead, with Go's English names. A date
+// stored without a time (at midnight UTC) shows as that date; any other time
+// shows its date in the app's time zone. A value that isn't a time is shown as
+// it is. It changes what the cell shows, not how the column sorts or searches.
 func (tcr *TextColumnResolvable[T]) Date(layout ...string) *TextColumnResolvable[T] {
-	tcr.format.DateLayout, tcr.format.DateOnlyBool = firstLayout(layout, DateLayout), true
+	tcr.format.Dates = format.AsDate(layout)
 	return tcr
 }
 
 // DateTime shows a time value as its date and time of day in the app's time
-// zone (DateTimeLayout, "2 Jan 2006, 15:04", without a layout).
+// zone, "2 Jan 2006, 15:04" in English, with layout as Date takes it.
 func (tcr *TextColumnResolvable[T]) DateTime(layout ...string) *TextColumnResolvable[T] {
-	tcr.format.DateLayout, tcr.format.DateOnlyBool = firstLayout(layout, DateTimeLayout), false
+	tcr.format.Dates = format.AsDateTime(layout)
 	return tcr
 }
 
@@ -99,13 +101,6 @@ func (tcr *TextColumnResolvable[T]) Suffix(text string) *TextColumnResolvable[T]
 func (tcr *TextColumnResolvable[T]) Placeholder(text string) *TextColumnResolvable[T] {
 	tcr.format.PlaceholderStr = text
 	return tcr
-}
-
-func firstLayout(layouts []string, fallback string) string {
-	if len(layouts) > 0 && layouts[0] != "" {
-		return layouts[0]
-	}
-	return fallback
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
