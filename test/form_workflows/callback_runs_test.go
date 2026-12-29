@@ -8,13 +8,18 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
@@ -165,8 +170,8 @@ func TestCallbackRunsPerRequest(t *testing.T) {
 	want := `
 request                                    Form Layout MaxCount Hidden Disabled Required Default Options FirstOptions Search
 page: create                                  4      2       10      2        2        2       2       2            2      0
-page: edit                                    4      2       10      2        2        2       0       2            2      0
-page: view                                    4      2       10      2        0        2       0       2            2      0
+page: edit                                    3      1        7      1        1        1       0       1            1      0
+page: view                                    3      1        7      1        0        1       0       1            1      0
 live: a field changed                         4      3       10      3        4        5       0       1            1      0
 live: its AfterStateUpdated sets another      5      3       12      1        1        1       0       2            1      0
 live: a repeater row added                    4      1       11      1        1        1       0       1            1      0
@@ -179,10 +184,10 @@ save: refused                                 5      3       12      3        3 
 save                                          6      4       15      4        4        6       0       2            2      0
 save: the form stays                          6      4       15      4        4        6       0       2            2      0
 save: a record created                        6      4       15      4        4        6       1       2            2      0
-modal: opened                                 4      2       10      2        2        2       0       2            2      0
+modal: opened                                 3      1        7      1        1        1       0       1            1      0
 modal: a field changed                        4      3       10      3        4        5       0       1            1      0
 modal: saved                                  6      4       15      4        4        6       0       2            2      0
-wizard: opened                                4      2        0      2        0        0       0       4            0      0
+wizard: opened                                3      1        0      1        0        0       0       2            0      0
 wizard: a field shows the next step           4      1        0      1        0        0       0       2            0      0
 `
 	ran := callbackRuns{}
@@ -248,5 +253,122 @@ wizard: a field shows the next step           4      1        0      1        0 
 
 	if table := strings.Join(got, "\n"); table != strings.TrimSpace(want) {
 		t.Errorf("the callbacks ran this often:\n%s\n\nwant:\n%s", table, strings.TrimSpace(want))
+	}
+}
+
+// A record with a place for each kind of field.
+type fieldKinds struct {
+	ID       uint
+	Text     string
+	Long     string
+	Choice   string
+	Native   string
+	Several  []string
+	Remote   string
+	Radio    string
+	On       bool
+	Level    float64
+	Colour   string
+	When     time.Time
+	Due      *time.Time
+	Document string
+	Photos   []string
+	Extra    string
+	Settings map[string]string
+	Lines    []countedLine
+
+	// What the display fields show: two fields can't share a name.
+	ShownText, ShownChoice, ShownColour, ShownIcon, ShownImage string
+	ShownSettings                                              map[string]string
+	ShownLines                                                 []countedLine
+}
+
+// A page shows what its fields answered the first time unless one of them
+// wrote to the form's state, so a kind of field that writes each time it
+// resolves would resolve every page twice. Only a default for a value that
+// was never stored does.
+func TestAPageAsksEachKindOfFieldOnce(t *testing.T) {
+	type field = *ctxform.Field[fieldKinds]
+	choices := []collections.Pair[string, string]{{Key: "a", Value: "A"}, {Key: "b", Value: "B"}}
+	due := time.Date(2026, 12, 24, 9, 30, 0, 0, time.UTC)
+	records := map[string]fieldKinds{
+		"a record without values": {ID: 1},
+		"a record with values": {ID: 1, Text: "text", Long: "more text", Choice: "a", Native: "b", Several: []string{"a", "b"}, Remote: "a", Radio: "b", On: true, Level: 3,
+			Colour: "#336699", When: due, Due: &due, Document: "plan.txt", Photos: []string{"one.png", "two.png"}, Extra: "x", Settings: map[string]string{"size": "large"}, Lines: []countedLine{{Text: "buy paint"}},
+			ShownText: "text", ShownChoice: "a", ShownColour: "#336699", ShownIcon: "x", ShownImage: "plan.png", ShownSettings: map[string]string{"size": "large"}, ShownLines: []countedLine{{Text: "buy paint"}}},
+	}
+	for name, record := range records {
+		for _, operation := range []string{"edit", "view"} {
+			t.Run(operation+" "+name, func(t *testing.T) {
+				configureStatefulForms(t)
+				directory := t.TempDir()
+				uploads := files.NewLocalFileUploader(filepath.Join(directory, "waiting"), filepath.Join(directory, "stored"), false)
+				ran := callbackRuns{}
+				kinds := 0
+				asked := func(kind string) func(field) (bool, error) {
+					kinds++
+					return says[field](ran, kind, false)
+				}
+				def := form.New[fieldKinds](slicedriver.New(&[]fieldKinds{record}, nil)).ID("kinds").Schema(
+					fields.NewInput[fieldKinds]("Text").HiddenFn(asked("input")),
+					fields.NewTextArea[fieldKinds]("Long").HiddenFn(asked("text area")),
+					fields.NewSelect[fieldKinds]("Choice").Options(choices).HiddenFn(asked("select")),
+					fields.NewSelect[fieldKinds]("Native").Native().Options(choices).HiddenFn(asked("native select")),
+					fields.NewSelect[fieldKinds]("Several").Multiple().Options(choices).HiddenFn(asked("select of several")),
+					fields.NewSelect[fieldKinds]("Remote").Searchable().HiddenFn(asked("remote select")).
+						SearchResultsUsing(func(*ctxform.SelectSearch) ([]collections.Pair[string, string], error) { return choices, nil }),
+					fields.NewRadio[fieldKinds]("Radio").Options(choices).HiddenFn(asked("radio")),
+					fields.NewSwitch[fieldKinds]("On").HiddenFn(asked("switch")),
+					fields.NewRange[fieldKinds]("Level").HiddenFn(asked("range")),
+					fields.NewColor[fieldKinds]("Colour").HiddenFn(asked("colour")),
+					fields.NewTime[fieldKinds]("When").HiddenFn(asked("time")),
+					fields.NewTime[fieldKinds]("Due").HiddenFn(asked("time that may be missing")),
+					fields.NewFileUpload[fieldKinds]("Document", uploads).HiddenFn(asked("upload")),
+					fields.NewFileUpload[fieldKinds]("Photos", uploads).Multiple().HiddenFn(asked("upload of several")),
+					fields.NewCustom[fieldKinds]("Extra").Component(templ.Raw("extra")).HiddenFn(asked("custom")),
+					repeater.NewKeyValue[fieldKinds]("Settings").HiddenFn(asked("key-value")),
+					repeater.NewRepeater[fieldKinds]("Lines").HiddenFn(asked("repeater")).Schema(fields.NewInput[fieldKinds]("Text")),
+					layout.NewCard[fieldKinds]("Card").HiddenFn(asked("card")).Schema(
+						layout.NewGrid[fieldKinds]("Grid").HiddenFn(asked("grid")),
+						layout.NewFieldSet[fieldKinds]("Set").HiddenFn(asked("field set")),
+						tabs.NewTabContainer[fieldKinds]("Tabs").HiddenFn(asked("tabs")).Schema(
+							tabs.NewTab[fieldKinds]("Tab").HiddenFn(asked("tab")),
+						),
+					),
+					wizard.NewWizard[fieldKinds]("Wizard").HiddenFn(asked("wizard")).Schema(
+						wizard.NewWizardStep[fieldKinds]("Step").HiddenFn(asked("wizard step")).Schema(
+							display.NewText[fieldKinds]("ShownText").HiddenFn(asked("shown text")),
+							display.NewBadge[fieldKinds]("ShownChoice").HiddenFn(asked("shown badge")),
+							display.NewColor[fieldKinds]("ShownColour").HiddenFn(asked("shown colour")),
+							display.NewIcon[fieldKinds]("ShownIcon").HiddenFn(asked("shown icon")),
+							display.NewImage[fieldKinds]("ShownImage").HiddenFn(asked("shown image")),
+							display.NewKeyValue[fieldKinds]("ShownSettings").HiddenFn(asked("shown key-value")),
+							display.NewRepeater[fieldKinds]("ShownLines").HiddenFn(asked("shown rows")).Schema(display.NewText[fieldKinds]("Text")),
+						),
+					),
+				)
+				mux := http.NewServeMux()
+				app, err := iridium.NewApp(apptest.Config())
+				if err != nil {
+					t.Fatal(err)
+				}
+				app.RegisterPanels(panel.New(mux).ID("kinds").Path("kinds").PanelItems(resource.New[fieldKinds]("Kinds").Pages(
+					pages.NewPanelFormRecordPage[fieldKinds]("record", "{id}", def).Operation(operation),
+				))).Initialize(mux)
+				response := httptest.NewRecorder()
+				mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/kinds/kinds/1", nil))
+				if response.Code != http.StatusOK {
+					t.Fatalf("the page answered %d: %s", response.Code, response.Body)
+				}
+				if len(ran) != kinds {
+					t.Errorf("%d kinds of field were asked, of %d", len(ran), kinds)
+				}
+				for kind, runs := range ran {
+					if runs != 1 {
+						t.Errorf("%s: asked %d times", kind, runs)
+					}
+				}
+			})
+		}
 	}
 }

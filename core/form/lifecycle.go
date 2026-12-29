@@ -129,6 +129,9 @@ type formLifecycle struct {
 	preparedTouched    collections.Set[string]
 	currentResults     *field.FormResolutionResult
 	resolvedGeneration uint64
+	// modelMissed is set when a callback asked for the form's model before the
+	// form had resolved, which a second resolution can give it.
+	modelMissed        bool
 	stateFilledPaths   map[string]struct{}
 	resolutionReadOnly bool
 	stateCanonical     bool
@@ -612,6 +615,7 @@ func addDeclaredStatePath(declared map[string]struct{}, path string) {
 
 func (flm *formLifecycle) currentFormModel() (any, error) {
 	if flm.currentResults == nil {
+		flm.modelMissed = true
 		return nil, errors.New("form model is unavailable before the form has been resolved")
 	}
 	if flm.State == nil || flm.resolvedGeneration != flm.State.Generation() {
@@ -1094,24 +1098,24 @@ func (flm *formLifecycle) RunLoadLifecycle() (*field.FormResolutionResult, error
 	}
 
 	// Resolve once before field mutators so field defaults become part of the
-	// draft before a mutator reads the field's current value. The final resolve
-	// below still produces the rendered result after all mutations have run.
+	// draft before a mutator reads the field's current value. The resolve after
+	// the mutators produces the rendered result then; when none runs, and this
+	// one wrote no default, this one does.
 	// That first resolve also drops values a field can't hold, such as a stored
 	// value that is not one of a select's options. A fill mutator may translate
 	// exactly such a value into one the field accepts, so a field that loaded a
 	// value hands the mutator that value; the final resolve still drops
 	// whatever the mutator leaves invalid.
-	var loaded map[string]formstate.Value
-	if flm.State != nil {
-		loaded = flm.State.View().Values()
-	}
-	flm.resolveForm()
+	loaded, generation := flm.State.View().Values(), flm.State.Generation()
+	results := flm.resolveForm()
+	again := flm.State.Generation() != generation || flm.modelMissed
 
 	// Run field mutators after the form-level hook has finalized the fill state.
 	for path, node := range flm.FlatForm {
 		if node != nil {
-			fieldCtx := flm.createFieldLevelContext(node)
 			if fn := node.ResolvableField.MutateStateBeforeFill(); fn != nil {
+				again = true
+				fieldCtx := flm.createFieldLevelContext(node)
 				currentState := flm.stateValues(path)
 				if value, ok := loaded[path]; ok && value.Kind() == formstate.KindPresent && !noValues(value.Values()) {
 					currentState = value.Values()
@@ -1129,12 +1133,13 @@ func (flm *formLifecycle) RunLoadLifecycle() (*field.FormResolutionResult, error
 	if err := flm.checkHalt(); err != nil {
 		return nil, err
 	}
-	// Resolve the form
-	flm.refreshDefinition()
-	if err := flm.syncDisplayValues(); err != nil {
-		return nil, err
+	if again {
+		flm.refreshDefinition()
+		if err := flm.syncDisplayValues(); err != nil {
+			return nil, err
+		}
+		results = flm.resolveForm()
 	}
-	results := flm.resolveForm()
 
 	// Past this point results is rendered, so a halt returns it alongside the
 	// error: the resolver re-renders the form (with the danger toast already
