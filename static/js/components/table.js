@@ -2379,7 +2379,9 @@ export default () => ({
         this.activeRowId = String(row.dataset.rowId);
         this.rowKeyboardNavigationActive = keyboard;
         row.focus?.({ preventScroll: true });
-        row.scrollIntoView?.({ block: 'nearest' });
+        // Not for a press: the pointer would be let go over another row, and
+        // the click lost.
+        if (keyboard) row.scrollIntoView?.({ block: 'nearest' });
     },
 
     clearActiveRow() {

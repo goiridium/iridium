@@ -574,6 +574,35 @@ test('up and down arrows navigate rendered table rows', () => {
     }
 });
 
+// A press scrolled a partly covered row into view, so the pointer was let go
+// over another row and the click was lost.
+test('the arrow keys scroll to the active row, and a press leaves the page where it is', () => {
+    const previousDocument = globalThis.document;
+    const table = createTable();
+    const scrolled = [];
+    const rows = ['1', '2'].map(rowId => ({
+        dataset: { rowId },
+        focus() {},
+        scrollIntoView() { scrolled.push(rowId); },
+    }));
+    table.tableRoot = {
+        querySelectorAll: selector => selector === 'tbody tr[data-row-id]' ? rows : [],
+    };
+    globalThis.document = { querySelectorAll: () => [table.tableRoot] };
+
+    try {
+        table.activateTableRowFromEvent({ currentTarget: rows[0], target: { closest: () => null } });
+        assert.equal(table.activeRowId, '1');
+        assert.deepEqual(scrolled, []);
+
+        table.handleRowNavigationKeydown({ key: 'ArrowDown', target: {}, preventDefault() {} });
+        assert.equal(table.activeRowId, '2');
+        assert.deepEqual(scrolled, ['2']);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
 test('space selects the active row and enter runs its click operation', () => {
     const previousDocument = globalThis.document;
     const table = createTable();

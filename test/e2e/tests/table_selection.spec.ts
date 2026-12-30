@@ -150,6 +150,27 @@ for (const [size, viewport] of [['in a wide window', { width: 1280, height: 600 
   }
 }
 
+// A press scrolled the row it was on into view, so a click close to the edge
+// was let go over the next row, and selected nothing.
+for (const edge of ['top', 'bottom'] as const) {
+  test(`a click on a row that the ${edge} of the page cuts off selects it where it is`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await open(page, '/test/city/click-to-select?per_page=25');
+    const main = page.locator('[data-main]');
+    const row = tableRoot(page).locator('tr[data-row-id]').nth(5);
+    const from = (await row.boundingBox())!;
+    const [topBar, area] = [(await page.locator('.ir-nav-header').boundingBox())!, (await main.boundingBox())!];
+    const line = edge === 'top' ? topBar.y + topBar.height : area.y + area.height;
+    const cutOff = edge === 'top' ? from.y + 20 - line : from.y + from.height - 20 - line;
+    await main.evaluate((scroller, top) => scroller.scrollBy({ top, behavior: 'instant' }), cutOff);
+
+    const place = (await row.boundingBox())!;
+    await page.mouse.click(place.x + 300, edge === 'top' ? line + 3 : line - 3, { delay: 50 });
+    await expect(row.locator('[data-table-select-row]')).toBeChecked();
+    expect(Math.abs((await row.boundingBox())!.y - place.y), 'the row stays under the pointer').toBeLessThan(1);
+  });
+}
+
 test('a page prints without the room its rows took to stay in place', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1500 });
   await open(page, PAGED);
