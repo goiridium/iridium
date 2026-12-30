@@ -12,15 +12,30 @@ import (
 )
 
 // unavailableWidget stands in for a widget that failed for this request (the
-// failure is reported). It keeps the widget's place on the page, its label
-// and its columns, and renders the inline rendering error.
+// failure is reported) and renders the inline rendering error. On a page it
+// keeps the widget's place there, its label and its columns.
 type unavailableWidget struct {
 	*WidgetConcrete
 	place *pageWidget
 }
 
 func (u *unavailableWidget) Component() templ.Component {
+	if u.place == nil {
+		return utils.RenderingError()
+	}
 	return u.place.frame(utils.RenderingErrorCard(u.LabelStr))
+}
+
+// OrUnavailable returns resolved, or a widget that renders the inline rendering
+// error when there is none: resolved is nil, or a nil pointer, as a resolver
+// leaves it when a callback failed. It is for a widget type of an app's own
+// that renders itself, in a route of its own or in its Component(w, r); a page
+// does the same for the widgets it lists.
+func OrUnavailable(resolved IWidgetConcrete, slug string) IWidgetConcrete {
+	if isNil(resolved) {
+		return &unavailableWidget{WidgetConcrete: NewWidgetConcrete(slug)}
+	}
+	return resolved
 }
 
 var errUnavailable = errors.New("the widget is unavailable")
