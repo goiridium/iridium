@@ -6991,4 +6991,9 @@ html[data-iridium-animation-mode="none"] {
   .ir-table-content-wrapper {
     display: block;
   }
+  /* The browser doesn't repeat what is in a button. Without the button's box,
+     the name of a sortable column is repeated with the header. */
+  .ir-table-header-sort-icon {
+    display: contents;
+  }
 }

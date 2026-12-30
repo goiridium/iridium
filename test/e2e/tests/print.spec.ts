@@ -60,3 +60,19 @@ test("a table over several sheets has its footer below its last row", async ({ p
   expect(footer.sheet).toBeGreaterThanOrEqual(row.sheet);
   if (footer.sheet === row.sheet) expect(footer.top).toBeLessThanOrEqual(row.bottom);
 });
+
+// The browser repeats the text of a column header on every sheet, but nothing
+// in a button: where a column's name sorts it, only the first sheet had it.
+test('every sheet a table is on has the names of its sortable columns', async ({ page }) => {
+  await page.goto('/test/city?per_page=25');
+  const rows = page.locator('#content tr[data-row-id]');
+  await expect(rows).toHaveCount(15);
+  const marks = await printMarked(page, {
+    row: rows.last().locator('td').nth(1),
+    name: page.locator('th[data-col-key="Name"] button'),
+  });
+  const last = marks.find(mark => mark.name === 'row')!.sheet;
+  expect(last, 'the table takes more than one sheet').toBeGreaterThan(0);
+  expect(marks.filter(mark => mark.name === 'name').map(mark => mark.sheet))
+    .toEqual(Array.from({ length: last + 1 }, (_, sheet) => sheet));
+});
