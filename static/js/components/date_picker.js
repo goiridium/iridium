@@ -345,6 +345,9 @@ export const date_picker = () => ({
             },
             onReady,
             onClose: (selectedDates) => {
+                // As in closePicker, for the times flatpickr closes the
+                // calendar itself.
+                this.openRequestId++;
                 this._pointerDistanceCloser?.stop();
                 if (this.readOnly) {
                     // Browsing a read-only calendar is not an edit: there is

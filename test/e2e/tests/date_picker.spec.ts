@@ -112,6 +112,24 @@ test.describe('Date picker', () => {
   });
 });
 
+// An arrow key pressed in the box asks for the calendar a tick later, open or
+// not. A day picked before that closed the calendar, and it opened again.
+test('a calendar stays closed once a day is picked by keys', async ({ page }) => {
+  await gotoForm(page, '/test/city/create-another');
+  const box = boxOf(page, 'Founded');
+  await box.press('ArrowDown');
+  await expect(openCalendar(page)).toBeVisible();
+  // At once, as keys arrive that waited for a busy page.
+  await box.evaluate(async () => {
+    for (const [key, keyCode] of [['ArrowDown', 40], ['Enter', 13]] as const) {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, bubbles: true, cancelable: true }));
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  });
+  await expect(box).not.toHaveValue('');
+  await expect(openCalendar(page)).toHaveCount(0);
+});
+
 test.describe('Date range picker', () => {
   const closings = {
     'a click on another field': (page: Page) => page.locator('input[name="Description"]').click(),
