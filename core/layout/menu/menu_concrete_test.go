@@ -103,13 +103,18 @@ func TestMenuTriggerAnswersForItsItemsShortcuts(t *testing.T) {
 		},
 		{
 			"items that can't run",
-			[]*actions.MenuActionConcrete{item("H", hidden), item("X", disabled), item("", disabled, item("Y", nil))},
+			[]*actions.MenuActionConcrete{item("H", hidden), item("X", disabled), item("Z", disabled, item("Y", nil))},
 			"",
 		},
 		{
 			"items of a submenu",
 			[]*actions.MenuActionConcrete{item("", nil, item("A", nil), item("", nil, item("B", nil)))},
 			`[{"key":"A"},{"key":"B"}]`,
+		},
+		{
+			"an item with a submenu",
+			[]*actions.MenuActionConcrete{item("S", nil, item("A", nil))},
+			`[{"key":"S"},{"key":"A"}]`,
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {

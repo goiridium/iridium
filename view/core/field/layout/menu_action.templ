@@ -102,7 +102,7 @@ templ (ma *MenuAction) menuItemContent() {
 
 // SubmenuTrigger is a menu item that opens a submenu. It runs nothing: its
 // global_menu_submenu wrapper opens the submenu on hover, click, Enter,
-// Space or the right arrow.
+// Space or the right arrow. Its shortcut clicks it.
 templ (ma *MenuAction) SubmenuTrigger() {
 	if ma.IsHidden() {
 		{{ return }}
@@ -129,6 +129,9 @@ templ (ma *MenuAction) submenuTriggerButton() {
 	    }
 	    disabled?={ma.IsDisabled()}
 	    { csp.WithHTMXNonce(ctx, itemAttrs)... }
+	    if ma.GetShortcut() != nil {
+	        { blocks.ShortcutAttrs(ma.GetShortcut())... }
+	    }
 	>
 		@ma.menuItemContent()
 		<span class="ir-menu-submenu-chevron" aria-hidden="true">

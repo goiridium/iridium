@@ -193,3 +193,25 @@ test("an item's shortcut runs it from a shut panel menu, which stays unseen unti
         assert.equal(removals, 1, `${kind}: the menu stayed in the page`);
     }
 });
+
+// The key of an item that opens a submenu did nothing.
+test("a submenu's shortcut opens it, in the panel menu that opens for it", () => {
+    for (const wasOpen of [true, false]) {
+        const menu = createMenu();
+        const steps = [];
+        const trigger = {
+            dataset: { shortcutKey: 'M' }, disabled: false, getAttribute: () => null,
+            closest: selector => (selector === '[data-submenu-trigger]' ? trigger : null),
+            click() { steps.push('clicked'); },
+        };
+        menu.dropdownOpen = wasOpen;
+        menu.$nextTick = callback => callback();
+        menu.$refs = { menuPopover: { querySelectorAll: () => [trigger] } };
+        menu.processMenuContent = () => {};
+        menu.scheduleMenuRemoval = () => steps.push('removed');
+        menu.openMenu = item => steps.push(item === trigger ? 'opened at it' : 'opened');
+
+        menu.runItemShortcut({ key: 'm' });
+        assert.deepEqual(steps, wasOpen ? ['clicked'] : ['opened at it']);
+    }
+});

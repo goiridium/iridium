@@ -236,14 +236,20 @@ export default () => ({
     },
 
     // Runs the item whose shortcut was pressed, which the trigger answers for
-    // with the menu open or shut. A shut menu is rendered for it unseen, and
-    // stays until the item is done, as an open one does.
+    // with the menu open or shut. A shut menu opens to show an item's submenu.
+    // For any other item it is rendered unseen, and stays until the item is
+    // done, as an open one does.
     runItemShortcut(event) {
+        const trigger = this.$el;
         this.clearRenderTimer();
         this.menuRendered = true;
         this.$nextTick(() => {
             this.processMenuContent();
             const item = shortcutItem(this.$refs.rowActionMenu, event);
+            if (item?.closest('[data-submenu-trigger]') && !this.menuOpen) {
+                this.openAnchoredRowMenu(trigger, item);
+                return;
+            }
             item?.click();
             if (!this.menuOpen && !this.actionUsesHtmx(item)) this.scheduleRenderRemoval();
         });

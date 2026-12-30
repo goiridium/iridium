@@ -318,6 +318,12 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 			cityMenuItem("move").Label("Move").Submenu(
 				cityMenuItem("up").Label("Up").Shortcut("U").Callback(nameRow("up")),
 			),
+			cityMenuItem("mark").Label("Mark").Shortcut("M").Submenu(
+				cityMenuItem("seen").Label("Seen").Callback(nameRow("seen")),
+				cityMenuItem("later").Label("Later").Shortcut("L").Submenu(
+					cityMenuItem("today").Label("Today").Callback(nameRow("today")),
+				),
+			),
 		))
 }
 

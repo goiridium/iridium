@@ -38,7 +38,8 @@ export default () => ({
         }
     },
 
-    // openMenu opens the menu, focusing its first or last item when asked.
+    // openMenu opens the menu, focusing its first or last item when asked, or
+    // opening the submenu of a trigger in it.
     openMenu(focusItem = '') {
         const requestId = ++this.openRequestId;
         announcePopoverOpen({ id: this.menuId, type: 'menu', origin: this.$el });
@@ -116,14 +117,19 @@ export default () => ({
     },
 
     // Runs the item whose shortcut was pressed, which the trigger answers for
-    // with the menu open or shut. A shut menu is rendered for it unseen, and
-    // stays until the item is done, as an open one does.
+    // with the menu open or shut. A shut menu opens to show an item's submenu.
+    // For any other item it is rendered unseen, and stays until the item is
+    // done, as an open one does.
     runItemShortcut(event) {
         this.clearMenuRemovalTimer();
         this.menuRendered = true;
         this.$nextTick(() => {
             this.processMenuContent();
             const item = shortcutItem(this.$refs.menuPopover, event);
+            if (item?.closest('[data-submenu-trigger]') && !this.dropdownOpen) {
+                this.openMenu(item);
+                return;
+            }
             item?.click();
             if (!this.dropdownOpen && !this.actionUsesHtmx(item)) this.scheduleMenuRemoval();
         });

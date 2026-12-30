@@ -180,6 +180,38 @@ test.describe('Keyboard shortcuts', () => {
     expect(ran).toEqual([]);
   });
 
+  // An item that opens a submenu showed its key, which did nothing.
+  test('the shortcut of an item with a submenu opens the submenu, with the menu open or shut', async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await gotoShortcuts(page);
+    const row = page.locator('table tbody tr[data-row-id]').nth(1);
+    const id = await row.getAttribute('data-row-id');
+    const menu = page.locator('.ir-menu-popover');
+    const item = (name: string) => menu.getByRole('menuitem', { name, exact: true });
+
+    await row.locator('td').first().click();
+    await page.keyboard.press('m');
+    await expect(item('Seen')).toBeFocused();
+    await expect(item('Mark M')).toHaveAttribute('aria-expanded', 'true');
+    // Escape goes back as from a submenu opened by hand.
+    await page.keyboard.press('Escape');
+    await expect(item('Mark M')).toBeFocused();
+    await expect(item('Seen')).toBeHidden();
+    await page.keyboard.press('m');
+    await expect(item('Seen')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+
+    // One in a submenu opens that submenu too.
+    await page.keyboard.press('l');
+    await expect(item('Today')).toBeFocused();
+    await expect(item('Seen')).toBeVisible();
+    expect(ran).toEqual([]);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => ran).toEqual([`today-${id}`]);
+  });
+
   test("a menu item's shortcut asks for its confirmation and opens its form with the menu shut", async ({ page }) => {
     const ran = recordShortcutActions(page);
     await gotoShortcuts(page);

@@ -79,9 +79,9 @@ func groupMenuActions(menuActions []*actions.MenuActionConcrete) []layout.IViewM
 	return menuGroups
 }
 
-// GetItemShortcuts returns the shortcuts of the items the menu can run, those
-// of its submenus included. The menu's trigger answers for them, as the items
-// are in the page only while the menu is open.
+// GetItemShortcuts returns the shortcuts of the items a click can run or open,
+// those of its submenus included. The menu's trigger answers for them, as the
+// items are in the page only while the menu is open.
 func (mc *MenuConcrete) GetItemShortcuts() []*shortcuts.Shortcut {
 	return itemShortcuts(mc.MenuActions)
 }
@@ -93,13 +93,13 @@ func itemShortcuts(items []*actions.MenuActionConcrete) []*shortcuts.Shortcut {
 			continue
 		}
 		button := item.GetButtonBlock()
-		switch {
-		case button.IsHidden() || button.IsDisabled():
-		case item.HasSubmenu():
-			found = append(found, itemShortcuts(item.Children)...)
-		case button.GetShortcut() != nil && button.GetShortcut().Key != "":
-			found = append(found, button.GetShortcut())
+		if button.IsHidden() || button.IsDisabled() {
+			continue
 		}
+		if shortcut := button.GetShortcut(); shortcut != nil && shortcut.Key != "" {
+			found = append(found, shortcut)
+		}
+		found = append(found, itemShortcuts(item.Children)...)
 	}
 	return found
 }

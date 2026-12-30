@@ -361,7 +361,7 @@ func (ma *MenuAction) menuItemContent() templ.Component {
 
 // SubmenuTrigger is a menu item that opens a submenu. It runs nothing: its
 // global_menu_submenu wrapper opens the submenu on hover, click, Enter,
-// Space or the right arrow.
+// Space or the right arrow. Its shortcut clicks it.
 func (ma *MenuAction) SubmenuTrigger() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -500,6 +500,12 @@ func (ma *MenuAction) submenuTriggerButton() templ.Component {
 			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "button", csp.WithHTMXNonce(ctx, itemAttrs))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
+			}
+			if ma.GetShortcut() != nil {
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "button", blocks.ShortcutAttrs(ma.GetShortcut()))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
 			}
 			templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
 			if templ_7745c5c3_Err != nil {

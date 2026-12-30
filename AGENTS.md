@@ -462,7 +462,7 @@ Table(d).
   table's filters and search, on every page. They stay selected when the filters change, and a bulk action runs on
   exactly the rows selected. With more matches than `BulkActionMaxSelection` the button is greyed, the reason beside it.
 - A menu action can open a submenu: `MenuAction("status").Submenu(MenuAction("draft").Callback(...), ...)`. A
-  trigger with a `Callback`, `URL` or `ModalForm` panics.
+  trigger with a `Callback`, `URL` or `ModalForm` panics; its `Shortcut` opens the submenu.
 - Order: `DefaultSort("CreatedAt", driver.Descending)` orders rows until the user sorts by a column; the field need
   not be a column. Without one, rows come in the driver's order (by ID).
 - Behaviour: `InfiniteScroll()` (one scrolling list whose scrollbar stands for every row the driver's `Total`

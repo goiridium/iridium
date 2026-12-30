@@ -37,7 +37,8 @@ export function menuTrigger(anchor) {
     return anchor.querySelector?.(FOCUSABLE) ?? null;
 }
 
-// focusMenuItem focuses a menu's first or last item once the menu shows.
+// focusMenuItem focuses a menu's first or last item once the menu shows, or
+// clicks a submenu's trigger, whose first item then takes the focus.
 // stillOpen says whether the menu is still open from the same request.
 export function focusMenuItem(getMenu, which, stillOpen) {
     let framesLeft = SHOW_FRAMES;
@@ -45,7 +46,9 @@ export function focusMenuItem(getMenu, which, stillOpen) {
         if (!stillOpen()) return;
         const items = menuItems(getMenu());
         if (items.length > 0) {
-            (which === 'last' ? items[items.length - 1] : items[0]).focus();
+            if (which === 'first') items[0].focus();
+            else if (which === 'last') items[items.length - 1].focus();
+            else which.click();
         } else if (framesLeft-- > 0) {
             nextFrame(attempt);
         }
