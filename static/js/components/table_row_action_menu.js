@@ -6,6 +6,27 @@ import { shortcutItem } from '../utils/shortcut.js';
 
 const ROW_MENU_LEAVE_DURATION = 100;
 
+// A Mac's Ctrl+click is a right click, but Safari still sends the click that
+// ends it to a page with a menu of its own. That click would close the menu and
+// open the row, so nothing here gets it. Other browsers send none: the wait
+// for it ends when the mouse is next pressed.
+function dropClickOfContextMenu(event) {
+    if (event.button !== 0 || !event.ctrlKey) return;
+    const stop = () => {
+        window.removeEventListener('click', drop, { capture: true });
+        window.removeEventListener('pointerdown', stop, { capture: true });
+    };
+    const drop = click => {
+        // A click made by a key or a script has no count.
+        if (!click.detail) return;
+        stop();
+        click.preventDefault();
+        click.stopImmediatePropagation();
+    };
+    window.addEventListener('click', drop, { capture: true });
+    window.addEventListener('pointerdown', stop, { capture: true });
+}
+
 export default () => ({
     menuId: Math.random().toString(36).slice(2),
     menuOpen: false,
@@ -75,6 +96,7 @@ export default () => ({
     },
 
     openRowContextMenu(event) {
+        dropClickOfContextMenu(event);
         this.menuAnchor = null;
         this.contextRow = event.currentTarget;
         // Not clamped yet: Alpine remembers $refs from their first use, so they

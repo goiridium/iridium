@@ -208,3 +208,30 @@ test('a menu opened by a right click closes once the mouse has left its row', as
     await expect(menu).toHaveCount(0);
   }
 });
+
+// Safari sends a click once the button of a Ctrl+click is let go, unlike for
+// any other right click. It closed the menu that the press had opened.
+test("a Mac's Ctrl+click opens a row's menu, which stays when the button is let go", async ({ page }) => {
+  test.skip(process.platform !== 'darwin', 'Ctrl+click is a right click on a Mac only');
+  await rowMenuTrigger(page);
+  await page.evaluate(() => {
+    (window as any).clicks = 0;
+    document.addEventListener('click', () => { (window as any).clicks++; }, true);
+  });
+  const cell = page.locator('table tbody tr').nth(1).locator('td', { hasText: 'Berlin' });
+  await cell.hover();
+  await page.keyboard.down('Control');
+  await page.mouse.down();
+  const menu = page.locator('.ir-table-context-menu');
+  await expect(menu).toBeVisible();
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  // Closing takes less than this.
+  await page.waitForTimeout(300);
+  await expect(menu).toBeVisible();
+  expect(await page.evaluate(() => (window as any).clicks), 'the row gets no click').toBe(0);
+
+  const pinned = page.waitForResponse(r => r.url().includes('/grouped-actions/2/'));
+  await menu.getByText('Pin').click();
+  expect((await (await pinned).allHeaders())['x-iridium-e2e-pinned']).toBe('2');
+});

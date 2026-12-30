@@ -76,6 +76,38 @@ test('three-dot trigger opens the same row action menu in anchored mode', () => 
     assert.equal(menu.menuOffset, 6);
 });
 
+// Safari ends a Mac's Ctrl+click with a click, which closed the menu it opened.
+test("the click that ends a Ctrl+click is dropped, and no other is", t => {
+    const { window } = globalThis;
+    t.after(() => { globalThis.window = window; });
+    const open = event => {
+        globalThis.window = new EventTarget();
+        const menu = createTableRowActionMenu();
+        menu.openRowActionMenu = () => {};
+        menu.openRowContextMenu({ clientX: 10, clientY: 10, currentTarget: {}, ...event });
+        let reached = 0;
+        globalThis.window.addEventListener('click', () => { reached++; });
+        return (type, detail) => {
+            reached = 0;
+            globalThis.window.dispatchEvent(new CustomEvent(type, { detail, cancelable: true }));
+            return reached;
+        };
+    };
+    const [mouse, key] = [1, 0];
+
+    let send = open({ button: 0, ctrlKey: true });
+    assert.equal(send('click', key), 1, 'Enter on an item');
+    assert.equal(send('click', mouse), 0, 'the click that ends it');
+    assert.equal(send('click', mouse), 1, 'the one after');
+
+    send = open({ button: 0, ctrlKey: true });
+    send('pointerdown', 0);
+    assert.equal(send('click', mouse), 1, 'a new press, where the browser sent no click');
+
+    send = open({ button: 2, ctrlKey: false });
+    assert.equal(send('click', mouse), 1, 'after a click of the right button');
+});
+
 test('a stale anchored-menu callback cannot restart pointer monitoring in context mode', async () => {
     const previousWindow = globalThis.window;
     globalThis.window = { dispatchEvent() {} };
