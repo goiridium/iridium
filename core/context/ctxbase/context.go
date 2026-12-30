@@ -233,9 +233,10 @@ const widgetRefresh = "iridium-refresh-widget:"
 
 // RefreshWidget renders one of the page's header or footer widgets again, by
 // the name it was given (tablewidget.New("people", ...)), through the
-// widget's own routes and their checks. Reload renders the whole page, with
-// every form on it afresh; this leaves the rest of the page as it is, with
-// what the user has typed. Call it once for each widget to refresh.
+// widget's own routes and their checks. Reload renders the whole page and
+// starts every form on it afresh: a date, a choice or a repeater row that
+// isn't saved yet is gone. This leaves the rest of the page as it is. Call it
+// once for each widget to refresh.
 //
 // A table keeps its page, sort, search and selection. A form starts afresh. A
 // widget that is hidden from the user now leaves the page, but one that was

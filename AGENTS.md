@@ -728,8 +728,9 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
   widget also refuses its routes.
 - `ctx.RefreshWidget("books")` renders one widget again, by the slug it was built with, from a callback of its page: an
   action, or a hook of the page's form or of a form widget. The rest of the page stays as it is, with what the user has
-  typed, and a table keeps its page, sort and search. `ctx.Reload()` renders the whole page, which starts every form
-  on it afresh, and so does a save by default: a form whose hook calls `RefreshWidget` leaves its page in place.
+  entered, and a table keeps its page, sort and search. `ctx.Reload()` renders the whole page and starts every form on
+  it afresh: a date, a choice or a repeater row that isn't saved yet is gone. A save reloads the page by default, but
+  a form whose hook calls `RefreshWidget` leaves it in place.
 - A widget on a page answers for its own errors: when a callback of its fails or panics, its place shows a generic
   error under its label, `ErrorReporter` gets the cause, and the rest of the page is shown with a 200. It is left out
   instead when its `HiddenFn` or `VisibleFn` failed, or the error declares 401 or 403. Its own routes (a table's data,

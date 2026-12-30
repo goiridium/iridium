@@ -29,9 +29,13 @@ test('a save refreshes the widgets it names and leaves the rest of the page alon
   const before = Number(await number(page).textContent());
   const city = `Moncton ${Date.now()}`;
 
-  // What a reload would lose: a search, and text in the other form.
+  // A search, and a choice in the other form: a reload would lose the choice.
   await page.locator('#refreshed-cities-search').fill('Moncton');
   await expect(rows(page).filter({ hasText: 'Calgary' })).toHaveCount(0);
+  const region = form(page, 'notes').locator('[x-data="global_select"] [x-ref="trigger"]');
+  await region.click();
+  await page.getByRole('option', { name: 'Kamloops' }).click();
+  await expect(region).toContainText('Kamloops');
   await form(page, 'notes').locator('textarea').fill('Half written');
 
   const asked = refreshes(page);
@@ -41,6 +45,7 @@ test('a save refreshes the widgets it names and leaves the rest of the page alon
   await expect(rows(page).filter({ hasText: city })).toHaveCount(1);
   await expect(number(page)).toHaveText(String(before + 1));
   await expect(rows(page).filter({ hasText: 'Calgary' }), 'the table keeps its search').toHaveCount(0);
+  await expect(region).toContainText('Kamloops');
   await expect(form(page, 'notes').locator('textarea')).toHaveValue('Half written');
   await expect(form(page, 'add').locator('input[name="Name"]'), 'the form is ready for the next city').toHaveValue('');
   expect(asked.sort()).toEqual(['cities/table/row', 'number/widget']);

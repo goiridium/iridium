@@ -60,7 +60,10 @@ func newWidgetRefreshPage() pages.IPanelPage {
 				Schema(fields.NewInput[City]("Name").Required()).
 				AfterAction(refresh)),
 			formwidget.New("notes", form.New[City](nil).
-				Schema(fields.NewTextArea[City]("Notes")).
+				Schema(
+					fields.NewTextArea[City]("Notes"),
+					fields.NewSelect[City]("Region").Options(cityRegionOptions),
+				).
 				Action(func(*ctxform.FormSubmit[City]) error { return nil })),
 		).
 		NavHidden()
