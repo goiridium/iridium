@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -309,5 +310,67 @@ func TestUpdateLeavesARowWhoseTimesAreTheSameInstants(t *testing.T) {
 	}
 	if len(writes) != 1 || writes[0] != "starts" || !slot.Starts.Equal(starts.Add(30*time.Minute)) {
 		t.Fatalf("a moved start wrote the columns %q and stored %v, want starts alone, %v", writes, slot.Starts, starts.Add(30*time.Minute))
+	}
+}
+
+type assocTeam struct {
+	ID   uint `gorm:"primarykey"`
+	Name string
+}
+
+type assocMember struct {
+	ID    uint `gorm:"primarykey"`
+	Name  string
+	Teams []assocTeam `gorm:"many2many:assoc_member_teams"`
+}
+
+// An edit took a team off a member but never put one on: the new join row was
+// left out with the related records, so swapping a team left the member none.
+func TestUpdateSavesTheRowsAddedToAManyToMany(t *testing.T) {
+	db := newSQLiteDB(t, &assocTeam{}, &assocMember{})
+	if err := db.Create(&[]assocTeam{{ID: 1, Name: "red"}, {ID: 2, Name: "blue"}, {ID: 3, Name: "green"}}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&[]assocMember{
+		{ID: 1, Name: "Ada", Teams: []assocTeam{{ID: 1}, {ID: 3}}},
+		{ID: 2, Name: "Grace", Teams: []assocTeam{{ID: 1}}},
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	d := gormdriver.New[assocMember](db)
+	ctx := driver.WithRelations(context.Background(), "Teams")
+	for _, step := range []struct {
+		name  string
+		teams []assocTeam
+		want  []uint
+	}{
+		{"swap one", []assocTeam{{ID: 2, Name: "renamed on the form"}, {ID: 3, Name: "green"}}, []uint{2, 3}},
+		{"add one", []assocTeam{{ID: 3, Name: "green"}, {ID: 2, Name: "blue"}, {ID: 1}}, []uint{1, 2, 3}},
+		{"take two off", []assocTeam{{ID: 2, Name: "blue"}}, []uint{2}},
+		{"take the last off", nil, nil},
+		{"start again", []assocTeam{{ID: 1, Name: "red"}}, []uint{1}},
+	} {
+		saved, err := d.Update(ctx, &assocMember{ID: 1, Name: "Ada", Teams: step.teams})
+		if err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		var stored []uint
+		db.Table("assoc_member_teams").Where("assoc_member_id = 1").Order("assoc_team_id").Pluck("assoc_team_id", &stored)
+		if !slices.Equal(stored, step.want) {
+			t.Errorf("%s: the member's teams are %v, want %v", step.name, stored, step.want)
+		}
+		if len(saved[0].Teams) != len(step.want) {
+			t.Errorf("%s: Update returned %d teams, want %d", step.name, len(saved[0].Teams), len(step.want))
+		}
+	}
+	var names []string
+	db.Model(&assocTeam{}).Order("id").Pluck("name", &names)
+	if want := []string{"red", "blue", "green"}; !slices.Equal(names, want) {
+		t.Errorf("the teams themselves are %q, want them unedited, %q", names, want)
+	}
+	var others []uint
+	db.Table("assoc_member_teams").Where("assoc_member_id = 2").Pluck("assoc_team_id", &others)
+	if !slices.Equal(others, []uint{1}) {
+		t.Errorf("another member's teams are %v, want [1]", others)
 	}
 }

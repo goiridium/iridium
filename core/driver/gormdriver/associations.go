@@ -186,7 +186,9 @@ func saveJoinRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cur
 	for i, row := range current {
 		values[i] = row.Addr().Interface()
 	}
-	return tx.Model(item.Addr().Interface()).Omit(clause.Associations).Association(rel.Name).Replace(values...)
+	// Omitting what is under the relationship leaves the related rows as they
+	// are. Omitting the relationship would leave out its join rows too.
+	return tx.Model(item.Addr().Interface()).Omit(rel.Name + ".*").Association(rel.Name).Replace(values...)
 }
 
 // updateRow writes the columns of row that differ from before, within the
