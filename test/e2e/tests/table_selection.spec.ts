@@ -171,6 +171,28 @@ for (const edge of ['top', 'bottom'] as const) {
   });
 }
 
+// Letting go over another row than the pressed one gives no row a click. The
+// next click was taken for it, and did nothing.
+test('a click after a Shift+drag over rows selects its row', async ({ page }) => {
+  await open(page, '/test/city/click-to-select?per_page=25');
+  const rows = tableRoot(page).locator('tr[data-row-id]');
+  const middle = async (row: number) => {
+    const box = (await rows.nth(row).boundingBox())!;
+    return [box.x + 300, box.y + box.height / 2] as const;
+  };
+  await page.mouse.move(...await middle(1));
+  await page.keyboard.down('Shift');
+  await page.mouse.down();
+  await page.mouse.move(...await middle(3), { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  await expect(count(page)).toHaveText('3 selected');
+
+  await page.mouse.click(...await middle(5));
+  await expect(rows.nth(5).locator('[data-table-select-row]')).toBeChecked();
+  await expect(count(page)).toHaveText('4 selected');
+});
+
 test('a page prints without the room its rows took to stay in place', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1500 });
   await open(page, PAGED);

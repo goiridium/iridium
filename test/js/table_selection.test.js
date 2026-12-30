@@ -80,6 +80,34 @@ test('a drag over the rows starts with the main button, which on a Mac is not Ct
     assert.deepEqual(press('Win32', { ctrlKey: true }), [true, '42']);
 });
 
+// A drag let go over another row gives no row a click, and the next one was
+// taken for it.
+test('a drag drops its own click, and not a later one', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { document } = globalThis;
+    t.after(() => { globalThis.document = document; });
+    globalThis.document = Object.assign(new EventTarget(), { body: { style: {} } });
+    const on = rowId => ({
+        button: 0, target: { closest: () => null }, currentTarget: { dataset: { rowId }, hasAttribute: () => false },
+        preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {},
+    });
+
+    for (const sameRow of [true, false]) {
+        const table = createTable();
+        table.dragSelectRows = true;
+        table.handleSelectableRowMouseDown(on('1'));
+        if (!sameRow) table.handleDragEnterEvent(on('2'));
+        globalThis.document.dispatchEvent(new Event('mouseup'));
+        if (sameRow) table.selectTableRow(on('1'));
+        const dragged = sameRow ? ['1'] : ['1', '2'];
+        assert.deepEqual(table.selectedRows, dragged);
+
+        t.mock.timers.tick(0);
+        table.selectTableRow(on('3'));
+        assert.deepEqual(table.selectedRows, [...dragged, '3']);
+    }
+});
+
 test('clicking a selectable row toggles its selection', () => {
     const table = createTable();
     const row = {

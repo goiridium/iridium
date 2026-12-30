@@ -3589,6 +3589,9 @@ export default () => ({
         const stop = () => {
             document.removeEventListener('mouseup', stop);
             this.stopDrag();
+            // The click of this press comes at once, and only to a row it was
+            // both pressed and let go on. A later click isn't its.
+            setTimeout(() => { this.suppressNextRowClick = false; });
         };
         document.addEventListener('mouseup', stop);
     },
