@@ -75,3 +75,49 @@ for (const { name, path, width, show } of [
     expect(kept).toEqual([]);
   });
 }
+
+// The calendar kept its width: the weekdays' names ran together and out of it,
+// and its arrows covered the month.
+test("a calendar grows with the browser's text, and fits a phone", async ({ page }) => {
+  await page.goto('/test/city/create-another');
+  await expect(page.locator('[data-main] h1')).toBeVisible();
+  const calendar = page.locator('.flatpickr-calendar.open');
+  const open = async (width: number, size: string) => {
+    await page.keyboard.press('Escape');
+    await expect(calendar).toHaveCount(0);
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(size => { document.documentElement.style.fontSize = size; }, size);
+    await page.locator('input[data-name="Founded"]').click();
+    await expect(calendar).toBeVisible();
+    return calendar.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const textOf = (part: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        return range.getBoundingClientRect();
+      };
+      const names = Array.from(element.querySelectorAll('.flatpickr-weekday')).map(textOf);
+      return {
+        left: box.left,
+        right: box.right,
+        width: box.width,
+        namesApart: names.every((name, i) => i === 0 || name.left > names[i - 1].right),
+        daysInside: Array.from(element.querySelectorAll('.flatpickr-day')).every(day => textOf(day).right < box.right),
+      };
+    });
+  };
+
+  const usual = await open(1280, '100%');
+  const large = await open(1280, '200%');
+  expect(large.width).toBeCloseTo(usual.width * 2, 0);
+  expect(large).toMatchObject({ namesApart: true, daysInside: true });
+
+  const phone = await open(320, '100%');
+  expect(phone.width).toBe(usual.width);
+  const largeOnPhone = await open(390, '200%');
+  expect(largeOnPhone.daysInside).toBe(true);
+  for (const [shown, width] of [[phone, 320], [largeOnPhone, 390]] as const) {
+    expect(shown.left).toBeGreaterThanOrEqual(0);
+    expect(shown.right).toBeLessThanOrEqual(width);
+  }
+});
