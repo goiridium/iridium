@@ -26,6 +26,8 @@ templ (r *Range) Component() {
 		<div
 			x-data="global_range"
 			class="ir-range"
+			@input.capture="holdIfReadOnly"
+			@change.capture="holdIfReadOnly"
 		>
 			<input
 				type="range"
@@ -34,6 +36,9 @@ templ (r *Range) Component() {
 				disabled?={ r.IsDisabled() }
 				required?={ r.IsRequired() }
 				readonly?={ r.IsReadOnly() }
+				if r.IsReadOnly() {
+					aria-readonly="true"
+				}
 				min={ r.GetMin() }
 				max={ r.GetMax() }
 				step={ r.GetStep() }

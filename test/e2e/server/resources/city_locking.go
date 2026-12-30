@@ -73,6 +73,10 @@ func getLockingForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 			fields.NewSwitch[City]("Featured").
 				DefaultValue(true).
 				ReadOnlyFn(readOnly).DisabledFn(disabled),
+			fields.NewRange[City]("ArchivedPopulation").
+				Label("Loudness").
+				DefaultValue(40).
+				ReadOnlyFn(readOnly).DisabledFn(disabled),
 			fields.NewTime[City]("Founded").
 				DefaultValue(time.Date(2020, time.March, 5, 0, 0, 0, 0, time.UTC)).
 				ReadOnlyFn(readOnly).DisabledFn(disabled),

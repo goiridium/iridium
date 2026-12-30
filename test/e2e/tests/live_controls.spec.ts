@@ -105,6 +105,42 @@ test.describe('Live controls', () => {
     await expect(password).toHaveValue('s3cret');
   });
 
+  // Browsers ignore readonly on a slider. It moved with the mouse and the arrow
+  // keys, and the save was refused: "This form can no longer be continued".
+  test('a read-only slider stays where it is, and the form can be saved', async ({ page }) => {
+    await gotoForm(page, '/test/city/locking');
+    const slider = page.getByRole('slider', { name: 'Loudness' });
+    const shown = page.locator('.ir-range:has([name="ArchivedPopulation"]) [x-text="val"]');
+    const clickAt = async (share: number) => {
+      await slider.scrollIntoViewIfNeeded();
+      const box = (await slider.boundingBox())!;
+      await page.mouse.click(box.x + box.width * share, box.y + box.height / 2);
+    };
+    await slider.press('ArrowRight');
+    await expect(slider).toHaveValue('41');
+
+    await chooseState(page, 'readonly');
+    for (const key of ['ArrowRight', 'End', 'Home']) await slider.press(key);
+    await expect(slider).toHaveValue('41');
+    await clickAt(0.9);
+    await expect(slider).toHaveValue('41');
+    await expect(shown).toHaveText('41');
+    await expect(slider).toHaveAttribute('aria-readonly', 'true');
+
+    await chooseState(page, 'open');
+    await expect(slider).not.toHaveAttribute('aria-readonly');
+    await clickAt(0.5);
+    await expect(slider).toHaveValue('50');
+    await expect(shown).toHaveText('50');
+
+    await chooseState(page, 'readonly');
+    await slider.press('ArrowRight');
+    const saved = page.waitForResponse(response => response.request().method() === 'POST' && !response.url().includes('/form/live'));
+    await page.locator('main form button[type="submit"]').click();
+    expect((await saved).status()).toBe(200);
+    await expect(page.getByText('can no longer be continued')).toHaveCount(0);
+  });
+
   // A read-only box is filled, or it looks like one to type in. Its text isn't
   // faded as a disabled one's is, and its badges don't vanish into the fill.
   for (const scheme of ['light', 'dark'] as const) {

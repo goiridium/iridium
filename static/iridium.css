@@ -2198,6 +2198,13 @@ html[data-iridium-animation-mode="none"] {
         [&::-ms-fill-lower]:rounded-full;
   }
 
+  /* A read-only slider doesn't move (range.js), so it looks as a read-only
+     radio does. */
+  .ir-form input[type="range"][readonly],
+  .ir-input[type="range"][readonly] {
+    @apply cursor-default opacity-60;
+  }
+
   /* Webkit Shadow Hack for Fill Effect */
   .ir-form input[type="range"]::-webkit-slider-thumb,
   .ir-input[type="range"]::-webkit-slider-thumb {
