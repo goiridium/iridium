@@ -38,7 +38,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 hx-headers={ navRouteHeaders(nav.RouteToken) }
             }
             hx-get={ nav.URLPrefix + routes.NavRoute }
-            hx-trigger="iridium-nav-refresh from:body"
+            hx-trigger="iridium-nav-refresh from:document"
             hx-target="#sidebar"
             hx-swap="outerMorph"
             { csp.HTMXNonceAttrs(ctx)... }

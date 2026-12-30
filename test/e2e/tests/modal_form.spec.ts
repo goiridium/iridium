@@ -50,6 +50,36 @@ test.describe('Modal forms', () => {
     }
   });
 
+  // htmx sends the events that come with an answer from the form that asked,
+  // or from the document once that form has gone. The sidebar and the bell
+  // listened on the body, so they missed those of a save answered after its
+  // modal was closed.
+  test('a save answered after its modal closed still refreshes the sidebar and the bell', async ({ page }) => {
+    await gotoModalTable(page);
+    await page.locator('table tbody tr').first().click();
+    const modal = page.locator('#global-modal');
+    await expect(modal.locator('input[name="Name"]')).toBeFocused();
+
+    let answer = () => {};
+    const modalClosed = new Promise<void>(resolve => { answer = resolve; });
+    await page.route('**/form/action**', async route => {
+      const response = await route.fetch();
+      await modalClosed;
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), 'hx-trigger': 'iridium-nav-refresh, persisted-notifications-changed' },
+      });
+    });
+    const asks = (path: string) => page.waitForRequest(request => new URL(request.url()).pathname.endsWith(path));
+    await Promise.all([asks('/form/action'), modal.locator('button[type="submit"]').click()]);
+    await modal.locator('.ir-modal-close-btn').click();
+    await expect(modal.locator('form')).toHaveCount(0);
+
+    const refreshes = Promise.all([asks('/ir/nav'), asks('/ir/notifications/count')]);
+    answer();
+    await refreshes;
+  });
+
   // Back replaced the page under an open modal and left the modal open over
   // the page Back reached.
   test('Back closes a modal with the page it was opened on', async ({ page }) => {

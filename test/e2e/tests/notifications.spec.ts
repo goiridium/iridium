@@ -740,7 +740,7 @@ test.describe('Notifications - persisted inbox', () => {
     expect(scrollTop).toBeGreaterThan(0);
 
     await page.evaluate(() => {
-      document.body.dispatchEvent(new CustomEvent('persisted-notifications-changed'));
+      document.body.dispatchEvent(new CustomEvent('persisted-notifications-changed', { bubbles: true }));
     });
 
     await expect.poll(() => sidebarSection.evaluate((element) => element.scrollTop)).toBe(scrollTop);

@@ -95,7 +95,7 @@ templ (cf *Form) Component() {
         <!-- SSE Sync handler -->
         <div
           hx-post={ panelPath + cf.DataRouteStr + feidQuery }
-          hx-trigger={"sync-" + feID + " from:body"}
+          hx-trigger={"sync-" + feID + " from:document"}
           hx-target={"#" + feID}
           hx-swap="outerMorph"
           hx-include="closest form"

@@ -286,7 +286,7 @@ export default () => ({
                 // component whose FeID (element id) starts with payload.prefix,
                 // in one shot. We translate that into the normal per-component
                 // "sync-<feid>" body event each component already listens for
-                // (hx-trigger="sync-<FeId> from:body"), so no component needs
+                // (hx-trigger="sync-<FeId> from:document"), so no component needs
                 // special wiring.
                 const prefix = payload.prefix;
                 if (!prefix) break;
