@@ -13,6 +13,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/unicode"
 )
 
 // ValueKind identifies the lossless states a field can have in a draft.
@@ -304,13 +307,24 @@ func ComputeBaseline(values map[string]Value, order []string) Baseline {
 // BrowserFingerprint returns a stable digest of the exact repeated browser
 // values for one logical control. Length-prefixing keeps empty, repeated, and
 // delimiter-containing values unambiguous without retaining their plaintext.
+// A stored text has the digest of what a browser that shows it sends.
 func BrowserFingerprint(values []string) string {
 	h := sha256.New()
 	writeLengthPrefixed(h, "iridium-browser-control-v1")
 	for _, value := range values {
-		writeLengthPrefixed(h, value)
+		writeLengthPrefixed(h, browserText(value))
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// browserText returns value as a browser reads it in a page: imported data can
+// hold a NUL or bytes that aren't UTF-8, and it takes each for a U+FFFD.
+func browserText(value string) string {
+	if !utf8.ValidString(value) {
+		// It replaces what a browser does, and has no error to return.
+		value, _ = unicode.UTF8.NewDecoder().String(value)
+	}
+	return strings.ReplaceAll(value, "\x00", "\uFFFD")
 }
 
 func computeBaseline(values map[string]Value, order []string, collectionOrder map[string][]string) Baseline {

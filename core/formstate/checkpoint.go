@@ -632,13 +632,9 @@ func (s *State) validate(limits Limits) error {
 		if len(value.values) > limits.MaxValuesPerField || len(value.raw) > limits.MaxValuesPerField {
 			return &Failure{kind: FailureTooLarge}
 		}
-		// How long each may be is decided when a browser sends it (Limits.TooLong).
-		// A value from the record or a callback has only the draft's own limit.
-		for _, item := range append(cloneStrings(value.values), value.raw...) {
-			if err := validateString(item, 0); err != nil {
-				return &Failure{kind: FailureInvalid}
-			}
-		}
+		// What each may hold is decided when a browser sends it
+		// (ValidateSubmittedValues, Limits.TooLong). A value from the record or
+		// a callback has only the draft's own limit.
 		if err := validateString(value.message, limits.MaxStringBytes); err != nil {
 			return &Failure{kind: FailureTooLarge}
 		}

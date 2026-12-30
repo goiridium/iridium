@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"golang.org/x/text/encoding/unicode"
 
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -51,7 +52,12 @@ func open(t *testing.T, mux http.Handler, path string, header ...http.Header) *o
 // take reads the form in response, which replaces the one in the page.
 func (f *openForm) take(response *httptest.ResponseRecorder) {
 	f.t.Helper()
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(response.Body.String()))
+	// A browser reads a NUL and bytes that aren't UTF-8 as U+FFFD.
+	page, err := unicode.UTF8.NewDecoder().String(response.Body.String())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(strings.ReplaceAll(page, "\x00", "\uFFFD")))
 	if err != nil {
 		f.t.Fatal(err)
 	}

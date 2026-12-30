@@ -546,7 +546,7 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 		// longer text, the record's or one a callback set: sent back as it is,
 		// that is no change.
 		if item.Omission == formstate.OmissionAccept && limits.TooLong(values) {
-			if held, ok := state.Get(item.Path); ok && slices.Equal(shownBrowserValues(item, held.Values()), values) {
+			if held, ok := state.Get(item.Path); ok && formstate.BrowserFingerprint(shownBrowserValues(item, held.Values())) == formstate.BrowserFingerprint(values) {
 				continue
 			}
 			if err := state.SetTooLong(item.Path, values); err != nil {
