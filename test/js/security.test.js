@@ -117,6 +117,7 @@ test('logout clears the saved table states and nothing else', () => {
     const previousDocument = globalThis.document;
     const previousWindow = globalThis.window;
     const bodyListeners = new Map();
+    const documentListeners = new Map();
     const values = new Map([
         ['iridium:ir-table-state:cities', '{"version":1}'],
         ['iridium:ir-table-state:orders-7', '{"version":1}'],
@@ -130,7 +131,7 @@ test('logout clears the saved table states and nothing else', () => {
     };
     globalThis.document = {
         querySelector: () => null,
-        addEventListener() {},
+        addEventListener(name, callback) { documentListeners.set(name, callback); },
         body: { addEventListener(name, callback) { bodyListeners.set(name, callback); } },
     };
     globalThis.window = { addEventListener() {}, localStorage: storage };
@@ -138,6 +139,12 @@ test('logout clears the saved table states and nothing else', () => {
     try {
         registerSecurity({ store() { return {}; } });
         bodyListeners.get('ClearHTMXSession')({});
+        assert.deepEqual([...values.keys()], ['navLayout', 'theme']);
+
+        // htmx reports the answer on document once what asked for it, such
+        // as an item of a menu that has closed, has left the page.
+        values.set('iridium:ir-table-state:cities', '{"version":1}');
+        documentListeners.get('ClearHTMXSession')({ target: document });
         assert.deepEqual([...values.keys()], ['navLayout', 'theme']);
     } finally {
         globalThis.document = previousDocument;

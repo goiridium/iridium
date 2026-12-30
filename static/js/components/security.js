@@ -32,7 +32,7 @@ export function registerSecurity(Alpine) {
     // Signing in or out (HX-Trigger: ClearHTMXSession) clears what the last
     // user left in this browser: each table's saved search, filters and sorts.
     // The next page records its user as their owner.
-    document.body.addEventListener("ClearHTMXSession", () => {
+    onHtmxEvent('ClearHTMXSession', () => {
         clearSavedTableStates();
         forgetTableStateOwner();
     });
