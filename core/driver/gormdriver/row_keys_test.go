@@ -193,3 +193,23 @@ func TestARowTakenOutMakesRoomForAnother(t *testing.T) {
 		}
 	}
 }
+
+// A row the user adds and leaves blank is stored with a new record, and an
+// edit dropped it without a word.
+func TestAnEditSavesABlankRow(t *testing.T) {
+	ctx := driver.WithRelations(context.Background(), "Guests")
+	db := newSQLiteDB(t, &party{}, &guest{})
+	d := gormdriver.New[party](db)
+	if _, err := d.Create(ctx, &party{ID: 1, Guests: []guest{{}}}, &party{ID: 2}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Update(ctx, &party{ID: 2, Guests: []guest{{}}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"1", "2"} {
+		saved, err := d.FindByID(ctx, id, "Guests")
+		if err != nil || len(saved.Guests) != 1 {
+			t.Errorf("party %s: %+v (%v), want one blank guest", id, saved, err)
+		}
+	}
+}

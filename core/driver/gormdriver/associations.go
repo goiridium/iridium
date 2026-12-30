@@ -125,8 +125,10 @@ func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cu
 	for _, row := range previous {
 		stored[rowKey(ctx, rel.FieldSchema, row)] = row
 	}
-	// An empty has-one struct held by value is one that no edit reached.
-	current = slices.DeleteFunc(current, reflect.Value.IsZero)
+	if rel.Type == schema.HasOne {
+		// An empty struct held by value is one that no edit reached.
+		current = slices.DeleteFunc(current, reflect.Value.IsZero)
+	}
 	held := make(map[string]bool, len(current))
 	for _, row := range current {
 		if err := setOwner(ctx, rel, item, row); err != nil {
