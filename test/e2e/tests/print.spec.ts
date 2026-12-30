@@ -1,3 +1,4 @@
+import { inflateSync } from 'node:zlib';
 import { test, expect, type Locator, type Page } from '../fixtures';
 
 /**
@@ -75,4 +76,37 @@ test('every sheet a table is on has the names of its sortable columns', async ({
   expect(last, 'the table takes more than one sheet').toBeGreaterThan(0);
   expect(marks.filter(mark => mark.name === 'name').map(mark => mark.sheet))
     .toEqual(Array.from({ length: last + 1 }, (_, sheet) => sheet));
+});
+
+// The colours a page prints with, in order. White isn't one: the browser prints
+// a background it leaves out as white. Nor is black, which the file sets before
+// each picture, the empty ones too.
+async function inks(page: Page) {
+  const pdf = (await page.pdf()).toString('latin1');
+  const drawings = Array.from(pdf.matchAll(/\/FlateDecode[^>]*>>\s*stream\r?\n([\s\S]*?)endstream/g),
+    match => inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1'));
+  return drawings.join('\n').match(/[\d.]+ [\d.]+ [\d.]+ rg/g)!.filter(colour => !['1 1 1 rg', '0 0 0 rg'].includes(colour)).join();
+}
+
+// The browser leaves backgrounds out, and these are drawn with nothing else: a
+// ticked box, a switch that was on and a colour all printed blank.
+test('ticks, switches and colours show on paper', async ({ page }) => {
+  const tick = (control: HTMLElement) => { (control as HTMLInputElement).checked = true; };
+  const changes: [string, string, (control: HTMLElement) => void][] = [
+    ['/test/city?per_page=5', '[data-table-select-row]', tick],
+    ['/test/city/create-another', 'input[type="radio"]', tick],
+    ['/test/city/create-another', 'input[role="switch"]', tick],
+    ['/test/city/create-another', 'input[type="color"]', control => { (control as HTMLInputElement).value = '#0000ff'; }],
+    ['/test/venue/1/view', '.ir-display-swatch', swatch => { swatch.style.backgroundColor = '#00ff00'; }],
+  ];
+  for (const [url, selector, change] of changes) {
+    await page.goto(url);
+    const control = page.locator('#content').locator(selector).first();
+    // A ticked box has another border too, which does print.
+    await control.evaluate(element => { element.style.borderColor = 'transparent'; element.style.transition = 'none'; });
+    let before = '';
+    await expect.poll(async () => before === (before = await inks(page)), 'the page has settled').toBe(true);
+    await control.evaluate(change);
+    expect.soft(await inks(page) === before, `${selector} prints the same when changed`).toBe(false);
+  }
 });

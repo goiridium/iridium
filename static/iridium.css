@@ -6996,4 +6996,10 @@ html[data-iridium-animation-mode="none"] {
   .ir-table-header-sort-icon {
     display: contents;
   }
+  /* The browser leaves backgrounds out. A tick, a radio's dot, a switch, a
+     slider's knob and a colour are drawn with nothing else. */
+  input:is([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  .ir-display-swatch {
+    print-color-adjust: exact;
+  }
 }
