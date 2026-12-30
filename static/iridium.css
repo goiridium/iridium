@@ -9,6 +9,10 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* What the browser draws itself, such as tick boxes and scroll bars. The page
+     says it has both schemes, so without this they followed the system: dark in
+     the light theme, on a computer set to dark. */
+  color-scheme: light;
   --sidebar-expanded-width: 16rem;
   --sidebar-icon-width: 3rem;
   --sidebar-width: var(--sidebar-expanded-width);
