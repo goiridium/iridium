@@ -911,6 +911,43 @@ test('backspace removes the previous table search character', () => {
     }
 });
 
+// Most browsers leave the focus on a checkbox that was clicked, and the
+// table's keys did nothing there.
+test("the table's keys work on a row's checkbox, which keeps Space and Enter", t => {
+    const { document } = globalThis;
+    t.after(() => { globalThis.document = document; });
+    const focused = [];
+    const rows = ['1', '2', '3', '4'].map(rowId => ({
+        dataset: { rowId }, hasAttribute: () => true, scrollIntoView() {}, focus() { focused.push(rowId); },
+    }));
+    const table = createTable();
+    table.tableRoot = {
+        querySelector: selector => (selector === '[data-table-search]' ? { focus() {} } : null),
+        querySelectorAll: () => rows,
+    };
+    globalThis.document = { querySelector: () => null, querySelectorAll: () => [table.tableRoot] };
+    const press = key => {
+        const box = {
+            matches: selector => selector.includes('[data-table-select-row]'),
+            closest: selector => (selector === '[data-table-root]' ? table.tableRoot : selector.startsWith('tr') ? rows[2] : box),
+        };
+        const event = { key, target: box, preventDefault() { this.defaultPrevented = true; } };
+        table.handleRowNavigationKeydown(event);
+        table.handlePaginationKeydown(event);
+        return event.defaultPrevented === true;
+    };
+
+    table.activeRowId = '1';
+    assert.equal(press('ArrowDown'), true);
+    assert.equal(press('ArrowUp'), true);
+    assert.deepEqual(focused, ['4', '2'], "from the checkbox's row, not from the active one");
+    assert.equal(press(' '), false);
+    assert.equal(press('Enter'), false);
+    assert.deepEqual(table.selectedRows, [], 'the browser ticks the box');
+    assert.equal(press('o'), true);
+    assert.equal(table.search, 'o');
+});
+
 test('table keyboard search is disabled while a modal overlay is open', () => {
     const previousDocument = globalThis.document;
     const searchInput = {

@@ -74,6 +74,13 @@ function tableFocusTarget(content, key) {
     return [...content.querySelectorAll('[data-focus-key^="page-"]')].find(canTakeFocus) || null;
 }
 
+// The checkboxes that select rows use Space and Enter only. Any other key
+// pressed on one, as after a click on it, is the table's.
+function leavesKeyToTable(event) {
+    return event.key !== ' ' && event.key !== 'Enter'
+        && event.target?.matches?.('[data-table-select-row], [data-table-select-all]') === true;
+}
+
 // focus() does nothing to a disabled or hidden element.
 function canTakeFocus(element) {
     if (!element || element.disabled) return false;
@@ -2275,7 +2282,7 @@ export default () => ({
         if (event.repeat && !(this.isInfinite && (event.key === 'PageUp' || event.key === 'PageDown'))) return;
 
         const target = event.target;
-        if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+        if (!leavesKeyToTable(event) && target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
         if (this.hasBlockingKeyboardOverlay()) return;
 
         const targetTable = target?.closest?.('[data-table-root]');
@@ -2350,7 +2357,8 @@ export default () => ({
         if (this.hasBlockingKeyboardOverlay()) return false;
 
         const target = event.target;
-        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="combobox"]')) {
+        if (!leavesKeyToTable(event)
+            && target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="combobox"]')) {
             return false;
         }
 
@@ -2442,7 +2450,8 @@ export default () => ({
         }
 
         if (rows.length === 0) return;
-        const currentIndex = rows.findIndex(row => this.isKeyboardActiveRow(row));
+        const tickedRow = leavesKeyToTable(event) ? event.target.closest('tr[data-row-id]') : null;
+        const currentIndex = rows.findIndex(row => (tickedRow ? row === tickedRow : this.isKeyboardActiveRow(row)));
 
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             const direction = event.key === 'ArrowDown' ? 1 : -1;

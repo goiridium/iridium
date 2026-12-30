@@ -171,6 +171,23 @@ for (const edge of ['top', 'bottom'] as const) {
   });
 }
 
+// In Chrome a box keeps the focus once it's clicked, and the table's keys did
+// nothing there.
+test("the arrow keys go on from the row that was ticked", async ({ page }) => {
+  await open(page, '/test/city?per_page=5');
+  const rows = tableRoot(page).locator('tr[data-row-id]');
+  await boxes(page).nth(2).focus();
+  await page.keyboard.press('Space');
+  await expect(boxes(page).nth(2)).toBeChecked();
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(3)).toBeFocused();
+  await expect(count(page)).toHaveText('1 selected');
+
+  await boxes(page).nth(2).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tableRoot(page).locator('[data-current-page]').first()).toHaveAttribute('data-current-page', '2');
+});
+
 // Letting go over another row than the pressed one gives no row a click. The
 // next click was taken for it, and did nothing.
 test('a click after a Shift+drag over rows selects its row', async ({ page }) => {
