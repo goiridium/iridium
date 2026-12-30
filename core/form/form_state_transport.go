@@ -551,6 +551,11 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 			continue
 		}
 		if browserShowed(item, values) {
+			if item.Parameters[heldAsShownParameter] == "true" {
+				if err := holdShown(state, item.Path, values); err != nil {
+					return nil, formstate.NewFailure(formstate.FailureInvalid)
+				}
+			}
 			continue
 		}
 		// A space typed around the value the field already has is no change.
@@ -614,6 +619,23 @@ func browserShowed(item formstate.FieldContract, values []string) bool {
 		return true
 	}
 	return item.Omission != formstate.OmissionAccept && fingerprint == item.BrowserFingerprint
+}
+
+// heldAsShownParameter marks a switch or a slider of a new record or row. An
+// empty one shows a value all the same, off or the slider's least, and holds
+// that once the form is sent: its rules, callbacks and the save go by what the
+// user saw. One of a stored record stays empty until the user changes it.
+const heldAsShownParameter = "as_shown"
+
+// holdShown gives the field at path the values it shows, if it has none.
+func holdShown(state *formstate.State, path string, values []string) error {
+	if held, ok := state.Get(path); ok && (held.Kind() == formstate.KindInvalid || !noValues(held.Values())) {
+		return nil
+	} else if ok {
+		return state.SetPresent(path, values)
+	}
+	_, err := state.Initialize(path, formstate.PresentValues(values))
+	return err
 }
 
 // trimParameter marks a text input, which holds what is typed without the
@@ -1497,6 +1519,7 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
+	creates := flm.createsRecord()
 	contracts := make([]formstate.FieldContract, 0, len(paths))
 	for _, path := range paths {
 		node := flm.FlatForm[path]
@@ -1620,6 +1643,10 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 				parameters["missing"] = "empty"
 			}
 		}
+		if omission == formstate.OmissionAccept && showsUnheldValue(concrete, flm.FormCtx.ModelType, path) &&
+			(creates || flm.inAddedRow(path)) {
+			parameters[heldAsShownParameter] = "true"
+		}
 		if answer := flm.uniqueAnswers[path]; answer != "" {
 			parameters[uniqueParameter] = answer
 		}
@@ -1677,6 +1704,20 @@ func pruneNonRetainedState(state *formstate.State, contract formstate.Submission
 		}
 	}
 	return state.Replace(values)
+}
+
+// showsUnheldValue reports whether the field shows a value when it is empty: a
+// slider, and a switch unless the model holds something other than a bool there,
+// which can't hold "false".
+func showsUnheldValue(concrete field.IField, model reflect.Type, path string) bool {
+	switch concrete.(type) {
+	case *fields.RangeConcrete:
+		return true
+	case *fields.SwitchConcrete:
+		_, held := fieldutil.ModelFieldType(model, path)
+		return !held || fieldutil.HoldsBool(model, path)
+	}
+	return false
 }
 
 func (flm *formLifecycle) browserValuesForContract(path string, node *FormNode, concrete field.IField) ([]string, error) {

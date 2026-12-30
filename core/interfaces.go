@@ -248,6 +248,11 @@ func ZeroID[T any]() string {
 	return getModelInfo[T]().zeroID
 }
 
+// ZeroIDOf returns what ZeroID does for the model type t.
+func ZeroIDOf(t reflect.Type) string {
+	return modelInfoOf(t).zeroID
+}
+
 // HasNumericID reports whether T's ID field is an integer kind. Integer IDs use
 // zero for "not yet assigned", as GORM does.
 func HasNumericID[T any]() bool {

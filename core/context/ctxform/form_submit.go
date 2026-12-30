@@ -49,7 +49,7 @@ type FormSubmit[M core.Model] struct {
 	recordErr           error
 	recordRelationships []string
 	recordResolverFn    func() (*M, error)
-	formModelFn         func() (*M, error)
+	formModelFn         func() (*M, []any, error)
 	stateReconcileFn    func(*M) error
 
 	// HaltFn is injected by the form lifecycle manager. It records a fatal
@@ -446,8 +446,10 @@ func (fs *FormSubmit[M]) SetRecord(record *M) {
 	fs.recordErr = nil
 }
 
-// SetFormModelResolver binds the form lifecycle used by FormModel and Save.
-func (fs *FormSubmit[M]) SetFormModelResolver(fn func() (*M, error)) {
+// SetFormModelResolver binds the form lifecycle used by FormModel and Save. fn
+// returns the model, with pointers to its fields whose zero value the form
+// shows (see driver.WithZeros).
+func (fs *FormSubmit[M]) SetFormModelResolver(fn func() (model *M, zeros []any, err error)) {
 	fs.formModelFn = fn
 }
 
@@ -464,16 +466,23 @@ func (fs *FormSubmit[M]) SetSavedStateReconciler(fn func(*M) error) {
 // It returns the error of a builder callback that failed the request (a
 // field's DehydratedFn, say; see callbackerr) instead of a model built on the
 // zero value it left, so Save stores nothing then.
+//
+// The request's context then names the zeros the form shows (see
+// driver.WithZeros), for Save and for an Action that calls the driver itself:
+// ctx.Driver.Create(ctx.Request.Context(), model).
 func (fs *FormSubmit[M]) FormModel() (*M, error) {
 	if fs.formModelFn == nil {
 		return nil, errors.New("form model is unavailable before the form lifecycle is resolved")
 	}
-	model, err := fs.formModelFn()
+	model, zeros, err := fs.formModelFn()
 	if err != nil {
 		return nil, err
 	}
 	if err := callbackerr.Err(fs.requestContext()); err != nil {
 		return nil, err
+	}
+	if fs.Request != nil && len(zeros) > 0 {
+		fs.Request = fs.Request.WithContext(driver.WithZeros(fs.Request.Context(), zeros...))
 	}
 	return model, nil
 }

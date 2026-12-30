@@ -375,6 +375,8 @@ wraps its handler in `app.Middleware`.
   over `Lines`), one level deep. Calling `Update` yourself saves only the record's columns unless the context names
   the relationships: `d.Update(driver.WithRelations(ctx, "Lines"), order)`. Name only relationships the model holds as
   loaded: a named list left nil has all its rows deleted.
+- **Zeros in new records:** GORM stores a column's default over any zero it's given. A form names the ones it shows;
+  code of yours that creates a record does it with `d.Create(driver.WithZeros(ctx, &p.Active), p)`.
 - **GORM's hooks** (`BeforeSave`, `AfterDelete`, ...) run on the record for an edit and a delete too, as with `db.Save`:
   what `BeforeSave` sets is saved, and an error from it refuses the save. An edited record holds only the
   relationships the form's fields read, so load the others in the hook.
@@ -559,7 +561,9 @@ Form(d).
   `Disabled`, `ReadOnly` and hidden fields refuse changes and keep their stored values. A select keeps a stored
   value that is no longer an option, shows it as "No longer available" and refuses it on save. A stored `0` shows
   as `0`, and a stored empty value stays empty: `DefaultValue` is for new records (and empty fields of a `FillModel`
-  model). A text input drops the spaces around what was typed, before its rules run; `KeepSpaces()` keeps them, as a
+  model). A new record is stored as its form shows it, over a column's default too: under `gorm:"default:true"` a
+  switch left off is stored as `false`, so give the field `DefaultValue(true)` to start it on. An input left empty
+  gets the column's default. A text input drops the spaces around what was typed, before its rules run; `KeepSpaces()` keeps them, as a
   password and a text area do.
 - **Time fields** hold a date (midnight UTC), a date and time (`ShowTime`) or a time of day
   (`ShowTime().HideCalendar()`); see [Time](https://docs.goiridium.dev/v1/docs/forms/components/fields/time).

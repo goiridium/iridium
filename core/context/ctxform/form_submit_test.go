@@ -283,8 +283,8 @@ func TestFormSubmitSaveCachesAuthoritativeRecord(t *testing.T) {
 		"7",
 		dr,
 	)
-	ctx.SetFormModelResolver(func() (*formSubmitTestModel, error) {
-		return &formSubmitTestModel{ID: 7, Name: "new"}, nil
+	ctx.SetFormModelResolver(func() (*formSubmitTestModel, []any, error) {
+		return &formSubmitTestModel{ID: 7, Name: "new"}, nil, nil
 	})
 
 	saved, err := ctx.Save()
@@ -318,8 +318,8 @@ func TestFormSubmitSaveOfARecordGoneSinceItsLoadAnswers404(t *testing.T) {
 		"7",
 		dr,
 	)
-	ctx.SetFormModelResolver(func() (*formSubmitTestModel, error) {
-		return &formSubmitTestModel{ID: 7, Name: "new"}, nil
+	ctx.SetFormModelResolver(func() (*formSubmitTestModel, []any, error) {
+		return &formSubmitTestModel{ID: 7, Name: "new"}, nil, nil
 	})
 	rows = rows[:0]
 
@@ -346,8 +346,8 @@ func TestFormSubmitSaveCreatesRecordlessModel(t *testing.T) {
 		"create",
 		dr,
 	)
-	ctx.SetFormModelResolver(func() (*formSubmitTestModel, error) {
-		return &formSubmitTestModel{Name: "new"}, nil
+	ctx.SetFormModelResolver(func() (*formSubmitTestModel, []any, error) {
+		return &formSubmitTestModel{Name: "new"}, nil, nil
 	})
 
 	saved, err := ctx.Save()

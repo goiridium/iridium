@@ -606,6 +606,9 @@ func relationshipPrefix(s *schema.Schema, path string) string {
 // a record whose text key is still empty after GORM's hooks, or one with such
 // a related row, unless the key has a default. It refuses a record that would
 // take a stored row from another one (see refuseTakenRows).
+//
+// A zero in a column with a default is stored as the default, as GORM does,
+// unless ctx names its field as one that was chosen (driver.WithZeros).
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
@@ -621,7 +624,7 @@ func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 		} else {
 			query = query.Omit(clause.Associations)
 		}
-		return d.applyScope(query).Create(v).Error
+		return insert(d.applyScope(query), model, v, records, related)
 	})
 	if err != nil {
 		return nil, err
@@ -671,7 +674,7 @@ func refuseEmptyKey(tx *gorm.DB, s *schema.Schema, records []reflect.Value, rela
 // a default its own.
 func emptyKey(ctx context.Context, s *schema.Schema, records []reflect.Value, related bool) *schema.Field {
 	var empty *schema.Field
-	eachInserted(ctx, s, records, related, func(s *schema.Schema, _ *schema.Relationship, row reflect.Value) bool {
+	eachInserted(ctx, s, records, related, func(s *schema.Schema, _ *schema.Relationship, _ string, row reflect.Value) bool {
 		if len(s.PrimaryFields) != 1 || givesKeys(s) {
 			return true
 		}
@@ -793,7 +796,8 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 
 // Upsert inserts the records, or updates every column of those whose key is
 // stored already. It refuses an empty text key as Create does: the next record
-// without one would be written over it.
+// without one would be written over it. It takes a zero in a column with a
+// default as Create does, over a stored record too.
 func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
@@ -813,7 +817,7 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 			}
 			query = applyGrouped(query, globalQuery)
 		}
-		return query.Clauses(clause.OnConflict{UpdateAll: true}).Create(v).Error
+		return insert(query.Clauses(clause.OnConflict{UpdateAll: true}), model, v, records, related)
 	}
 	var err error
 	if globalQuery != nil {

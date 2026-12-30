@@ -162,8 +162,9 @@ func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cu
 		default:
 			// An insert never takes a row that is there: the database refuses
 			// its key.
-			err = tx.Omit(clause.Associations).Create(row.Addr().Interface()).Error
-			err = refuseEmptyKey(tx, rel.FieldSchema, []reflect.Value{row}, false, err)
+			added := []reflect.Value{row}
+			err = insert(tx.Omit(clause.Associations), rel.FieldSchema, row.Addr().Interface(), added, false)
+			err = refuseEmptyKey(tx, rel.FieldSchema, added, false, err)
 		}
 		if err != nil {
 			return err
@@ -184,7 +185,7 @@ func refuseTakenRows(tx *gorm.DB, s *schema.Schema, records []reflect.Value) err
 	ctx := tx.Statement.Context
 	var models []*schema.Schema
 	keyed := map[*schema.Schema]map[string]reflect.Value{}
-	eachInserted(ctx, s, records, true, func(s *schema.Schema, rel *schema.Relationship, row reflect.Value) bool {
+	eachInserted(ctx, s, records, true, func(s *schema.Schema, rel *schema.Relationship, _ string, row reflect.Value) bool {
 		if rel == nil || rel.Type != schema.HasOne && rel.Type != schema.HasMany || givesKeys(s) ||
 			slices.ContainsFunc(rel.References, func(ref *schema.Reference) bool { return ref.ForeignKey.PrimaryKey }) {
 			return true
@@ -239,13 +240,13 @@ func sameRow(ctx context.Context, s *schema.Schema, a, b reflect.Value) bool {
 
 // eachInserted calls visit for each of records, structs of the model s, and
 // with related set for the rows GORM inserts with them, each with the
-// relationship it is in, which is nil for a record. It stops when visit
-// returns false.
-func eachInserted(ctx context.Context, s *schema.Schema, records []reflect.Value, related bool, visit func(s *schema.Schema, rel *schema.Relationship, row reflect.Value) bool) {
+// relationship it is in, which is nil for a record, and the path to that:
+// "Lines.Parts.". It stops when visit returns false.
+func eachInserted(ctx context.Context, s *schema.Schema, records []reflect.Value, related bool, visit func(s *schema.Schema, rel *schema.Relationship, path string, row reflect.Value) bool) {
 	// Related records can point back at each other.
 	seen := map[any]bool{}
-	var walk func(s *schema.Schema, rel *schema.Relationship, found []reflect.Value) bool
-	walk = func(s *schema.Schema, rel *schema.Relationship, found []reflect.Value) bool {
+	var walk func(s *schema.Schema, rel *schema.Relationship, path string, found []reflect.Value) bool
+	walk = func(s *schema.Schema, rel *schema.Relationship, path string, found []reflect.Value) bool {
 		if s == nil {
 			return true
 		}
@@ -254,7 +255,7 @@ func eachInserted(ctx context.Context, s *schema.Schema, records []reflect.Value
 				continue
 			}
 			seen[row.Addr().Interface()] = true
-			if !visit(s, rel, row) {
+			if !visit(s, rel, path, row) {
 				return false
 			}
 			if !related {
@@ -262,14 +263,14 @@ func eachInserted(ctx context.Context, s *schema.Schema, records []reflect.Value
 			}
 			for _, rel := range slices.Concat(s.Relationships.BelongsTo, s.Relationships.HasOne, s.Relationships.HasMany, s.Relationships.Many2Many) {
 				// GORM leaves out a relationship that holds nothing.
-				if _, zero := rel.Field.ValueOf(ctx, row); !zero && !walk(rel.FieldSchema, rel, rows(rel.Field.ReflectValueOf(ctx, row))) {
+				if _, zero := rel.Field.ValueOf(ctx, row); !zero && !walk(rel.FieldSchema, rel, path+rel.Name+".", rows(rel.Field.ReflectValueOf(ctx, row))) {
 					return false
 				}
 			}
 		}
 		return true
 	}
-	walk(s, nil, records)
+	walk(s, nil, "", records)
 }
 
 // saveJoinRows points the record's many-to-many join rows at the related

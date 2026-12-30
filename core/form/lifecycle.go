@@ -644,10 +644,13 @@ func addDeclaredStatePath(declared map[string]struct{}, path string) {
 	}
 }
 
-func (flm *formLifecycle) currentFormModel() (any, error) {
+// currentFormModel returns the model the draft holds, and pointers to its
+// fields whose zero value the form shows: a switch that is off, a 0 that was
+// typed. A field left empty isn't one of them.
+func (flm *formLifecycle) currentFormModel() (model any, zeros []any, err error) {
 	if flm.currentResults == nil {
 		flm.modelMissed = true
-		return nil, errors.New("form model is unavailable before the form has been resolved")
+		return nil, nil, errors.New("form model is unavailable before the form has been resolved")
 	}
 	if flm.State == nil || flm.resolvedGeneration != flm.State.Generation() {
 		// A state write from a lifecycle callback invalidates the previous
@@ -655,15 +658,15 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		// never consume validation results from an earlier generation.
 		flm.refreshDefinition()
 		if err := flm.syncDisplayValues(); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		flm.resolveForm()
 		if flm.State == nil || flm.resolvedGeneration != flm.State.Generation() {
-			return nil, errors.New("form model could not be revalidated after state changes")
+			return nil, nil, errors.New("form model could not be revalidated after state changes")
 		}
 	}
 	if !flm.currentResults.AllValidationPassed {
-		return nil, errors.New("form model is unavailable while validation is failing")
+		return nil, nil, errors.New("form model is unavailable while validation is failing")
 	}
 
 	allowedFields := collections.SetOf[string]()
@@ -701,7 +704,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		case formstate.KindNull:
 			modelData[key] = []string{""}
 		case formstate.KindInvalid:
-			return nil, errors.New("form model contains invalid field input")
+			return nil, nil, errors.New("form model contains invalid field input")
 		}
 	}
 
@@ -735,13 +738,13 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		if codec, ok := stateCodecOf(node.ResolvableField); ok {
 			converted, err := codec.StateForModel(state, fieldCtx)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			state = converted
 		}
 		if converted, normalizes, err := node.ResolvableField.NormalizeStateForModel(state, fieldCtx); normalizes {
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			state = converted
 		}
@@ -755,12 +758,12 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 	recordData := make(url.Values)
 	record, err := flm.FormCtx.Record()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if record != nil {
 		recordData, err = parseModelToValues(appLocation(flm.FormCtx), record)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 
@@ -829,9 +832,9 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		recordData[key] = append([]string(nil), values...)
 	}
 
-	model, err := formValuesToModel(appLocation(flm.FormCtx), flm.FormCtx.ModelType, recordData)
+	model, err = formValuesToModel(appLocation(flm.FormCtx), flm.FormCtx.ModelType, recordData)
 	if err != nil {
-		return model, err
+		return nil, nil, err
 	}
 	if record != nil {
 		model = overlayOwnedFields(record, model, owned)
@@ -867,7 +870,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		if record == nil || core.GetIDOf(record) == "" || !core.CopyIDOf(model, record) {
 			if modelHasID(model) {
 				if err := core.SetIDOf(model, *flm.FormCtx.TargetID); err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 			}
 		}
@@ -876,11 +879,19 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		// refuse a save that would write it over the record it now names.
 		if record != nil {
 			if id, now := core.GetIDOf(record), core.GetIDOf(model); id != "" && now != id {
-				return nil, fmt.Errorf("form: the save of record %q would move it to %q: %T reads its key with GetID and has no SetID to keep it, so implement core.IDAware or lock the key's field", id, now, model)
+				return nil, nil, fmt.Errorf("form: the save of record %q would move it to %q: %T reads its key with GetID and has no SetID to keep it, so implement core.IDAware or lock the key's field", id, now, model)
 			}
 		}
 	}
-	return model, nil
+	for path, values := range modelData {
+		if noValues(values) {
+			continue
+		}
+		if value, ok := fieldutil.ModelValue(model, path); ok && value.CanAddr() && value.CanInterface() && value.IsZero() {
+			zeros = append(zeros, value.Addr().Interface())
+		}
+	}
+	return model, zeros, nil
 }
 
 // refused reports whether the field at path holds input that isn't one of its
@@ -2345,6 +2356,21 @@ func (flm *formLifecycle) keepsRecordValue(node *FormNode, concrete field.IField
 	return effectiveFieldHidden(flm, node, flm.currentResults) ||
 		effectiveFieldDisabled(flm, node, flm.currentResults) ||
 		(effectiveFieldReadOnly(flm, node, flm.currentResults) && !concrete.IsDehydrated())
+}
+
+// createsRecord reports whether the form's record is yet to be stored. A model
+// from FillModel is one to start from when the form's driver has given it no
+// key: any other may come from where the Action stores it again.
+func (flm *formLifecycle) createsRecord() bool {
+	if *flm.FormCtx.TargetID != "" {
+		return false
+	}
+	if flm.FormHooks.FillModel == nil {
+		return true
+	}
+	record, err := flm.FormCtx.Record()
+	id := core.GetIDOf(record)
+	return err == nil && flm.FormCtx.HasDriver() && (id == "" || id == core.ZeroIDOf(flm.FormCtx.ModelType))
 }
 
 // inAddedRow reports whether path lies in a repeater row that was added in
