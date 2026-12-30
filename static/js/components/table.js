@@ -1877,6 +1877,12 @@ export default () => ({
             // who still holds the mouse or the screen gets another rest when
             // they let go.
             if (this.infiniteRowsState() !== state || state.mouseDown || state.touching) return;
+            // Safari moves the view before it sends the scroll event. The table
+            // would take the difference for rows that moved, and scroll back.
+            if (state.wrapper.scrollTop !== state.lastScrollTop) {
+                this.handleInfiniteScroll();
+                return;
+            }
             this.placeInfiniteRows({ exact: true });
             this.loadInfiniteRows();
             // A live refresh that waited for the reader goes after their rows.

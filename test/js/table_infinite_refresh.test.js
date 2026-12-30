@@ -1396,6 +1396,27 @@ test('a live refresh that moves no rows leaves the scroll position alone', withI
     assert.equal(fake.wrapper.scrollTop, 530);
 }));
 
+// Safari moves the view before it sends the scroll event. A table that settled
+// in between took the difference for rows that had moved, and scrolled back.
+test('a scroll whose event is still to come is not undone when the table settles', withInfiniteTable({ pages: [1, 4] }, fake => {
+    fake.scroll(530);
+    fake.wrapper.scrollTop = 650;
+    fake.rest();
+    assert.deepEqual(fake.writes, []);
+    assert.equal(fake.wrapper.scrollTop, 650);
+
+    // It is a scroll like any other, so the table settles a pause later.
+    let settled = 0;
+    const place = fake.table.placeInfiniteRows;
+    fake.table.placeInfiniteRows = function (options) {
+        settled += 1;
+        return place.call(this, options);
+    };
+    fake.rest();
+    assert.equal(settled, 1);
+    assert.equal(fake.wrapper.scrollTop, 650);
+}));
+
 test('only the swap of the table itself notes the place again', withInfiniteTable({ pages: [1, 4] }, fake => {
     fake.scroll(200);
     fake.rest();
