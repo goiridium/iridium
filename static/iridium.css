@@ -764,11 +764,18 @@ html[data-iridium-animation-mode="none"] {
 
     th,
     td {
-      @apply px-3 py-2 text-start align-top border-b border-border;
+      @apply px-3 py-2 text-start align-top border-border;
     }
 
     thead th {
-      @apply bg-muted/50 text-xs font-medium text-muted-foreground;
+      @apply bg-muted/50 text-xs font-medium text-muted-foreground border-b;
+    }
+
+    /* The line between two rows is the lower one's. Taken from the last row
+       instead, it made the browser restyle everything in the page's last
+       element whenever htmx added its helper after it. */
+    tbody tr:not(:first-child) > * {
+      @apply border-t;
     }
 
     tbody th {
@@ -782,10 +789,6 @@ html[data-iridium-animation-mode="none"] {
     }
     td {
       @apply max-w-24;
-    }
-
-    tbody tr:last-child > * {
-      @apply border-b-0;
     }
   }
 
