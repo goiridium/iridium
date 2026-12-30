@@ -828,7 +828,7 @@ templ (c *Table) FilterPopover() {
 			<div
 				x-ref="popover"
 				x-show="popoverOpen"
-				x-trap.inert="popoverOpen && !isModalFilterOpen"
+				x-trap.inert.noreturn="popoverOpen && !isModalFilterOpen"
 				@click.away="handleClickAway"
 				@modalfilter.window="isModalFilterOpen = true"
 				@modalfilter-close.window="isModalFilterOpen = false"
@@ -883,7 +883,7 @@ templ (c *Table) ColumnVisibilityPopover() {
 			<div
 				x-ref="popover"
 				x-show="popoverOpen"
-				x-trap.inert="popoverOpen && !isModalFilterOpen"
+				x-trap.inert.noreturn="popoverOpen && !isModalFilterOpen"
 				@modalfilter.window="isModalFilterOpen = true"
 				@modalfilter-close.window="isModalFilterOpen = false"
 				@click.away="handleClickAway"

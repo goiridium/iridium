@@ -189,6 +189,31 @@ for (const { name, path, open, part } of [
   });
 }
 
+// The popup gave the focus to its button as a calendar opened in it, so the
+// arrow keys did nothing there and Enter closed the popup.
+test('a date can be picked by keys in the Filters popup', async ({ page }) => {
+  await page.goto('/test/city/date-filter');
+  const button = page.locator('button[aria-label="Filters"]');
+  await button.press('Enter');
+  const box = page.locator('.ir-filter-popover-content input[data-name="Inspected"]');
+  const calendar = page.locator('.flatpickr-calendar.open');
+  await box.press('ArrowDown');
+  await expect(calendar).toBeVisible();
+  await expect(box).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(calendar.locator('.flatpickr-day:focus')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(calendar).toHaveCount(0);
+  await expect(box).not.toHaveValue('');
+
+  // The popup holds the focus again a moment after the calendar closed, and
+  // what is outside it is hidden until it closes.
+  await expect(button).toHaveAttribute('aria-hidden', 'true');
+  await page.keyboard.press('Escape');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(button).toBeFocused();
+});
+
 // A row's menu knew its row only until its button had opened it.
 test('a menu opened by a right click closes once the mouse has left its row', async ({ page }) => {
   const trigger = await rowMenuTrigger(page);
