@@ -533,12 +533,14 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
 
     // The table asked for its rows again once, only after the reader had
     // stopped for as long as it waits after a scroll (150 ms, less a little
-    // for a coarse clock). Rows went on loading after the edit.
+    // for a coarse clock). Rows went on loading after the edit. A scroll just
+    // before the request came once the table had decided to send it: it doesn't
+    // count, and there is at most one, as the wheel turns every 50 ms.
     const rowRequests = () => page.evaluate(() => (window as any).sent as { live: boolean; at: number }[]);
     await expect.poll(async () => (await rowRequests()).filter(request => request.live).length).toBe(1);
     const requests = await rowRequests();
     const live = requests.find(request => request.live)!;
-    const lastScroll = await page.evaluate(at => Math.max(...((window as any).scrolls as number[]).filter(scroll => scroll <= at)), live.at);
+    const lastScroll = await page.evaluate(at => Math.max(...((window as any).scrolls as number[]).filter(scroll => scroll < at - 40)), live.at);
     expect(Number.isFinite(lastScroll), 'the reader scrolled before the live refresh').toBe(true);
     expect(live.at - lastScroll, 'the live refresh went while the reader scrolled').toBeGreaterThanOrEqual(145);
     expect(requests.filter(request => !request.live && request.at > editedAt).length).toBeGreaterThan(2);
