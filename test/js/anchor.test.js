@@ -6,11 +6,11 @@ import { computePosition } from '@floating-ui/core';
 import { anchorMiddleware, anchorOptions } from '../../static/js/utils/anchor.js';
 
 // Where a popup lands in a window, or a scrolling box, of this size.
-async function placed(modifiers, { trigger, popup, box }) {
+async function placed(modifiers, { trigger, popup, box, top }) {
     const options = anchorOptions(modifiers.split('.'));
     const { x, y, placement } = await computePosition(trigger, popup, {
         placement: options.placement,
-        middleware: anchorMiddleware(options),
+        middleware: anchorMiddleware({ ...options, top }),
         platform: {
             getElementRects: () => ({ reference: trigger, floating: { x: 0, y: 0, ...popup } }),
             getDimensions: () => popup,
@@ -56,6 +56,16 @@ test('a popup that fits on neither side moves over its trigger to show whole', a
 
     const beside = await placed('right', { trigger: { x: 150, y: 100, width: 40, height: 40 }, popup: { width: 240, height: 60 }, box: { width: 320, height: 256 } });
     assert.ok(beside.x >= 5 && beside.x + 240 <= 315, `it shows from ${beside.x} to ${beside.x + 240} of 320`);
+});
+
+// The top bar covers the first 57 px of the box here.
+test('a popup keeps clear of what covers the top, where it fits', async () => {
+    const at = { trigger: { x: 37, y: 245, width: 36, height: 36 }, box: { width: 1024, height: 471 }, top: 62 };
+    const fits = await placed('bottom.offset.8', { ...at, popup: { width: 300, height: 223 } });
+    assert.ok(fits.y >= 62 && fits.y + 223 <= 466, `it shows from ${fits.y} to ${fits.y + 223}`);
+
+    const tall = await placed('bottom.offset.8', { ...at, popup: { width: 300, height: 430 } });
+    assert.ok(tall.y >= 5 && tall.y + 430 <= 466, `it shows from ${tall.y} to ${tall.y + 430}`);
 });
 
 test('a popup too tall to show whole stays beside its trigger', async () => {

@@ -1,4 +1,4 @@
-import { autoUpdate, computePosition, detectOverflow, flip, limitShift, offset, shift } from '@floating-ui/dom';
+import { autoUpdate, computePosition, detectOverflow, flip, getOverflowAncestors, limitShift, offset, shift } from '@floating-ui/dom';
 
 // Popups placed beside another element //
 //
@@ -30,26 +30,39 @@ export function anchorOptions(modifiers) {
     };
 }
 
+// The page's top bar lies over the top of the box the page scrolls in, and over
+// the popups in that box. This is the room one keeps there to stay clear of it.
+function roomAtTop(el) {
+    const bar = el.offsetHeight > 0 && el.closest('[data-main]')?.querySelector(':scope > .ir-nav-header:not([hidden])');
+    if (!bar || bar.contains(el)) return EDGE_ROOM;
+    const box = Math.max(...getOverflowAncestors(el).map(ancestor => ancestor.getBoundingClientRect?.().top ?? 0));
+    return EDGE_ROOM + Math.max(0, bar.getBoundingClientRect().bottom - box);
+}
+
 // overTrigger moves a popup that has no room beside its trigger back into
-// view, if it can show whole there. One that can't, such as a long list in a
-// short modal, stays beside its trigger, where scrolling shows the rest.
-const intoView = shift({ padding: EDGE_ROOM, mainAxis: false, crossAxis: true, limiter: limitShift() });
-const overTrigger = {
+// view, if it can show whole there: clear of the top bar, or else under it. One
+// that can't, such as a long list in a short modal, stays beside its trigger,
+// where scrolling shows the rest.
+const overTrigger = padding => ({
     name: 'overTrigger',
     async fn(state) {
-        const { top, right, bottom, left } = await detectOverflow(state, { padding: EDGE_ROOM });
-        const beside = /^(left|right)/.test(state.placement);
-        const tooLarge = beside ? left + right > 0 : top + bottom > 0;
-        return tooLarge ? {} : intoView.fn(state);
+        for (const room of [padding, EDGE_ROOM]) {
+            const { top, right, bottom, left } = await detectOverflow(state, { padding: room });
+            const beside = /^(left|right)/.test(state.placement);
+            const tooLarge = beside ? left + right > 0 : top + bottom > 0;
+            if (!tooLarge) return shift({ padding: room, mainAxis: false, crossAxis: true, limiter: limitShift() }).fn(state);
+        }
+        return {};
     },
-};
+});
 
-export function anchorMiddleware({ distance, flips }) {
+export function anchorMiddleware({ distance, flips, top = EDGE_ROOM }) {
+    const padding = { top, right: EDGE_ROOM, bottom: EDGE_ROOM, left: EDGE_ROOM };
     return [
         offset(distance),
-        flips && flip({ padding: EDGE_ROOM }),
-        shift({ padding: EDGE_ROOM }),
-        flips && overTrigger,
+        flips && flip({ padding }),
+        shift({ padding }),
+        flips && overTrigger(padding),
     ];
 }
 
@@ -72,7 +85,6 @@ export function registerAnchorDirective(Alpine) {
     Alpine.directive('anchor', Alpine.skipDuringClone(
         (el, { expression, modifiers }, { evaluate, effect, cleanup }) => {
             const options = anchorOptions(modifiers);
-            const middleware = anchorMiddleware(options);
             el._x_anchor = Alpine.reactive({ x: 0, y: 0 });
             let anchoredTo = null;
             let release = () => {};
@@ -86,7 +98,8 @@ export function registerAnchorDirective(Alpine) {
                     const { x, y } = await computePosition(trigger, el, {
                         placement: options.placement,
                         strategy: options.strategy,
-                        middleware,
+                        // A fixed popup isn't in that box, but over the page.
+                        middleware: anchorMiddleware(options.strategy === 'fixed' ? options : { ...options, top: roomAtTop(el) }),
                     });
                     if (trigger !== anchoredTo) return;
                     if (options.styled) place(el, { x, y }, options.strategy);

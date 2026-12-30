@@ -50,6 +50,20 @@ test('a table\'s filters show whole in a 320 by 256 window', async ({ page }) =>
   await expectWhole(page, popup);
 });
 
+// The popup opened upwards, and the page's top bar covered its title and Reset.
+test('a table\'s filters keep clear of the top bar in a short window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.goto('/test/city/date-filter');
+  await page.waitForLoadState('load');
+  const popup = page.locator('.ir-filter-popover-content', { hasText: 'Reset' });
+  await page.locator('button[aria-label="Filters"]').click();
+  await expect(popup).toBeVisible();
+  await popup.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))));
+  await expectWhole(page, popup);
+  const bar = (await page.locator('.ir-nav-header').boundingBox())!;
+  expect((await popup.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+});
+
 // Over its trigger to show whole, the list still belongs to it: it goes out
 // of view with the trigger instead of staying behind over the page.
 test('a list over its trigger scrolls away with it', async ({ page }) => {
