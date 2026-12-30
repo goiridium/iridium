@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, syncServerFileInputs } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, limitOptions, parallelUploadOptions, parseFileSize, pastedFiles, pasteTarget, readableSize, redirectedElsewhere, refusedForGood, syncServerFileInputs } from '../../static/js/components/file_upload.js';
 import { snapshotFormState } from '../../static/js/components/form_state.js';
 import { registerI18n } from '../../static/js/utils/i18n.js';
 import fileUpload from '../../static/js/components/file_upload.js';
+import { registerLiveRequestCoordinator } from '../../static/js/utils/live_request.js';
 
 function uploadInputs(ids) {
     const inputs = [];
@@ -361,6 +362,35 @@ test('removing the last refused file lets the form be sent again', () => {
     assert.equal(validity, '');
 });
 
+// The save went without a file that didn't upload, and said nothing of it.
+test('a save is held while a file that did not upload is listed', () => {
+    let message = '';
+    const browser = { get validity() { return { valid: !message }; }, setCustomValidity: text => { message = text; } };
+    let files = [];
+    const component = fileUpload();
+    component.$root = { dataset: { currentFiles: '[]' }, querySelector: selector => (selector === '.filepond--browser' ? browser : null) };
+    component.pond = { getFiles: () => files };
+    component._label = name => name === 'labelInvalidField' ? 'Field contains invalid files' : '';
+    component._refused = new WeakSet();
+    const told = (...listed) => {
+        files = listed;
+        component.markUnsent();
+        return message;
+    };
+    const [uploaded, cancelled, failed, tooBig] = [5, 2, 6, 8].map(status => ({ id: `status-${status}`, origin: 1, status, file: {} }));
+    const refusedByServer = { ...failed, id: 'refused', file: {} };
+    component._refused.add(refusedByServer.file);
+
+    assert.equal(told(uploaded, cancelled), '');
+    assert.equal(told(uploaded, failed), 'ui.file.not_uploaded');
+    assert.equal(told(uploaded, { ...failed, status: 9 }), '');
+    assert.equal(told(tooBig), 'Field contains invalid files');
+    assert.equal(told(uploaded), '');
+    assert.equal(told(refusedByServer), 'Field contains invalid files');
+    assert.equal(told(failed), 'ui.file.not_uploaded');
+    assert.equal(told(), '');
+});
+
 test('fallback inputs do not duplicate native IDs or restore an unselected server file', () => {
     const { root, inputs, data, restore } = uploadInputs(['first', 'second', 'removed']);
     const pond = { getFiles: () => [{ origin: 3, source: 'first' }, { serverId: 'second' }] };
@@ -426,6 +456,64 @@ test('stored files the server adds take their place in the record', async () => 
     assert.deepEqual(files.map(file => file.serverId || file.source), ['z', 'upload', 'm', 'b', 'a']);
 });
 
+// filePondList lists files as FilePond does: a removed file keeps its place in
+// the list until it has faded out, and a stored one loads after it is listed.
+function filePondList(sources) {
+    const items = sources.map(source => ({ id: `${source}-item`, origin: 3, source }));
+    return {
+        getFiles: () => items.filter(item => !item.gone).map(item => ({ ...item })),
+        removeFile: id => { items.find(item => item.id === id).gone = true; },
+        addFile: (source, { index }) => {
+            items.splice(index, 0, { id: `${source}-item-${items.length}`, origin: 3, source });
+            return new Promise(resolve => setTimeout(resolve, 1));
+        },
+    };
+}
+
+function albumRoot(...ids) {
+    return { dataset: {
+        allowMultiple: 'true',
+        currentFiles: JSON.stringify(ids),
+        initialFiles: JSON.stringify(Object.fromEntries(ids.map(id => [id, { Name: `${id}.png` }]))),
+    } };
+}
+
+// The removed file still counted as FilePond's first, so the new one went a
+// place too far up, and the next save stored the files in that order.
+test('a render that swaps a file for another keeps the order of the field', async () => {
+    const component = fileUpload();
+    component.pond = filePondList(['a', 'b', 'c']);
+    component.$root = albumRoot('b', 'new', 'c');
+    await component.syncFromServer();
+    assert.deepEqual(component.pond.getFiles().map(file => file.source), ['b', 'new', 'c']);
+});
+
+// Files were added one after the other, each once the last had loaded. An
+// update that came meanwhile added those still to come, and so did the first.
+test('a second render while files load lists each file once', async () => {
+    const component = fileUpload();
+    component.pond = filePondList([]);
+    component.$root = albumRoot('a', 'b', 'c');
+    await Promise.all([component.syncFromServer(), component.syncFromServer()]);
+    assert.deepEqual(component.pond.getFiles().map(file => file.source), ['a', 'b', 'c']);
+});
+
+// A field that came to hold several files got them before FilePond was told
+// so: each took the place of the last.
+test('FilePond is told what a field takes before it gets the files of a render', async () => {
+    const steps = [];
+    const component = fileUpload();
+    component.$root = albumRoot('a', 'b');
+    component.pond = {
+        getFiles: () => [],
+        setOptions: options => steps.push(['takes several', options.allowMultiple]),
+        addFile: async source => { steps.push(['lists', source]); },
+    };
+    component._told = [];
+    await component.syncFromServer();
+    assert.deepEqual(steps, [['takes several', true], ['lists', 'a'], ['lists', 'b']]);
+});
+
 // The field's label named an id no element had; FilePond builds the file
 // input itself, so the label is pointed at it once it exists.
 test('the field label is pointed at the file input FilePond built', () => {
@@ -445,8 +533,25 @@ test('the field label is pointed at the file input FilePond built', () => {
     assert.equal(label.htmlFor, 'filepond--browser-x');
     assert.equal(attributes.get('aria-labelledby'), 'Logo-label filepond--drop-label-x');
 
-    // No label (an unlabelled field): nothing to do.
-    assert.doesNotThrow(() => labelFileInput({ dataset: {}, querySelector: () => input }, documentRef));
+});
+
+// Without a label, a file input was announced as "Drag & drop your files",
+// whichever field it was.
+test('a file input without a label is named after its field', () => {
+    const attributes = new Map([['aria-labelledby', 'filepond--drop-label-x']]);
+    const input = {
+        id: 'filepond--browser-x',
+        getAttribute: name => attributes.get(name) ?? null,
+        setAttribute: (name, value) => attributes.set(name, value),
+    };
+    const root = { dataset: { label: 'Floor plan' }, querySelector: () => input };
+    const documentRef = { getElementById: () => null };
+
+    labelFileInput(root, documentRef);
+    labelFileInput(root, documentRef);
+
+    assert.equal(attributes.get('aria-label'), 'Floor plan');
+    assert.equal(attributes.get('aria-labelledby'), 'filepond--browser-x filepond--drop-label-x');
 });
 
 // A live update took the label's for away, and nothing put it back. When the
@@ -488,15 +593,65 @@ test('the drop label of a disabled upload names no missing input', () => {
 test('a locked upload field takes no new files and removes none', () => {
     const locked = fileUploadLockOptions(true, true);
     assert.equal(locked.disabled, true);
-    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRemove', 'allowRevert', 'allowReplace']) {
+    for (const option of ['allowBrowse', 'allowDrop', 'allowRemove', 'allowRevert', 'allowReplace']) {
         assert.equal(locked[option], false, option);
     }
     const editable = fileUploadLockOptions(false, true);
     assert.equal(editable.disabled, false);
-    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRemove', 'allowRevert', 'allowReplace']) {
+    for (const option of ['allowBrowse', 'allowDrop', 'allowRemove', 'allowRevert', 'allowReplace']) {
         assert.equal(editable[option], true, option);
     }
     assert.equal(fileUploadLockOptions(false, false).allowDrop, false);
+});
+
+// A page of upload fields for pasteTarget: each field's file input, a text
+// box, and an open modal holding the fields marked inModal.
+function pastePage(fields, { focus = null, modal = false } = {}) {
+    const body = { tagName: 'BODY' };
+    const roots = fields.map(({ name, shown = true, locked = false, inModal = false }) => {
+        const root = { name, inModal, dataset: { locked: String(locked) }, checkVisibility: () => shown };
+        root.input = { tagName: 'INPUT', type: 'file', root };
+        root.contains = el => el === root || el?.root === root;
+        return root;
+    });
+    const modals = modal ? [{ checkVisibility: () => true, contains: el => el?.inModal === true }] : [];
+    const activeElement = focus === 'text box' ? { tagName: 'INPUT', type: 'text' } : roots.find(root => root.name === focus)?.input ?? body;
+    const doc = { body, activeElement, querySelectorAll: selector => (selector === '[aria-modal="true"]' ? modals : roots) };
+    return { doc, roots };
+}
+
+// FilePond gave a pasted file to every upload field on the page.
+test('a pasted file goes to the upload field the focus is in, and only to it', () => {
+    const { doc, roots } = pastePage([{ name: 'Logo' }, { name: 'Sheet' }], { focus: 'Sheet' });
+    assert.equal(pasteTarget(doc), roots[1]);
+});
+
+test('with the focus on the page, a pasted file goes to the only upload field in view that takes files', () => {
+    const one = pastePage([{ name: 'Logo' }]);
+    assert.equal(pasteTarget(one.doc), one.roots[0]);
+    const closedTab = pastePage([{ name: 'Logo' }, { name: 'In a closed tab', shown: false }]);
+    assert.equal(pasteTarget(closedTab.doc), closedTab.roots[0]);
+    const readOnly = pastePage([{ name: 'Logo' }, { name: 'Read-only', locked: true }]);
+    assert.equal(pasteTarget(readOnly.doc), readOnly.roots[0]);
+    assert.equal(pasteTarget(pastePage([{ name: 'Logo' }, { name: 'Sheet' }]).doc), null, 'two in view: which one was meant is not known');
+});
+
+test('while a modal is open, only its own upload field takes a pasted file', () => {
+    const page = pastePage([{ name: 'Behind' }, { name: 'In the modal', inModal: true }], { modal: true });
+    assert.equal(pasteTarget(page.doc), page.roots[1]);
+    assert.equal(pasteTarget(pastePage([{ name: 'Behind' }], { modal: true }).doc), null);
+});
+
+test('a file pasted in a text box or a locked upload field goes to no upload field', () => {
+    assert.equal(pasteTarget(pastePage([{ name: 'Logo' }], { focus: 'text box' }).doc), null);
+    assert.equal(pasteTarget(pastePage([{ name: 'Logo', locked: true }, { name: 'Sheet' }], { focus: 'Logo' }).doc), null);
+});
+
+test('pastedFiles lists the files a paste carries', () => {
+    const file = { name: 'screenshot.png' };
+    assert.deepEqual(pastedFiles({ files: [file] }), [file]);
+    assert.deepEqual(pastedFiles({ files: [], items: [{ kind: 'string' }, { kind: 'file', getAsFile: () => file }] }), [file]);
+    assert.deepEqual(pastedFiles(null), []);
 });
 
 test('a later render that locks or unlocks the field updates the pond', () => {
@@ -504,15 +659,16 @@ test('a later render that locks or unlocks the field updates the pond', () => {
     const component = fileUpload();
     component.pond = { setOptions: options => applied.push(options) };
     component.$root = { dataset: { locked: 'true', draggable: 'true' } };
+    component._told = [];
 
-    component.syncLock();
-    component.syncLock();
+    component.syncOptions();
+    component.syncOptions();
     assert.equal(applied.length, 1);
     assert.equal(applied[0].disabled, true);
     assert.equal(applied[0].allowRemove, false);
 
     component.$root.dataset.locked = 'false';
-    component.syncLock();
+    component.syncOptions();
     assert.equal(applied.length, 2);
     assert.equal(applied[1].disabled, false);
     assert.equal(applied[1].allowDrop, true);
@@ -525,19 +681,22 @@ test('FilePond takes the name a field has after its repeater row moved', () => {
     const component = fileUpload();
     component.pond = { name: 'Rows[1].Doc', setOptions: options => applied.push(options) };
     component.$root = { dataset: { name: 'Rows[1].Doc' } };
+    component._told = [];
+    component.syncOptions();
+    applied.length = 0;
 
-    component.syncName();
+    component.syncOptions();
     assert.deepEqual(applied, []);
 
     component.$root.dataset.name = 'Rows[0].Doc';
-    component.syncName();
+    component.syncOptions();
     assert.deepEqual(applied, [{ name: 'Rows[0].Doc' }]);
 });
 
 test('a field that is not deletable takes new files but removes and replaces no stored ones', () => {
     const options = fileUploadLockOptions(false, true, false);
     assert.equal(options.disabled, false);
-    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRevert']) {
+    for (const option of ['allowBrowse', 'allowDrop', 'allowRevert']) {
         assert.equal(options[option], true, option);
     }
     assert.equal(options.allowRemove, false);
@@ -549,13 +708,14 @@ test('a later render that changes whether the field is deletable updates the pon
     const component = fileUpload();
     component.pond = { setOptions: options => applied.push(options) };
     component.$root = { dataset: { locked: 'false', draggable: 'true', deletable: 'false' } };
+    component._told = [];
 
-    component.syncLock();
+    component.syncOptions();
     assert.equal(applied.length, 1);
     assert.equal(applied[0].allowRemove, false);
 
     component.$root.dataset.deletable = 'true';
-    component.syncLock();
+    component.syncOptions();
     assert.equal(applied.length, 2);
     assert.equal(applied[1].allowRemove, true);
 });
@@ -602,6 +762,45 @@ test('a field that only blocks extensions does not filter the file picker', () =
     assert.equal(options.allowSyncAcceptAttribute, false);
 });
 
+// FilePond showed every upload as under way for 0.75 to 1.5 s, though the
+// server had long answered: a save waited for it, and twenty small files took
+// more than twenty seconds.
+test('an upload is done when the server has answered', () => {
+    let options;
+    createFilePond({ getAttribute: () => null, removeAttribute: () => {} }, {}, { create: (_input, given) => { options = given; return { element: {} }; } });
+    assert.equal(options.allowMinimumUploadDuration, false);
+});
+
+const catalogue = messages => ({ getElementById: () => ({ getAttribute: name => name === 'data-messages' ? JSON.stringify(messages) : null }) });
+
+// FilePond's locales name no size units, so a refused file read "Maximum file
+// size is 100 bytes" in the middle of a Japanese sentence, and "KB" in French,
+// which writes "Ko". Its own sizes are rounded down, too: a limit of 5000
+// bytes read "4 KB" where the server says 4.9 KB.
+test('an upload field writes sizes in the units of the panel language', () => {
+    const french = {
+        'ui.size.bytes': '%s octets', 'ui.size.bytes_one': '1 octet', 'ui.size.kilobytes': '%s Ko',
+        'ui.size.megabytes': '%s Mo', 'ui.size.gigabytes': '%s Go', 'ui.size.terabytes': '%s To', 'ui.number.decimal_separator': ',',
+    };
+    const limit = bytes => limitOptions({ dataset: { maxFileSize: `${bytes}B` } }, () => 'Au plus {filesize}').labelMaxFileSize;
+    try {
+        registerI18n(catalogue(french));
+        for (const [bytes, text] of [
+            [0, '0 octets'], [1, '1 octet'], [1023, '1023 octets'], [1024, '1 Ko'], [4000, '3,9 Ko'], [5000, '4,9 Ko'],
+            [5 * 1024 ** 2, '5 Mo'], [1.5 * 1024 ** 3, '1,5 Go'], [2 * 1024 ** 5, '2048 To'],
+        ]) assert.equal(readableSize(bytes), text);
+        assert.equal(limit(5000), 'Au plus 4,9 Ko');
+
+        registerI18n(catalogue({ 'ui.size.bytes': '{0}バイト' }));
+        assert.equal(readableSize(100), '100バイト');
+        // A unit the catalogue doesn't have leaves FilePond's.
+        assert.equal(readableSize(2048), '');
+        assert.equal(limit(2048), 'Au plus {filesize}');
+    } finally {
+        registerI18n(catalogue({}));
+    }
+});
+
 function uploadRoot(dataset) {
     const attributes = new Map();
     const input = {
@@ -634,9 +833,10 @@ test('limits that a later render changed reach the pond', async () => {
     component.$root = root;
     component.pond = { setOptions: options => applied.push(options) };
     component._label = name => name;
+    component._told = [];
 
-    component.syncLimits();
-    component.syncLimits();
+    component.syncOptions();
+    component.syncOptions();
     assert.equal(applied.length, 1);
     assert.equal(applied[0].maxFiles, 2);
     assert.equal(applied[0].maxFileSize, 100);
@@ -646,7 +846,7 @@ test('limits that a later render changed reach the pond', async () => {
 
     // Limits that went are taken back.
     root.dataset = { draggable: 'false', allowMultiple: 'true', maxFiles: '0', allowedExtensions: '[]' };
-    component.syncLimits();
+    component.syncOptions();
     assert.equal(applied.length, 2);
     assert.equal(applied[1].maxFiles, null);
     assert.equal(applied[1].maxFileSize, null);
@@ -665,6 +865,18 @@ test('a refused file is told the types the field takes', () => {
     assert.equal(toldToRefused([], ['csv', '.TSV', 'txt'], ['tsv']), 'Expects .csv or .txt');
     assert.equal(toldToRefused(['image/png'], [], []), 'Expects image/png');
     assert.equal(toldToRefused(['image/png', 'image/jpeg', 'image/gif'], [], ['.exe']), 'Expects image/png, image/jpeg or image/gif');
+});
+
+// A field of documents read "Expects application/pdf, application/msword or
+// application/vnd.openxmlformats-officedocument.wordprocessingml.document".
+test('a refused file is told the types by the names the field has for them', () => {
+    const label = name => name === 'fileValidateTypeLabelExpectedTypes' ? expectedTypesLabel : '';
+    const told = dataset => limitOptions({ dataset }, label).fileValidateTypeLabelExpectedTypes;
+    const acceptedTypes = '["application/pdf","application/msword"]';
+    assert.equal(told({ acceptedTypes, acceptedTypeNames: '[".pdf",".doc"]' }), 'Expects .pdf or .doc');
+    assert.equal(told({ acceptedTypes, acceptedTypeNames: '["PDF"]', blockedExtensions: '[".exe"]' }), 'Expects PDF');
+    assert.equal(told({ acceptedTypes, acceptedTypeNames: '[".pdf",".doc"]', allowedExtensions: '["pdf"]' }), 'Expects .pdf');
+    assert.equal(told({ acceptedTypes }), 'Expects application/pdf or application/msword');
 });
 
 // With no accepted types to name, the user read the name of the type the
@@ -748,6 +960,99 @@ test('server reconciliation removes stale stored files without touching temporar
     assert.equal(added[0].source, 'new-id');
     assert.equal(added[0].options.type, 'local');
     assert.equal(added[0].options.metadata.url, '/upload?id=new-id');
+});
+
+// A live upload field refuses a live request while its last one is under way.
+// A file that finished uploading then (dropped on the box, say) never told the
+// server, whose draft went on without it. Its notice now waits its turn.
+test('a finished upload tells the server once the field\'s live request has settled', () => {
+    const listeners = new Map();
+    const documentRef = {
+        addEventListener: (name, listener) => listeners.set(name, listener),
+        removeEventListener: name => listeners.delete(name),
+    };
+    const coordinator = registerLiveRequestCoordinator(documentRef);
+    const source = {
+        dataset: { iridiumLiveField: 'Logo', iridiumLivePolicy: 'lock' },
+        isConnected: true,
+        closest: selector => (selector === 'form' ? null : selector.includes('data-iridium-live-field') ? source : null),
+        matches: selector => selector === '[data-iridium-live-field]',
+    };
+    const notices = [];
+    const component = fileUpload();
+    component.$root = Object.assign(source, { dispatchEvent: event => notices.push(event.type) });
+    component.pond = { status: 1 };
+    const frames = [];
+    const previousWindow = globalThis.window;
+    globalThis.window = { requestAnimationFrame: callback => frames.push(callback) };
+    const paint = (count = 6) => { for (let i = 0; i < count && frames.length; i++) frames.shift()(); };
+    try {
+        const request = {};
+        listeners.get('htmx:before:request')({ detail: { ctx: { sourceElement: source, request } }, preventDefault() {} });
+        assert.equal(coordinator.isPending(source), true);
+
+        component.notifyLiveChangeAfterPaint();
+        paint();
+        assert.deepEqual(notices, [], 'no notice while the field\'s request is under way');
+
+        listeners.get('htmx:finally:request')({ detail: { ctx: { sourceElement: source, request } } });
+        paint();
+        assert.deepEqual(notices, ['iridium:file-upload-complete']);
+    } finally {
+        globalThis.window = previousWindow;
+        coordinator.destroy();
+    }
+});
+
+// An upload that a save has stored stayed listed as an upload, which offers
+// to be undone. Undoing it took the file out of the box while the record
+// kept it, even in a field whose stored files can't be deleted, and the next
+// save was refused. Once stored, it is listed as a stored file, in its place.
+test('server reconciliation lists an upload the save stored as a stored file', async () => {
+    let files = [
+        { id: 'kept-item', origin: 3, source: 'kept-id' },
+        { id: 'new-item', origin: 1, serverId: 'new-id' },
+        { id: 'waiting-item', origin: 1, serverId: null },
+    ];
+    const removed = [];
+    const added = [];
+    const component = fileUpload();
+    component.$root = {
+        dataset: {
+            endpoint: '/upload',
+            allowMultiple: 'true',
+            currentFiles: JSON.stringify(['kept-id', 'new-id']),
+            initialFiles: JSON.stringify({ 'kept-id': { Name: 'kept.png', Size: 10 }, 'new-id': { Name: 'new.txt', Size: 3 } }),
+        },
+    };
+    component.pond = {
+        getFiles: () => files,
+        removeFile: async (id, options) => {
+            removed.push({ id, options });
+            const file = files.find(item => item.id === id);
+            files = files.filter(item => item.id !== id);
+            component.handleRemoveFile(null, file);
+        },
+        addFile: async (source, options) => {
+            added.push({ source, options });
+            files.splice(options.index, 0, { id: `${source}-stored`, origin: 3, source });
+        },
+    };
+    component.notifyLiveChangeAfterPaint = () => assert.fail('reconciling with the server is not a user edit');
+
+    await component.syncFromServer();
+
+    assert.deepEqual(removed, [{ id: 'new-item', options: { remove: false, revert: false } }]);
+    assert.equal(added.length, 1);
+    assert.equal(added[0].source, 'new-id');
+    assert.equal(added[0].options.type, 'local');
+    assert.equal(added[0].options.file.name, 'new.txt');
+    assert.equal(added[0].options.index, 1);
+    assert.deepEqual(files.map(file => file.id), ['kept-item', 'new-id-stored', 'waiting-item']);
+
+    // Stored now, it is not swapped again.
+    await component.syncFromServer();
+    assert.equal(added.length, 1);
 });
 
 // A field for one file shows a new file in the stored one's place, and the
@@ -1048,4 +1353,19 @@ test('FilePond is loaded once, and again after a failed load', async () => {
     assert.equal(await loadFilePond(working), pond);
     assert.equal(await loadFilePond(working), pond);
     assert.equal(loads, 2);
+});
+
+test('an answer from the page a redirect led to is not the upload route\'s', () => {
+    const page = 'https://app.test/admin/cities/create';
+    assert.equal(redirectedElsewhere('https://app.test/admin/login?return=%2Fadmin', '/admin/cities/create/form/upload', page), true);
+    assert.equal(redirectedElsewhere('https://app.test/admin/cities/create/form/upload', '/admin/cities/create/form/upload', page), false);
+    assert.equal(redirectedElsewhere('https://app.test/admin/cities/create/form/upload?id=1', '/admin/cities/create/form/upload', page), false);
+    // A request that failed has no response URL.
+    assert.equal(redirectedElsewhere('', '/admin/cities/create/form/upload', page), false);
+});
+
+test('a file is worth sending again unless the server refused the file itself', () => {
+    for (const status of [400, 413, 422]) assert.equal(refusedForGood(status), true, `${status}`);
+    // The network, a guest, an outdated page, a busy server, a failure.
+    for (const status of [0, 401, 403, 408, 425, 429, 500, 503]) assert.equal(refusedForGood(status), false, `${status}`);
 });

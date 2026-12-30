@@ -7,7 +7,6 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
@@ -19,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -46,7 +46,7 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
 	ptp.TableResolvable.RegisterRoutes(scopedMux)
 	ptp.registerChildren(scopedMux)
-	ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
+	ptp.WidgetSlugs = ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
 	ptp.RegisterCarrier(scopedMux)
 }
 
@@ -59,7 +59,7 @@ func (pfp *PanelTablePage[T]) ViewFn(fn func(w http.ResponseWriter, r *http.Requ
 
 func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	return registry.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *ctxpanel.PanelPage](
-		w, r, resolvers.TablePanelPageResolver, views.PanelPage, pfp,
+		w, r, resolvers.TablePanelPageResolver, viewname.PanelPage, pfp,
 	)
 }
 
@@ -160,7 +160,17 @@ func (cpp *PanelTablePage[T]) FooterWidgets(widgets ...widget.IWidgetResolvable)
 	return cpp
 }
 
-// HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
+// WidgetsOneAtATime loads the page's widgets in turn, in their order on the
+// page. Without it they load at the same time, so that the page takes as long
+// as its slowest widget: use it when their callbacks share something of the
+// request that only one of them may use at once, such as a database
+// transaction or a cache without a lock.
+func (cpp *PanelTablePage[T]) WidgetsOneAtATime(on ...bool) *PanelTablePage[T] {
+	cpp.PanelPageResolvable.WidgetsOneAtATimeBool = len(on) == 0 || on[0]
+	return cpp
+}
+
+// HeaderActions replaces the page's header actions, displayed on the right side of its header: pass them all in one call.
 func (cpp *PanelTablePage[T]) HeaderActions(headerActions ...actions.IActionResolvable[T]) *PanelTablePage[T] {
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)

@@ -14,6 +14,7 @@ type Model any
 // IDAware is optional.
 // If a model implements this, the driver uses it instead of reflection (20-30x faster).
 // It's a nice speed improvement for high-throughput applications if required. Otherwise you can ignore this.
+// It only makes reading a key faster: the model of a table still needs an exported ID field.
 type IDAware interface {
 	GetID() string
 	SetID(string)
@@ -198,6 +199,7 @@ type modelInfo struct {
 	idKind       reflect.Kind
 	valid        bool
 	fieldName    string
+	zeroID       string
 }
 
 // getModelInfo uses Generics to look up the type cache without creating value instances.
@@ -226,23 +228,29 @@ func analyzeModel(t reflect.Type) *modelInfo {
 		return info
 	}
 
-	if field, ok := t.FieldByName("ID"); ok {
-		info.idFieldIndex = field.Index
-		info.idKind = field.Type.Kind()
-		info.valid = true
-		info.fieldName = field.Name
-		return info
+	for _, name := range []string{"ID", "Id"} {
+		if field, ok := t.FieldByName(name); ok {
+			info.idFieldIndex = field.Index
+			info.idKind = field.Type.Kind()
+			info.valid = true
+			info.fieldName = field.Name
+			info.zeroID = fieldToString(reflect.Zero(field.Type), info.idKind)
+			break
+		}
 	}
-
-	if field, ok := t.FieldByName("Id"); ok {
-		info.idFieldIndex = field.Index
-		info.idKind = field.Type.Kind()
-		info.valid = true
-		info.fieldName = field.Name
-		return info
-	}
-
 	return info
+}
+
+// ZeroID returns the ID of a T that hasn't been given one: the zero value of
+// its ID field, as GetID reads it ("0", or a uuid of zeros). It is empty for a
+// model without an ID field.
+func ZeroID[T any]() string {
+	return getModelInfo[T]().zeroID
+}
+
+// ZeroIDOf returns what ZeroID does for the model type t.
+func ZeroIDOf(t reflect.Type) string {
+	return modelInfoOf(t).zeroID
 }
 
 // HasNumericID reports whether T's ID field is an integer kind. Integer IDs use

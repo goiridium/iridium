@@ -5,11 +5,11 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ISelectBlock interface {
@@ -187,5 +187,5 @@ func (sb *SelectBlock) IsTableFilter() bool {
 }
 
 func (sb *SelectBlock) BlockComponent(block ISelectBlock) templ.Component {
-	return registry.MustResolveTypedView(views.SelectBlock, block)
+	return registry.MustResolveTypedView(viewname.SelectBlock, block)
 }

@@ -7,13 +7,13 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type SelectConcrete struct {
@@ -154,10 +154,10 @@ func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
 	// keys OptionLabelFromValue knows, so the options rule rejects any other
 	// key. ValidateKey replaces that rule with the developer's own check.
 	if !i.SearchesRemoteBool || !i.HasCustomKeyValidation {
-		outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
+		outRules = append(outRules, optionsRule(i.DataPathStr, i.OptionsMap, i.DisabledOptionKeysArr))
 	}
 	if len(i.DisabledOptionKeysArr) > 0 {
-		outRules = append(outRules, rules.NotIn(i.DisabledOptionKeysArr))
+		outRules = append(outRules, disabledOptionsRule(i.OptionsMap, i.DisabledOptionKeysArr))
 	}
 
 	if i.MultipleBool {
@@ -181,7 +181,7 @@ func (i *SelectConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.FormSelect, i)
+	return registry.MustResolveTypedView(viewname.FormSelect, i)
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's hidden input, the one that

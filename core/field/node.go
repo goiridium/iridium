@@ -56,6 +56,14 @@ type fieldNode struct {
 	formOpts any
 	// state is what the field's typed callbacks ask of it.
 	state stateTypes
+	// unique marks a field that refuses a value another record has.
+	unique bool
+	// maxLength is the most characters the field takes, or 0 when it sets no
+	// limit or works one out for each request.
+	maxLength int
+	// uploadLimit is the size limit an upload field was given, in bytes: 0
+	// without one, or when a callback gives it.
+	uploadLimit int64
 }
 
 // FieldNode is a form field's name and its place in its form. Reach it
@@ -141,9 +149,11 @@ func (n *FieldNode) FormIdentifier() string {
 
 // Relationships returns the names of the relationships the field needs an
 // edit form to load. When a Relationship struct is set on the field, its
-// Name is used directly. As a backward-compatible fallback, dotted field
-// names such as "Car[0].Make" are parsed to extract the relationship name
-// ("Car"). A layout needs those of its fields.
+// Name is used directly. Otherwise a dotted field name names each
+// relationship it may pass through: "Customer.Company.Name" names "Customer"
+// and "Customer.Company", "Car[0].Make" names "Car". A driver loads those it
+// knows as relationships; "Address" of "Address.City" may be an embedded
+// struct. A layout needs those of its fields.
 func (n *FieldNode) Relationships() map[string]any {
 	if n.relationships != nil {
 		return n.relationships(n)
@@ -156,19 +166,16 @@ func (n *FieldNode) Relationships() map[string]any {
 		return out
 	}
 
-	// Fallback: parse relationship from dotted field name.
-	if !strings.Contains(n.Name, ".") {
-		return out
+	parts := strings.Split(n.Name, ".")
+	for i := range parts {
+		// Strip array index: Car[0] → Car
+		if j := strings.Index(parts[i], "["); j != -1 {
+			parts[i] = parts[i][:j]
+		}
 	}
-
-	first := strings.Split(n.Name, ".")[0]
-
-	// Strip array index: Car[0] → Car
-	if i := strings.Index(first, "["); i != -1 {
-		first = first[:i]
+	for i := 1; i < len(parts); i++ {
+		out[strings.Join(parts[:i], ".")] = nil
 	}
-
-	out[first] = nil
 	return out
 }
 
@@ -244,6 +251,40 @@ func (n *FieldNode) SetDataShaping() {
 	n.dataShaping = true
 }
 
+// SetMaxLength records the most characters the field takes (its builder's
+// MaxLength), so its form checks that it can hold them.
+func (n *FieldNode) SetMaxLength(characters int) {
+	n.maxLength = characters
+}
+
+// MaxLength returns what SetMaxLength recorded, or 0.
+func (n *FieldNode) MaxLength() int {
+	return n.maxLength
+}
+
+// SetUnique marks the field as one that refuses a value another record has (its
+// builder's Unique), so its form checks that it can look for one.
+func (n *FieldNode) SetUnique() {
+	n.unique = true
+}
+
+// IsUnique reports whether the field refuses a value another record has.
+func (n *FieldNode) IsUnique() bool {
+	return n.unique
+}
+
+// SetUploadLimit records the size limit an upload field was given, in bytes, so
+// its form can say when a request can't carry files that big.
+func (n *FieldNode) SetUploadLimit(bytes int64) {
+	n.uploadLimit = bytes
+}
+
+// UploadLimit returns the size limit an upload field was given, in bytes: 0
+// without one, or when a callback gives it.
+func (n *FieldNode) UploadLimit() int64 {
+	return n.uploadLimit
+}
+
 // copyFieldNode returns the parts of a node a copy of its field keeps: its name,
 // segment, relationship and form route. The copy is placed somewhere new, so
 // its paths, parent and children are its own, and its field sets base and
@@ -276,5 +317,8 @@ func copyFieldNode(n *fieldNode) fieldNode {
 			uses:  slices.Clone(n.state.uses),
 			many:  n.state.many,
 		},
+		unique:      n.unique,
+		maxLength:   n.maxLength,
+		uploadLimit: n.uploadLimit,
 	}
 }

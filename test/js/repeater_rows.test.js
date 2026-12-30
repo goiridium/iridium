@@ -10,6 +10,9 @@ test('an id in a row takes the row\'s new position', () => {
     assert.equal(rowID('t1_First_c1_Lines_1_t3-tab-Line_1_', 'Lines', '1', '0'), 't1_First_c1_Lines_0_t3-tab-Line_1_');
     // The repeater's name is part of a longer path, with other characters.
     assert.equal(rowID('Order_Lines_3_Qty', 'Order.Lines', '3', '4'), 'Order_Lines_4_Qty');
+    // A modal's form or a form widget puts its slug first, whatever that is.
+    assert.equal(rowID('add-order-Lines_1_Product-error', 'Lines', '1', '0'), 'add-order-Lines_0_Product-error');
+    assert.equal(rowID('Lines-Lines_1_Product', 'Lines', '1', '2'), 'Lines-Lines_2_Product');
 });
 
 test('an id that is not in the row stays as it is', () => {

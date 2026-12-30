@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import notifications from '../../static/js/components/notifications.js';
 import toastItem from '../../static/js/components/toast_item.js';
+import { markupOf, toastMarkup } from '../../static/js/utils/toast_markup.js';
 
 test('dismissed notification stops intercepting clicks immediately', () => {
     const previousDocument = globalThis.document;
@@ -457,6 +458,73 @@ test('toasts without a position of their own appear at the app default', () => {
     assert.equal(centre.position, 'bottom', 'a toast without a position takes the stack back');
 });
 
+// A polled table that lost its connection added a toast for each failed
+// poll: the corner filled with the same error and the live region announced
+// it every two seconds. A toast with the id of one on screen updates it and
+// starts its time again.
+test('a toast with the id of one on screen takes its place', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    const scheduled = [];
+    globalThis.setTimeout = (callback, delay) => {
+        const timer = { callback, delay };
+        scheduled.push(timer);
+        return timer;
+    };
+    globalThis.clearTimeout = () => {};
+
+    try {
+        const centre = notifications();
+        centre.reflow = mutate => mutate();
+        const show = detail => centre.showToast({ stopPropagation() {}, detail });
+
+        show({ id: 'ir-request-network-error', message: 'Request failed', description: 'Network error.' });
+        const toast = centre.toasts[0];
+        centre.startToastTimer(toast);
+        toast.remainingTimeout = 1_200;
+
+        show({ id: 'ir-request-network-error', message: 'Request failed', description: 'Still no network.' });
+        assert.equal(centre.toasts.length, 1);
+        assert.equal(centre.toasts[0], toast);
+        assert.equal(toast.description, 'Still no network.');
+        assert.equal(toast.remainingTimeout, 5_000);
+        assert.equal(scheduled.at(-1).delay, 5_000, 'its time starts again');
+
+        show({ message: 'Saved' });
+        show({ message: 'Saved' });
+        assert.equal(centre.toasts.length, 3, 'toasts without an id of their own still stack');
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+    }
+});
+
+// The stack removes a leaving toast by its id once it has faded: a new toast
+// with that id, added meanwhile, went with it.
+test('a toast whose id belongs to one leaving waits for it to go', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const scheduled = [];
+    globalThis.setTimeout = (callback, delay) => {
+        scheduled.push({ callback, delay });
+        return scheduled.length;
+    };
+
+    try {
+        const centre = notifications();
+        centre.reflow = mutate => mutate();
+        centre.toasts = [{ id: 'ir-request-network-error', message: 'Request failed', isRemoving: true }];
+        centre.showToast({ stopPropagation() {}, detail: { id: 'ir-request-network-error', message: 'Request failed' } });
+        assert.equal(centre.toasts.length, 1, 'nothing is added beside the leaving toast');
+
+        centre.toasts = [];
+        scheduled.at(-1).callback();
+        assert.equal(centre.toasts.length, 1);
+        assert.equal(centre.toasts[0].isRemoving, undefined);
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+    }
+});
+
 test('without a configured position toasts appear top-right', () => {
     const centre = notifications();
     centre.$el = { dataset: {} };
@@ -484,4 +552,167 @@ test('the toast container takes a new default position', () => {
     centre.handleDefaultPosition({ detail: { position: 'top' } });
     assert.equal(centre.defaultPosition, 'top');
     assert.equal(centre.position, 'bottom-left', 'the stack on screen moved');
+});
+
+// A save that moves on to another panel, or ends in a hard redirect, loads
+// the next page in full, and its toast went with the page it was on, there
+// for a blink. The next page shows it, and no page after that one.
+test('a toast a redirect cuts short shows on the next page, once', () => {
+    const previous = { window: globalThis.window, now: Date.now };
+    const stored = new Map();
+    globalThis.window = {
+        sessionStorage: {
+            getItem: key => stored.get(key) ?? null,
+            setItem: (key, value) => stored.set(key, value),
+        },
+    };
+    let now = 50_000;
+    Date.now = () => now;
+    const load = () => {
+        const centre = notifications();
+        centre.$el = { dataset: {} };
+        centre.$watch = () => {};
+        centre.stackToasts = () => {};
+        centre.reflow = mutate => mutate();
+        centre.init();
+        return centre;
+    };
+    const saved = { id: 'toast-saved', html: toastMarkup('<p>Saved</p>', 'toast-nonce'), type: 'success', timeout: 4_000, position: 'bottom' };
+    // Shows a toast that was up for a while, a browser's own and the save's,
+    // then leaves the page.
+    const leave = (centre, { redirect, after = 300 }) => {
+        centre.show({ id: 'toast-read', html: toastMarkup('<p>Read</p>') });
+        now += 2_000;
+        centre.show({ message: 'Request failed' });
+        centre.show(saved);
+        centre.noteAnswer({ detail: { ctx: { hx: { redirect } } } });
+        now += after;
+        centre.carryOver();
+        return centre;
+    };
+
+    try {
+        const left = leave(load(), { redirect: '/other/orders' });
+        now += 400;
+        const [toast, ...others] = load().toasts;
+        assert.equal(others.length, 0, 'only the toast that was hardly seen');
+        assert.deepEqual(
+            [toast.id, markupOf(toast.html), toast.type, toast.timeout, toast.position],
+            ['toast-saved', { html: '<p>Saved</p>', nonce: 'toast-nonce' }, 'success', 4_000, 'bottom'],
+        );
+        assert.equal(load().toasts.length, 0, 'the page after shows it no more');
+        assert.ok(!left.toasts.some(t => t.id === 'toast-saved'), 'nor does Back');
+
+        leave(load(), { redirect: undefined });
+        assert.equal(load().toasts.length, 0, 'a page left without a redirect keeps its toasts');
+        leave(load(), { redirect: '/other/orders', after: 1_500 });
+        assert.equal(load().toasts.length, 0, 'a toast that was seen has had its time');
+        leave(load(), { redirect: 'https://elsewhere.test/' });
+        now += 60_000;
+        assert.equal(load().toasts.length, 0, 'it belongs to the page that comes next');
+    } finally {
+        globalThis.window = previous.window;
+        Date.now = previous.now;
+    }
+});
+
+// A save, a live field or a polled table whose session had ended took the page
+// to the sign-in page, and what was typed on it was gone.
+test('a page with unsaved edits stays when its user must sign in again, and says so once', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    let unsaved = true;
+    const security = { csrf: 'token' };
+    globalThis.window = { Alpine: { store: name => (name === 'security' ? security : undefined) } };
+    globalThis.document = {
+        forms: [{}, { __iridiumFormStateCoordinator: { hasUnsavedEdits: () => unsaved } }],
+        getElementById: () => null,
+    };
+    const centre = notifications();
+    centre.reflow = mutate => mutate();
+    const login = '/login?return=%2Forders%2F7';
+    // Answers a request, and returns whether the page still follows it.
+    const answer = (sourceEvent, { status = 200, ends = true, sourceElement } = {}) => {
+        let follows = true;
+        centre.noteAnswer({
+            detail: {
+                ctx: {
+                    sourceEvent,
+                    sourceElement,
+                    hx: ends ? { redirect: login } : {},
+                    response: { status, headers: new Headers(ends ? { 'X-Iridium-Sign-In': 'true' } : {}) },
+                },
+            },
+            preventDefault() { follows = false; },
+        });
+        return follows;
+    };
+    const shown = () => centre.toasts.filter(toast => !toast.isRemoving);
+    const poll = { type: 'poll', isTrusted: false };
+    const save = { type: 'submit', isTrusted: true };
+
+    try {
+        assert.equal(answer(poll), false);
+        assert.deepEqual(
+            shown().map(toast => [toast.message, toast.signInURL, toast.mustBeDismissed]),
+            [['ui.session.logged_out', login, true]],
+        );
+        assert.equal(answer(save), false);
+        assert.equal(shown().length, 1, 'it is shown once');
+
+        centre.toasts = [];
+        assert.equal(answer(poll), false);
+        assert.equal(shown().length, 0, 'a poll leaves it closed');
+        for (const again of [save, { type: 'submit', isTrusted: false }, { type: 'input', isTrusted: true }]) {
+            centre.toasts = [];
+            assert.equal(answer(again), false);
+            assert.equal(shown().length, 1, `${again.type} says it again`);
+        }
+
+        answer(poll, { status: 403, ends: false });
+        assert.equal(shown().length, 1, 'a refusal is no sign of a user');
+        answer(save, { status: 422, ends: false });
+        assert.equal(shown().length, 0, 'it goes once the server knows the user again');
+
+        const link = { closest: () => null, getAttribute: () => null, matches: selector => selector.startsWith('a[') };
+        assert.equal(answer({ type: 'click', isTrusted: true }, { sourceElement: link }), true, 'a link leaves the page');
+        // Without the CSRF middleware a sign-in starts every form over, so
+        // "save here" would be untrue.
+        security.csrf = '';
+        assert.equal(answer(save), true, 'a page whose forms do not outlive the session goes to sign in');
+        assert.equal(shown().length, 0);
+        security.csrf = 'token';
+        unsaved = false;
+        centre.redirecting = false;
+        assert.equal(answer(poll), true, 'with nothing unsaved the page goes to sign in');
+        assert.equal(centre.redirecting, true);
+        assert.equal(shown().length, 0);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
+});
+
+// Page scripts and Alpine's $dispatch can send toast events, so HTML in one is
+// not known to be escaped.
+test('a toast shows HTML from the server only', () => {
+    const centre = notifications();
+    centre.reflow = mutate => mutate();
+    const show = detail => centre.showToast({ stopPropagation() {}, detail });
+    const previousWarn = console.warn;
+    const warnings = [];
+    console.warn = message => warnings.push(message);
+    try {
+        show({ message: 'Saved', html: '<img src=x onerror=alert(1)>' });
+        assert.equal(centre.toasts[0].html, undefined);
+        assert.equal(centre.toasts[0].message, 'Saved');
+        assert.equal(warnings.length, 1);
+
+        const markup = toastMarkup('<b>Saved</b>');
+        show({ html: markup });
+        assert.equal(centre.toasts[0].html, markup);
+        assert.equal(warnings.length, 1);
+    } finally {
+        console.warn = previousWarn;
+    }
 });

@@ -15,6 +15,9 @@ import (
 type FieldSetResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	BorderHiddenBool tools.Resolvable[*ctxform.Field[T], bool]
+	// labelled is set once the app gives a label: until then the label is the
+	// fieldset's name.
+	labelled bool
 }
 
 func NewFieldSet[T core.Model](name string) *FieldSetResolvable[T] {
@@ -28,6 +31,7 @@ func (rg *FieldSetResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &FieldSetResolvable[T]{
 		BaseFormFieldLayoutResolvable: rg.BaseFormFieldLayoutResolvable.Copy(),
 		BorderHiddenBool:              rg.BorderHiddenBool,
+		labelled:                      rg.labelled,
 	}
 }
 
@@ -37,21 +41,29 @@ func (rg *FieldSetResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	)
 }
 
+// Label sets the fieldset's legend. Without one, a fieldset shows its name,
+// or no legend when its border is hidden.
 func (rg *FieldSetResolvable[T]) Label(value string) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.LabelStr, value)
+	rg.labelled = true
 	return rg
 }
 
+// LabelFn is a callback wrapper for Label
 func (rg *FieldSetResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) (string, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.LabelStr, value)
+	rg.labelled = true
 	return rg
 }
 
+// HideBorder leaves out the fieldset's border and the padding inside it, so
+// its fields line up with those around it.
 func (rg *FieldSetResolvable[T]) HideBorder(on ...bool) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.BorderHiddenBool, len(on) == 0 || on[0])
 	return rg
 }
 
+// HideBorderFn is a callback wrapper for HideBorder
 func (rg *FieldSetResolvable[T]) HideBorderFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.BorderHiddenBool, fn)
 	return rg

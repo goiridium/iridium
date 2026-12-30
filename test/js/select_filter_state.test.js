@@ -179,7 +179,7 @@ test('a readonly select cannot change or open', () => {
 
 test('a disabled select cannot change or open', () => {
     const component = select();
-    component.disabled = true;
+    component.fieldDisabled = true;
     component.keys = ['draft'];
     component.values = ['Draft'];
 

@@ -133,6 +133,22 @@ func (i *FileUploadResolvable[T]) AcceptFn(accept func(ctx *ctxform.Field[T]) ([
 	return i
 }
 
+// AcceptLabels names the types Accept lists to the user, who reads them when
+// they pick a file of another type: []string{"PDF", "Word"} gives "Expects PDF
+// or Word". By default a type is named by the extension its files have
+// (".pdf"), a wildcard in words ("images"), and a type Iridium doesn't know by
+// its MIME type.
+func (i *FileUploadResolvable[T]) AcceptLabels(labels []string) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&i.AcceptLabelsArr, labels)
+	return i
+}
+
+// AcceptLabelsFn is the per-request variant of AcceptLabels.
+func (i *FileUploadResolvable[T]) AcceptLabelsFn(labels func(ctx *ctxform.Field[T]) ([]string, error)) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&i.AcceptLabelsArr, labels)
+	return i
+}
+
 // Capture lets users take the file with their device's camera directly, on
 // devices that support it (mostly phones); the browser picks the camera. Use
 // CaptureMode to pick it.
@@ -204,16 +220,20 @@ func (i *FileUploadResolvable[T]) DeletableFn(fn func(ctx *ctxform.Field[T]) (bo
 
 // File Upload config setters
 
-// MaxSizeBytes determines the maximum size of the file in bytes. Rule applies to all files if Multiple is enabled.
-// An upload larger than the config's MaxMultiPartFormSizeBytes is refused before this rule runs.
+// MaxSizeBytes sets the largest size of each file, in bytes: 10 MB by default. 0 is no limit of the field's own.
+// The config's MaxMultiPartFormSizeBytes holds the whole request, so whatever its own limit a field takes no file above
+// that less room for the rest of the form: 1 MB, or an eighth of the request when that is less. The uploader names the
+// smaller limit of the two, and in development the app says as it starts when size is the larger.
 func (i *FileUploadResolvable[T]) MaxSizeBytes(size int64) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxFileSizeBytesInt, size)
+	i.FieldNode().SetUploadLimit(size)
 	return i
 }
 
-// MaxSizeBytesFn is a callback to determine the state of MaxSizeBytes
+// MaxSizeBytesFn is the per-request variant of MaxSizeBytes.
 func (i *FileUploadResolvable[T]) MaxSizeBytesFn(size func(ctx *ctxform.Field[T]) (int64, error)) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxFileSizeBytesInt, size)
+	i.FieldNode().SetUploadLimit(0)
 	return i
 }
 
@@ -456,7 +476,8 @@ func (r *FileUploadResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (tim
 	return r
 }
 
-// Label allows you to set a custom label for your field.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName, "City" for Address.City.
 func (r *FileUploadResolvable[T]) Label(label string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r

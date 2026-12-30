@@ -24,6 +24,7 @@ type FileUploadConfigResolvable[T core.Model] struct {
 	MaxStorageDirSizeBytesInt tools.Resolvable[*ctxform.Field[T], int64]
 	MaxTempDirBytesInt        tools.Resolvable[*ctxform.Field[T], int64]
 	AllowedMIMETypesArr       tools.Resolvable[*ctxform.Field[T], []string]
+	AcceptLabelsArr           tools.Resolvable[*ctxform.Field[T], []string]
 	BlockedExtensionsArr      tools.Resolvable[*ctxform.Field[T], []string]
 	AllowedExtensionsArr      tools.Resolvable[*ctxform.Field[T], []string]
 }
@@ -41,6 +42,7 @@ func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T
 		MaxStorageDirSizeBytesInt: tools.Resolvable[*ctxform.Field[T], int64]{StaticValue: 0, IsStatic: true},
 		MaxTempDirBytesInt:        tools.Resolvable[*ctxform.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
 		AllowedMIMETypesArr:       tools.Resolvable[*ctxform.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		AcceptLabelsArr:           tools.Resolvable[*ctxform.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 		BlockedExtensionsArr:      tools.Resolvable[*ctxform.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 		AllowedExtensionsArr:      tools.Resolvable[*ctxform.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 	}
@@ -56,6 +58,7 @@ func (i *FileUploadConfigResolvable[T]) Copy() *FileUploadConfigResolvable[T] {
 		MaxStorageDirSizeBytesInt: i.MaxStorageDirSizeBytesInt,
 		MaxTempDirBytesInt:        i.MaxTempDirBytesInt,
 		AllowedMIMETypesArr:       i.AllowedMIMETypesArr,
+		AcceptLabelsArr:           i.AcceptLabelsArr,
 		BlockedExtensionsArr:      i.BlockedExtensionsArr,
 		AllowedExtensionsArr:      i.AllowedExtensionsArr,
 	}

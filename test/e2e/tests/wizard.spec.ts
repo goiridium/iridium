@@ -67,6 +67,36 @@ test.describe('Wizard', () => {
     expect(posts).toEqual([]);
   });
 
+  // On a phone, one line has less than a circle's width for each of twelve
+  // steps, so their markers take two.
+  test('the markers of many steps never cover one another', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await page.goto('/test/city');
+    const circles = async (steps: number) => {
+      const markers = Array.from({ length: steps }, (_, i) => `<li class="ir-wizard-step-marker">
+        <span class="ir-wizard-step-circle">${i + 1}</span>
+        <span class="ir-wizard-step-text"><span class="ir-wizard-step-label">Shipping address ${i + 1}</span></span></li>`);
+      await page.setContent(`<!doctype html><html><head>
+        <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+        <link rel="stylesheet" href="/static/assets/css/iridium.css">
+        </head><body><div class="ir-wizard"><nav class="ir-wizard-nav"><ol class="ir-wizard-steps">${markers.join('')}</ol></nav></div></body></html>`);
+      return page.locator('.ir-wizard-step-circle').evaluateAll(all => all.map(circle => {
+        const { left, right, top, bottom } = circle.getBoundingClientRect();
+        return { left, right, top, bottom };
+      }));
+    };
+
+    const many = await circles(12);
+    many.forEach((a, i) => many.slice(i + 1).forEach((b, j) => {
+      const apart = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+      expect(apart, `circles ${i + 1} and ${i + j + 2}`).toBe(true);
+    }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page stays as wide as the phone').toBe(375);
+
+    const few = await circles(5);
+    expect(new Set(few.map(circle => circle.top)).size, 'five fit on one line').toBe(1);
+  });
+
   // A guided wizard's markers had no click handler, so a step already
   // visited couldn't be reopened from its marker, and no marker answered
   // the keyboard.

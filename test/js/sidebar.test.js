@@ -173,6 +173,123 @@ test('fast passes over the reveal edge cannot strand the top bar state', () => {
     }
 });
 
+// A top bar on a desktop, with a fake header whose focus and menus the test sets.
+function topBarHarness({ visibility = 'revealable', touch = false, mobile = false } = {}) {
+    const previousAlpine = globalThis.Alpine;
+    globalThis.Alpine = {
+        store: name => (name === 'pageDim' ? { isMobile: () => mobile } : null),
+        $data: element => element.data,
+    };
+    const bar = {
+        focused: null,
+        focusVisible: false,
+        menus: [],
+        blurred: 0,
+        contains: element => Boolean(element?.inBar),
+        matches() { return this.focusVisible; },
+        querySelector(selector) { return selector === ':focus' ? this.focused : null; },
+        querySelectorAll() { return this.menus; },
+    };
+    const sidebar = createSidebar();
+    sidebar.sidebarSide = 'left';
+    sidebar.topBarVisibility = visibility;
+    sidebar.pointerHovers = !touch;
+    sidebar._topBar = bar;
+    return {
+        sidebar,
+        bar,
+        focusOut: relatedTarget => sidebar.handleTopBarFocusOut({ relatedTarget }),
+        move: clientY => sidebar.handleTopBarPointerMove({ clientY }),
+        restore() { globalThis.Alpine = previousAlpine; },
+    };
+}
+
+// Hidden outright until the pointer came near, the bar kept its controls from
+// the keyboard.
+test('a revealable top bar waits collapsed, opens for the keyboard and closes behind it', () => {
+    const h = topBarHarness();
+    try {
+        assert.equal(h.sidebar.showSidebarHeader, true, 'its controls stay in the tab order');
+        assert.equal(h.sidebar.topBarCollapsed, true);
+
+        h.sidebar.revealTopBar();
+        assert.equal(h.sidebar.topBarCollapsed, false);
+        h.focusOut({ inBar: true });
+        assert.equal(h.sidebar.topBarCollapsed, false, 'focus moves between its controls');
+
+        h.focusOut(null);
+        assert.equal(h.sidebar.topBarCollapsed, true);
+    } finally {
+        h.restore();
+    }
+});
+
+test('a revealed top bar stays while the pointer, the keyboard or its menu needs it', () => {
+    const h = topBarHarness();
+    try {
+        h.move(5);
+        assert.equal(h.sidebar.topBarCollapsed, false);
+        h.focusOut(null);
+        assert.equal(h.sidebar.topBarCollapsed, false, 'the pointer is on it');
+
+        h.bar.focusVisible = true;
+        h.move(300);
+        assert.equal(h.sidebar.topBarCollapsed, false, 'the keyboard is in it');
+
+        h.bar.focusVisible = false;
+        h.bar.menus = [{ data: { dropdownOpen: true } }];
+        h.move(301);
+        h.focusOut({ inMenu: true });
+        assert.equal(h.sidebar.topBarCollapsed, false, 'its menu is open');
+
+        h.bar.menus = [];
+        h.bar.focused = { blur: () => { h.bar.blurred++; } };
+        h.move(302);
+        assert.equal(h.sidebar.topBarCollapsed, true);
+        assert.equal(h.bar.blurred, 1, 'a control clicked in it takes no more keys');
+    } finally {
+        h.restore();
+    }
+});
+
+// Markup an app puts above the panel (hooks.RootTop) moves the bar down. The
+// pointer was measured from the top of the window, so the bar shut under it on
+// its way to a control.
+test('a revealable top bar below the top of the window stays out under the pointer', () => {
+    const h = topBarHarness();
+    h.bar.getBoundingClientRect = () => ({ top: 46 });
+    try {
+        h.move(57);
+        assert.equal(h.sidebar.topBarCollapsed, false, 'the pointer is at its top');
+        h.move(101);
+        assert.equal(h.sidebar.topBarCollapsed, false, 'the pointer is on it');
+        h.move(103);
+        assert.equal(h.sidebar.topBarCollapsed, true, 'the pointer is below it');
+        h.move(90);
+        assert.equal(h.sidebar.topBarCollapsed, true, 'the pointer is not near its top');
+    } finally {
+        h.restore();
+    }
+});
+
+test('a revealable top bar stays out where no pointer hovers, and other bars never collapse', () => {
+    const cases = [
+        [{ touch: true }, true],
+        [{ mobile: true }, true],
+        [{ visibility: 'visible' }, true],
+        [{ visibility: 'hidden' }, false],
+    ];
+    for (const [options, shown] of cases) {
+        const h = topBarHarness(options);
+        try {
+            assert.equal(h.sidebar.showSidebarHeader, shown, JSON.stringify(options));
+            assert.equal(h.sidebar.topBarCollapsed, false, JSON.stringify(options));
+        } finally {
+            h.restore();
+        }
+    }
+});
+
 test('sidebar marks the rail as resizing during a size change', () => {
     const previousAlpine = globalThis.Alpine;
     const previousSetTimeout = globalThis.setTimeout;
@@ -755,6 +872,31 @@ test('Escape resizes the sidebar only when nothing else used it', async () => {
     }
 });
 
+// The key's handler is on the sidebar's own element (the aside), so $el is
+// the sidebar itself, which querySelector can't find: Escape with focus on
+// one of its links did nothing.
+test('Escape resizes the sidebar from a link in it, the sidebar handling the key', async () => {
+    const previousDocument = globalThis.document;
+    try {
+        const link = { id: 'nav-link' };
+        globalThis.document = escapeDocument({ focused: link });
+        const sidebar = createSidebar();
+        const aside = {
+            closest: selector => (selector === '[data-sidebar]' ? aside : null),
+            querySelector: () => null,
+            contains: element => element === link,
+        };
+        sidebar.$el = aside;
+        sidebar.toggles = 0;
+        sidebar.toggleDesktopLeftSize = () => { sidebar.toggles++; };
+        sidebar.handleEscape({});
+        await afterDispatch();
+        assert.equal(sidebar.toggles, 1);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
 // Every htmx swap saved the current layout, so a user who never touched the
 // switcher had the panel's navigation style saved and kept it after the app
 // changed NavStyle. Only an explicit choice is saved.
@@ -859,7 +1001,7 @@ function revealHarness({ mobile = false, saved = null, menus = [] } = {}) {
         attributes,
         contains: element => Boolean(element?.inSidebar),
         matches: () => false,
-        querySelectorAll: selector => (selector === '.ir-menu' ? menus : []),
+        querySelectorAll: selector => (selector.split(', ').includes('.ir-menu') ? menus : []),
         setAttribute: name => attributes.add(name),
         removeAttribute: name => attributes.delete(name),
     };

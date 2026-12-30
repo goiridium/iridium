@@ -166,7 +166,8 @@ func (app *IridiumApp) RegisterStandalonePages(pages ...page.IPage) *IridiumApp 
 }
 
 func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
-	InitRoutes(wrapper.NewGeneralMux(mux).ObserveRoutes("", app.routeObserver).WithMiddleware(app.Middleware), app)
+	general := wrapper.NewGeneralMux(mux).ObserveRoutes("", app.routeObserver).InContext(app.Context(context.Background()))
+	InitRoutes(general.WithMiddleware(app.Middleware), app)
 	app.initialized = true
 	return app
 }

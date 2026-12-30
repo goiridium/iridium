@@ -31,6 +31,7 @@ import (
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 const maxInlineSelectBodyBytes = 64 << 10
@@ -188,10 +189,11 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	model, err := modelDriver.FindByID(r.Context(), r.PathValue("id"))
+	model, err := modelDriver.FindByID(r.Context(), r.PathValue(routes.TableRowParam))
 	if err != nil || model == nil {
-		recordlookup.Log("inline select", &driver.RecordLookupError{Param: "id", Err: err})
-		http.NotFound(w, r)
+		err = &driver.RecordLookupError{Param: routes.TableRowParam, Err: err}
+		recordlookup.Log("inline select", err)
+		failInlineEdit(w, r, err)
 		return
 	}
 	state := r.PostForm[s.GetKey()]
@@ -215,7 +217,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	// A callback that failed (the field's HiddenFn, say) left a zero value:
 	// nothing is decided from it.
 	if err := callbackerr.Err(r.Context()); err != nil {
-		failInlineCallback(w, r, err)
+		failInlineEdit(w, r, err)
 		return
 	}
 	if locked {
@@ -223,19 +225,24 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	mutated, err := s.SelectField.MutateStateBeforeValidateFn(state, fieldCtx)
-	if err != nil {
-		report.Failed(r, "inline select validation", err)
-		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
-		return
+	mutated := state
+	if mutate := s.SelectField.MutateStateBeforeValidateFn; mutate != nil {
+		if mutated, err = mutate(state, fieldCtx); err != nil {
+			report.Failed(r, "inline select validation", err)
+			i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
+			return
+		}
 	}
 	if err := fieldCtx.SetArr(s.GetKey(), mutated); err != nil {
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
-	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
+	// The cell in the answer posts its next change where this one went. The
+	// panel's path is no longer in r.
+	route := fieldCtx.PanelPath() + r.URL.EscapedPath()
+	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), route, true, tableRequest)
 	if err := callbackerr.Err(r.Context()); err != nil {
-		failInlineCallback(w, r, err)
+		failInlineEdit(w, r, err)
 		return
 	}
 	if concrete.HasFailedValidation() {
@@ -243,11 +250,13 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	updated, err := s.SelectField.AfterStateUpdatedFn(mutated, fieldCtx)
-	if err != nil {
-		report.Failed(r, "inline select update", err)
-		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
-		return
+	updated := mutated
+	if update := s.SelectField.AfterStateUpdatedFn; update != nil {
+		if updated, err = update(mutated, fieldCtx); err != nil {
+			report.Failed(r, "inline select update", err)
+			i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
+			return
+		}
 	}
 	if len(updated) == 0 {
 		updated = []string{""}
@@ -256,9 +265,9 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
 		return
 	}
-	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
+	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), route, true, tableRequest)
 	if err := callbackerr.Err(r.Context()); err != nil {
-		failInlineCallback(w, r, err)
+		failInlineEdit(w, r, err)
 		return
 	}
 	if concrete.HasFailedValidation() {
@@ -281,7 +290,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	finalCtx := newInlineSelectFieldContext(r, w, model, modelDriver, s.GetKey(), updated, false)
-	renderInlineField(w, r, s.resolveField(finalCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest).Component())
+	renderInlineField(w, r, s.resolveField(finalCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), route, true, tableRequest).Component())
 }
 
 // renderInlineField answers an inline edit with its field, unless a builder
@@ -289,15 +298,15 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 func renderInlineField(w http.ResponseWriter, r *http.Request, comp templ.Component) {
 	if err := callbackerr.Render(r.Context(), w, comp); err != nil {
 		if failed := callbackerr.Err(r.Context()); failed != nil {
-			failInlineCallback(w, r, failed)
+			failInlineEdit(w, r, failed)
 		}
 	}
 }
 
-// failInlineCallback answers an inline edit that a builder callback failed
-// (callbackerr) with the error, as a 500 unless the error declares another
-// status.
-func failInlineCallback(w http.ResponseWriter, r *http.Request, err error) {
+// failInlineEdit answers an inline edit that a builder callback (callbackerr)
+// or the lookup of its record failed with the error, as a 500 unless the error
+// declares another status.
+func failInlineEdit(w http.ResponseWriter, r *http.Request, err error) {
 	report.Failed(r, "inline select", err)
 	coreNet.DropHandlerHeaders(w.Header())
 	i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
@@ -306,10 +315,16 @@ func failInlineCallback(w http.ResponseWriter, r *http.Request, err error) {
 func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxform.Field[T], model *T, state []string, rowID string, tableFEID string, updateRoute string, editable bool, tableRequest request.TableRequest) field.IField {
 	copyField := s.SelectField.Copy().(*fields.SelectResolvable[T])
 	copyField.HiddenBool = s.SelectField.HiddenBool
-	copyField.IDStr = fieldutil.SanitizeNameToID(strings.Join([]string{tableFEID, s.GetKey(), rowID}, "-"))
+	copyField.IDStr = fieldutil.SanitizeNameToID(tableFEID+"-"+s.GetKey()) + "-" + fieldutil.SanitizeKeyToID(rowID)
 	tools.SetFieldValue(&copyField.LabelStr, "")
 	tools.SetFieldValue(&copyField.DescriptionStr, "")
 	tools.SetFieldValue(&copyField.TooltipStr, "")
+
+	// The cell shows no label, so the column's header names it.
+	named := templ.Attributes(tools.MergeMaps(copyField.AttributesMap.Get(ctx), templ.Attributes{
+		"aria-labelledby": column.HeaderLabelID(tableFEID, s.GetKey()),
+	}))
+	tools.SetFieldValue(&copyField.AttributesMap, named)
 
 	inlineCtx := newInlineEditContext(ctx.Request, ctx.Writer, model, ctx.Driver, s.GetKey(), state, tableRequest)
 	canEdit := editable && updateRoute != "" && s.UpdateFn != nil && s.AuthorizeFn != nil && s.AuthorizeFn(inlineCtx)
@@ -317,7 +332,7 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxform.Field[T], model *T
 		copyField.Disabled()
 	} else {
 		route := strings.ReplaceAll(updateRoute, "{column}", url.PathEscape(s.GetKey()))
-		route = strings.ReplaceAll(route, "{id}", url.PathEscape(rowID))
+		route = strings.ReplaceAll(route, "{id}", routes.Segment(rowID))
 		if tableFEID != "" {
 			route += "?feid=" + url.QueryEscape(tableFEID)
 		}
@@ -451,13 +466,14 @@ func (tcr *SelectColumnResolvable[T]) State(value string) *SelectColumnResolvabl
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
+// A field that holds a list gives its items as one text ("lighting, sale"), and one by one in ctx.Values.
 func (tcr *SelectColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxdriver.TableCell[T]) (string, error)) *SelectColumnResolvable[T] {
 	tcr.StateCallbackFn = column.StateCallback("StateFn", fn)
 	return tcr
 }
 
 // StateFnAs is StateFn for a value read as the type S its callback names: a time.Time for a time, an int for a
-// count. A value that doesn't read as an S is shown as it is.
+// count, a []string for a list. A value that doesn't read as an S is shown as it is.
 func (tcr *SelectColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(value S, ctx *ctxdriver.TableCell[T]) (string, error)) *SelectColumnResolvable[T] {
 	tcr.StateCallbackFn = column.StateCallback("StateFnAs", column.TypedState(fn))
 	return tcr
@@ -465,7 +481,7 @@ func (tcr *SelectColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(val
 
 // Relationship names a relation this column reads, so the driver loads it with the rows (the GORM driver preloads
 // it). Use it when the key isn't a path through the relation, as for a CustomColumn showing the relation's fields
-// from its StateFn; a dotted key ("Region.Name") already loads its first part.
+// from its StateFn; a dotted key ("Customer.Company.Name") already loads each relation it passes through.
 func (tcr *SelectColumnResolvable[T]) Relationship(name string) *SelectColumnResolvable[T] {
 	tcr.RelationshipNameStr = name
 	return tcr
@@ -515,7 +531,8 @@ func (tcr *SelectColumnResolvable[T]) ClickToCopy(on ...bool) *SelectColumnResol
 	return tcr
 }
 
-// Label allows you to provide a label for this column.
+// Label sets the column's heading. Without one, the heading is the column's
+// name in words: "First name" for FirstName, "City" for Address.City.
 func (tcr *SelectColumnResolvable[T]) Label(label string) *SelectColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr

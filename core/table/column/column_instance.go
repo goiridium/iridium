@@ -13,6 +13,8 @@ type ColumnInstance[T core.Model] struct {
 	ColumnConcrete[T]
 	ColumnCellConcrete[T]
 	ValueStr string
+	// ValuesArr are the items of a list of several, whose text ValueStr is.
+	ValuesArr []string
 }
 
 // Cell returns the cell's data for its view.
@@ -20,6 +22,7 @@ func (c *ColumnInstance[T]) Cell() Cell {
 	return Cell{
 		Key:                   c.Key,
 		ValueStr:              c.ValueStr,
+		ValuesArr:             c.ValuesArr,
 		NumericBool:           c.NumericBool,
 		MaxTextWidthPxInt:     c.MaxTextWidthPxInt,
 		ClickToCopyBool:       c.ClickToCopyBool,
@@ -37,8 +40,10 @@ func (c *ColumnInstance[T]) GetCellAttributes(contexts ...stdcontext.Context) te
 // Cell is a resolved cell as a column's view renders it. It is the same for
 // every model, so the column views are compiled and registered once.
 type Cell struct {
-	Key                   string
-	ValueStr              string
+	Key      string
+	ValueStr string
+	// ValuesArr are the items of a list of several, whose text ValueStr is.
+	ValuesArr             []string
 	NumericBool           bool
 	MaxTextWidthPxInt     int
 	ClickToCopyBool       bool

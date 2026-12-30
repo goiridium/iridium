@@ -430,16 +430,24 @@ func (d *SliceDriver[T]) FindByIDs(ctx context.Context, ids []string, _ ...strin
 	return result, nil
 }
 
-// syncNextID moves the next ID past every numeric ID in the store, so that a
-// record appended to the slice outside the driver doesn't have its ID handed
-// out again. Call it with the write lock held.
-func (d *SliceDriver[T]) syncNextID() {
-	for i := 0; i < d.store.Len(); i++ {
-		if stored := d.store.Get(i); stored != nil {
-			if n, err := strconv.ParseUint(core.GetID[T](stored), 10, 64); err == nil && uint(n) >= *d.nextID {
-				*d.nextID = uint(n) + 1
-			}
+// syncNextID moves the next ID past every numeric ID in the store and in
+// written, the records a call brings, so that none is handed out again: the
+// slice may hold records appended outside the driver, and a new record may
+// come before one with an ID of its own. Call it with the write lock held.
+func (d *SliceDriver[T]) syncNextID(written []*T) {
+	pass := func(item *T) {
+		if item == nil {
+			return
 		}
+		if n, err := strconv.ParseUint(core.GetID[T](item), 10, 64); err == nil && uint(n) >= *d.nextID {
+			*d.nextID = uint(n) + 1
+		}
+	}
+	for i := 0; i < d.store.Len(); i++ {
+		pass(d.store.Get(i))
+	}
+	for _, item := range written {
+		pass(item)
 	}
 }
 
@@ -479,24 +487,20 @@ func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 		existing[id] = struct{}{}
 	}
 
-	d.syncNextID()
+	// Every record has its ID before the first is stored, for the same reason.
+	d.syncNextID(v)
 	for _, item := range v {
-		if item == nil {
+		if item == nil || idAssigned[T](core.GetID[T](item)) {
 			continue
 		}
-		currentID := core.GetID[T](item)
-		if !idAssigned[T](currentID) {
-			newID := *d.nextID
-			*d.nextID++
-			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
-				return nil, err
-			}
-		} else {
-			if n, err := strconv.ParseUint(currentID, 10, 64); err == nil && uint(n) >= *d.nextID {
-				*d.nextID = uint(n) + 1
-			}
+		if err := d.number(item); err != nil {
+			return nil, err
 		}
-		d.store.Append(item)
+	}
+	for _, item := range v {
+		if item != nil {
+			d.store.Append(item)
+		}
 	}
 
 	return v, nil
@@ -553,7 +557,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
 	visible := d.scopedIndexByID()
-	d.syncNextID()
+	d.syncNextID(v)
 
 	for _, item := range v {
 		if item == nil {
@@ -562,9 +566,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 		id := core.GetID[T](item)
 
 		if !idAssigned[T](id) {
-			newID := *d.nextID
-			*d.nextID++
-			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
+			if err := d.number(item); err != nil {
 				return nil, err
 			}
 			d.store.Append(item)
@@ -581,10 +583,6 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 				}
 			}
 			d.store.Append(item)
-		}
-
-		if n, err := strconv.ParseUint(id, 10, 64); err == nil && uint(n) >= *d.nextID {
-			*d.nextID = uint(n) + 1
 		}
 	}
 
@@ -647,10 +645,21 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	return nil
 }
 
-// idAssigned reports whether id identifies a record. Integer ID fields use zero
-// for "not yet assigned" (as GORM does), so "0" is unassigned for them.
+// number gives item, which has no ID, the next free one. Call it with the
+// write lock held.
+func (d *SliceDriver[T]) number(item *T) error {
+	if err := core.SetID[T](item, strconv.FormatUint(uint64(*d.nextID), 10)); err != nil {
+		return fmt.Errorf("slicedriver: a new %T has no ID, and the driver only gives out numbers; fill it in before the record is saved: %w", *item, err)
+	}
+	*d.nextID++
+	return nil
+}
+
+// idAssigned reports whether id identifies a record. An ID field with its
+// type's zero value is not assigned yet, as in GORM: 0, or a uuid.UUID of
+// zeros.
 func idAssigned[T core.Model](id string) bool {
-	return id != "" && !(id == "0" && core.HasNumericID[T]())
+	return id != "" && id != core.ZeroID[T]()
 }
 
 // safeFieldByIndex walks the field index without panicking on a nil pointer or
@@ -737,7 +746,7 @@ func applyFilters(indices []int, row func(i int) any, request driver.Query, fiel
 			if len(filter.Values) == 0 {
 				continue
 			}
-			if custom := queries.filters[filter.Name]; custom != nil {
+			if custom := queries.filters[filter.Name]; custom != nil && !filter.Exact {
 				if !custom(item, filter) {
 					matchesAll = false
 					break
@@ -784,7 +793,7 @@ func (d *SliceDriver[T]) row(i int) any {
 // or a time, whose filter sends the date picker's text.
 func checkDefaultFilters(filters []driver.Filter, fieldMap map[string]fieldCache, queries customQueries, modelType reflect.Type) error {
 	for _, filter := range filters {
-		if len(filter.Values) == 0 || queries.filters[filter.Name] != nil {
+		if len(filter.Values) == 0 || queries.filters[filter.Name] != nil && !filter.Exact {
 			continue
 		}
 		info := fieldMap[filter.Name]

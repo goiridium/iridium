@@ -19,15 +19,21 @@ func RunFieldValidation(ctx ctxrules.ICtxRule, value []string, baseFieldRules []
 	r := append(baseFieldRules, implicit...)
 	out := &ValidationResult{Failed: false, ValidationMsgs: []string{}}
 	seenMessages := map[string]struct{}{}
+	refusal := refusalOf(ctx)
 	for _, rule := range r {
-		err := rule.Validate(ctx, value)
-		if err != nil {
-			out.Failed = true
-			appendValidationMessage(out, seenMessages, err.Error())
+		if refusal == "" {
+			if err := rule.Validate(ctx, value); err != nil {
+				out.Failed = true
+				appendValidationMessage(out, seenMessages, err.Error())
+			}
 		}
 		if out.NowRequired == false {
 			out.NowRequired = rule.Required(ctx)
 		}
+	}
+	if refusal != "" {
+		out.Failed = true
+		appendValidationMessage(out, seenMessages, refusal)
 	}
 
 	// Merge any messages recorded imperatively via ctx.Fail(...) from a user
@@ -44,6 +50,16 @@ func RunFieldValidation(ctx ctxrules.ICtxRule, value []string, baseFieldRules []
 		}
 	}
 	return out
+}
+
+// refusalOf returns why the form can't hold the value ctx validates, which its
+// rules then don't read, or "". Like Fail's messages, it is reached through an
+// inline interface.
+func refusalOf(ctx ctxrules.ICtxRule) string {
+	if refuser, ok := ctx.(interface{ Refusal(ctx any) string }); ok {
+		return refuser.Refusal(ctx)
+	}
+	return ""
 }
 
 func appendValidationMessage(out *ValidationResult, seen map[string]struct{}, msg string) {

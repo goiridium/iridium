@@ -481,7 +481,9 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C ctxbase.CustomCon
 // The Must* resolvers log a failure instead of returning it. The concrete
 // ones then return the zero value, nil for the pointer concretes they
 // resolve, so a caller must check it before using it; the component ones
-// return the inline rendering error.
+// return the inline rendering error. In a part of a page that answers for its
+// own failures (callbackerr.Part), MustResolveConcreteWithRequest leaves the
+// failure to the page, which reports it.
 
 func MustResolveConcreteWithContext[T any, M any, C ctxbase.CustomContext](ctx C, resolverName string, v T) M {
 	m, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)
@@ -496,7 +498,9 @@ func MustResolveConcreteWithContext[T any, M any, C ctxbase.CustomContext](ctx C
 func MustResolveConcreteWithRequest[T any, M any, C ctxbase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) M {
 	m, err := ResolveConcreteWithRequest[T, M, C](w, r, resolverName, v)
 	if err != nil {
-		logger.Error("MustResolveConcreteWithRequest failed: %v", err)
+		if r == nil || !callbackerr.FailPart(r.Context(), err) {
+			logger.Error("MustResolveConcreteWithRequest failed: %v", err)
+		}
 		var zero M
 		return zero
 	}

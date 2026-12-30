@@ -1,7 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+
+const alpine = JSON.parse(readFileSync(new URL('./node_modules/alpinejs/package.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
     root: './static',
+    // The CSP entry builds Alpine from source, which its own build gives this.
+    define: { ALPINE_VERSION: JSON.stringify(alpine.version) },
     build: {
         outDir: './assets',
         emptyOutDir: true,

@@ -10,10 +10,13 @@
 // no per-step round-trip.
 //
 // Navigation is client-side (Alpine).  Back / Next move the active
-// step; Submit only fires from the final step (the wizard hides the
-// form's footer until then so users can't skip ahead).  Per-step
-// validation gating is a v2 feature — for v1 the entire form
-// validates on submit, the same way every other Iridium form does.
+// step.  The one wizard directly in a form's schema has the form's
+// Submit on its final step, in place of the form's footer, so users
+// can't skip ahead.  Elsewhere (in a tab, a card, a repeater's row, or
+// beside another wizard) a wizard only has Back / Next, and the form
+// keeps its footer.  Per-step validation gating is a v2 feature — for v1
+// the entire form validates on submit, the same way every other Iridium
+// form does.
 package wizard
 
 import (
@@ -44,9 +47,9 @@ type WizardResolvable[T core.Model] struct {
 	// this off enforces the "guided" experience that's usually the
 	// reason for using a wizard in the first place.
 	SkippableBool tools.Resolvable[*ctxform.Field[T], bool]
-	// SubmitLabelStr customizes the text on the wizard's submit button
-	// (which only appears on the final step).  Empty falls back to the
-	// form's own submit label.
+	// SubmitLabelStr customizes the text on the submit button, which only
+	// appears on the final step of a wizard that has the form's submit.
+	// Empty falls back to the form's own submit label.
 	SubmitLabelStr tools.Resolvable[*ctxform.Field[T], string]
 	// NextLabelStr / BackLabelStr customize the navigation button text.
 	// Defaults are "Next" and "Back" — override for translation or
@@ -97,7 +100,9 @@ func (w *WizardResolvable[T]) SkippableFn(fn func(ctx *ctxform.Field[T]) (bool, 
 }
 
 // SubmitLabel overrides the text on the submit button shown on the
-// final step.  Empty string defers to the form's own submit label.
+// final step.  Empty string defers to the form's own submit label. A
+// wizard that isn't the form's only one, directly in its schema, has no
+// submit: the form's footer does.
 func (w *WizardResolvable[T]) SubmitLabel(label string) *WizardResolvable[T] {
 	tools.SetFieldValue(&w.SubmitLabelStr, label)
 	return w

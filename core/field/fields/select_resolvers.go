@@ -13,13 +13,13 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
-	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
 	attributes2 "github.com/goiridium/iridium/core/field/attributes"
-	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/helpers"
 	networkRoutes "github.com/goiridium/iridium/network/routes"
@@ -43,8 +43,12 @@ func registerSelectResolver[T core.Model]() {
 	// native select
 	registry.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *ctxform.Field[T]](
 		resolvers.SelectNativeResolver, func(ctx *ctxform.Field[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
+			base := v.BaseFormFieldResolvable.Resolve(ctx)
+			if onlyChecked(ctx) {
+				return &SelectNativeConcrete{BaseFormFieldConcrete: base, SelectNativeBlock: bfield.NewSelectNativeBlock()}, nil
+			}
 			snc := &SelectNativeConcrete{
-				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: base,
 				SelectNativeBlock: &bfield.SelectNativeBlock{
 					OptionsArr:            collections.OrEmpty(v.OptionsArr.Get(ctx)),
 					DisabledOptionKeysArr: v.DisabledOptionKeysArr.Get(ctx),
@@ -95,7 +99,6 @@ func registerSelectResolver[T core.Model]() {
 			if v.SearchResultsCallback != nil {
 				options, err := v.SearchResultsCallback(ctx)
 				if err != nil {
-					logger.Error("select %q: search results callback failed: %v", v.Name, err)
 					return nil, err
 				}
 				if options == nil {
@@ -113,9 +116,7 @@ func registerSelectResolver[T core.Model]() {
 // selectContext is a select's field context, *ctxform.Field[T], as the code
 // every model shares uses it.
 type selectContext interface {
-	ctxrules.ICtxRule
-	ctxbase.CustomContext
-	CanMutateState() bool
+	fieldContext
 	SetArr(path string, value []string) error
 }
 
@@ -137,6 +138,13 @@ func (s *SelectResolvable[T]) parts() selectParts[*ctxform.Field[T]] {
 }
 
 func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseField *field.BaseFormFieldConcrete, s selectParts[C]) (*SelectConcrete, error) {
+	if onlyChecked(ctx) {
+		if !s.block.SearchesRemoteBool {
+			baseField.ValueArr = compactSelectValues(baseField.ValueArr)
+		}
+		return &SelectConcrete{BaseFormFieldConcrete: baseField, SelectBlock: bfield.NewSelectBlock()}, nil
+	}
+
 	var options collections.IOrderedMap[string, string]
 	var err error
 
@@ -149,7 +157,7 @@ func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseF
 		if err != nil {
 			// A failed lookup must not take the whole form down: render
 			// the field with its current values (labelled below) only.
-			logger.Error("select %q: search results callback failed: %v", s.node.Name, err)
+			report.Failed(requestContext.Request, fmt.Sprintf("select %q: search results callback", s.node.Name), err)
 			options = nil
 		}
 		if options == nil {
@@ -241,14 +249,15 @@ func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseF
 }
 
 func selectSearchValue(r *http.Request) (string, error) {
-	if search := r.URL.Query().Get("q"); search != "" {
+	// Pasted text often carries spaces around it, which no option has.
+	if search := strings.TrimSpace(r.URL.Query().Get("q")); search != "" {
 		return search, nil
 	}
 
 	if err := helpers.ParseRequestForm(r); err != nil {
 		return "", err
 	}
-	return r.PostForm.Get("q"), nil
+	return strings.TrimSpace(r.PostForm.Get("q")), nil
 }
 
 func getAlpineOptions[C selectContext](currentKeys, defaultKeys []string,
@@ -258,26 +267,22 @@ func getAlpineOptions[C selectContext](currentKeys, defaultKeys []string,
 ) (alpineKeys []string, alpineLabels []string) {
 	seenKeys := make(map[string]struct{})
 
-	// Find the default label by key. We check the provided options first to see if a key matches, if not and there
-	// is a callback for fetching the label, well use that. If error, or no callback and no default matching
-	// we set the label to the key value.
+	// A key that is no longer an option isn't shown. A remote select's
+	// options are its first results only, so one without
+	// OptionLabelFromValue can't tell, and shows the key.
 	findLabel := func(key string) string {
-		// if searching remote we need to re-query for the user.
-		// first check if options has our label already
-		var err error
-		label, ok := options.Get(key)
-		if !ok {
-			if s.block.SearchResultsCallback != nil && s.block.SearchesRemoteBool && s.block.OptionLabelFromValueCallback != nil {
-				// if we don't have a matching key in our first batch of options, we need to use the callback to get the label
-				label, err = s.block.OptionLabelFromValueCallback(ctx, key)
-				if err != nil {
-					label = key
-				}
-			} else {
-				label = key
+		if label, ok := options.Get(key); ok {
+			return label
+		}
+		if s.block.SearchResultsCallback != nil && s.block.SearchesRemoteBool {
+			if s.block.OptionLabelFromValueCallback == nil {
+				return key
+			}
+			if label, err := s.block.OptionLabelFromValueCallback(ctx, key); err == nil {
+				return label
 			}
 		}
-		return label
+		return i18n.T(ctx, "fields.select.unavailable")
 	}
 	appendOption := func(key string, current bool) {
 		if key == "" {

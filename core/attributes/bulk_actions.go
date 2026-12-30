@@ -26,6 +26,11 @@ func BulkActionAttributes(postPath string, requiresConfirmation bool, confirmati
 			confirmationMsgTitle = i18n.T(contextFor(contexts), "ui.confirm.title")
 		}
 		attributes["hx-confirm"] = confirmationText(confirmationMsg, contexts)
+		if attributes["hx-confirm"] != confirmationMsg {
+			// In place of the default message, the table says how many rows
+			// are selected.
+			attributes[":hx-confirm"] = "selectedRowsConfirmation()"
+		}
 		attributes["hx-confirm-title"] = confirmationMsgTitle
 	}
 	return attributes

@@ -30,7 +30,7 @@ func registerBaseFieldResolver[T core.Model]() {
 	registry.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxform.Field[T]](
 		resolvers.BaseFieldResolver,
 		func(ctx *ctxform.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
-			return resolveBaseField(ctx, ctx.Operation, bf.FieldNode(), &bf.fieldOptions, bf.ImplicitRulesBool)
+			return resolveBaseField(ctx, ctx.Operation, ctx.FieldIDPrefixStr, bf.FieldNode(), &bf.fieldOptions, bf.ImplicitRulesBool)
 		},
 	)
 }
@@ -45,7 +45,7 @@ type fieldContext interface {
 	StoredRecord() any
 }
 
-func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, o *fieldOptions[C], implicitRules bool) (*BaseFieldConcrete, error) {
+func resolveBaseField[C fieldContext](ctx C, operation, idPrefix string, node *FieldNode, o *fieldOptions[C], implicitRules bool) (*BaseFieldConcrete, error) {
 	// Look the value up by data path: this is the field's gorilla-
 	// shaped address (e.g. "DeleteAllHDEvents" or "Items[0].Name"),
 	// which is also the HTML <input name=…> attribute and the key
@@ -90,16 +90,21 @@ func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, 
 	// the same ids and every row's label pointed at the first row.
 	// The data path (Items[1].Name) is unique within the form. A layout
 	// adds no segment to it: the path is its parent's, which every layout
-	// there shares, so it keeps the id of its name.
+	// there shares, so it keeps the id of its name. The form's prefix makes
+	// the id unique in a page with several forms. An id the app set stays.
 	id := node.IDStr
-	if node.DataSegmentStr != "" && id == fieldutil.SanitizeNameToID(node.Name) {
-		id = fieldutil.SanitizeNameToID(dataPath)
+	if id == fieldutil.SanitizeNameToID(node.Name) {
+		if node.DataSegmentStr != "" {
+			id = fieldutil.SanitizeNameToID(dataPath)
+		}
+		id = idPrefix + id
 	}
 
 	// Note: Validation checking is done a level below this in the specific components resolver.
 	// This is in order to have access to implicit rules which aren't avaliable at the base layer.
 	return &BaseFieldConcrete{
 		IDStr:                id,
+		IDPrefixStr:          idPrefix,
 		NameStr:              node.Name,
 		DataPathStr:          dataPath,
 		TreePathStr:          node.TreePath(),

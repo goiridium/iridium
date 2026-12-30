@@ -7,8 +7,10 @@ import (
 	"strings"
 
 	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // FormNode is a field in a form's field tree. Its field is seen without its
@@ -33,11 +35,24 @@ func NewRootNode() *FormNode {
 }
 
 // Resolve resolves the node's field with fieldCtx, the field's typed
-// *ctxform.Field[M].
+// *ctxform.Field[M]. A field whose resolver failed is nil: the request fails
+// (tools.ResolverFailed) and is answered with an error.
 func (fn *FormNode) Resolve(fieldCtx any) (field.IField, bool) {
-	field := fn.ResolvableField.Resolve(fieldCtx)
-	failedValidation := field.HasFailedValidation()
-	return field, failedValidation
+	resolved := fn.ResolvableField.Resolve(fieldCtx)
+	if tools.NoConcrete(resolved) {
+		ctx, _ := fieldCtx.(ctxbase.CustomContext)
+		tools.ResolverFailed(ctx, fn.FullPath)
+		return nil, false
+	}
+	return resolved, resolved.HasFailedValidation()
+}
+
+// isRepeater reports whether the node's field is a layout of rows, as a
+// repeater or a key-value list is: each row adds a segment to the data paths
+// beneath it ("Lines[0]"), and the layout itself adds none.
+func (fn *FormNode) isRepeater() bool {
+	place := fn.ResolvableField.Node()
+	return place.IsDataShaping() && place.DataSegmentStr == ""
 }
 
 // GetNode returns the actual node for more complex operations

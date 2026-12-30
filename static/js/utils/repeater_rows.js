@@ -34,13 +34,12 @@ function namedElements(row) {
     return elements;
 }
 
-// rowID is an id in the row at one position, as it is at another. A layout's
-// id starts with those of the layouts around the repeater.
+// rowID is an id in the row at one position, as it is at another. Before the
+// row's part comes the prefix of a modal's form or a form widget (edit-), and
+// in a layout's id those of the layouts around the repeater.
 export function rowID(id, repeaterName, from, to) {
     const name = repeaterName.replace(/[^a-zA-Z0-9_-]+/g, '_');
-    const row = `${name}_${from}_`;
-    const start = `_${id}`.indexOf(`_${row}`);
-    return start < 0 ? id : `${id.slice(0, start)}${name}_${to}_${id.slice(start + row.length)}`;
+    return id.replace(new RegExp(`(^|[_-])${name}_${from}_`), (_, before) => `${before}${name}_${to}_`);
 }
 
 // rowName is a control's name in the row at one position, as it is at another.
@@ -63,9 +62,10 @@ function move(element, parent, before) {
     parent.insertBefore(element, before);
 }
 
-// The row being typed in stays where it is and the others move around it: an
-// element that is taken out of the page loses the focus.
-function arrange(rows) {
+// arrangeRows puts rows in the order given. The row being typed in stays where
+// it is and the others move around it: an element that is taken out of the page
+// loses the focus.
+export function arrangeRows(rows) {
     const parent = rows[0]?.parentNode;
     const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & 4 /* FOLLOWING */);
     if (rows.every((row, index) => index === 0 || follows(rows[index - 1], row))) return;
@@ -113,7 +113,7 @@ function followRows(repeater, response, sameDraft) {
     // have the same name on the way.
     names.forEach(([element]) => element.removeAttribute('name'));
     names.forEach(([element, value]) => element.setAttribute('name', value));
-    arrange(kept);
+    arrangeRows(kept);
 }
 
 // followRepeaterRows readies the repeaters under target for a morph into

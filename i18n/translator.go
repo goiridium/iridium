@@ -3,7 +3,9 @@ package i18n
 import (
 	stdcontext "context"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 
@@ -58,11 +60,49 @@ func NewTranslator(locale, fallbackLocale string, catalog Catalog) *Translator {
 // requests can use: to add a locale or keys, build the catalogue from the
 // maps in i18n/translations (copy a map before changing it). The catalogue is
 // the process's, shared by its apps; an app's default locale is its config's
-// AppLocale.
+// AppLocale. A catalogue's locales are read without regard to case, with _
+// read as -, as language tags are: an entry under "fr-CA" serves fr-CA.
 func SetTranslator(t *Translator) {
+	t = withRequestLocales(t)
 	translatorMu.Lock()
 	defer translatorMu.Unlock()
 	GlobalTranslator = t
+}
+
+// withRequestLocales returns t, or a copy whose catalogue names its locales
+// as requests do (lower case, with -), so that an entry under "fr-CA" or
+// "fr_CA" can be chosen. An entry already named that way wins over one that
+// isn't. The message maps are shared, not copied.
+func withRequestLocales(t *Translator) *Translator {
+	if t == nil {
+		return nil
+	}
+	renamed := false
+	for locale := range t.Catalog {
+		if requestLocale(locale) != locale {
+			renamed = true
+			break
+		}
+	}
+	if !renamed {
+		return t
+	}
+	catalog := make(Catalog, len(t.Catalog))
+	for _, locale := range slices.Sorted(maps.Keys(t.Catalog)) {
+		name := requestLocale(locale)
+		if _, taken := catalog[name]; taken && name != locale {
+			continue
+		}
+		catalog[name] = t.Catalog[locale]
+	}
+	copied := *t
+	copied.Catalog = catalog
+	return &copied
+}
+
+// requestLocale spells a locale as a request's is: lower case, with -.
+func requestLocale(locale string) string {
+	return strings.ToLower(strings.TrimSpace(strings.ReplaceAll(locale, "_", "-")))
 }
 
 // activeCatalog returns the current translator's catalogue, or the built-in
@@ -142,7 +182,11 @@ func ClientCatalog(contexts ...stdcontext.Context) map[string]string {
 	}
 	translator := translatorFor(ctx)
 	copyClientMessages(result, localeCatalog(translator.Catalog, translator.FallbackLocal))
-	copyClientMessages(result, localeCatalog(translator.Catalog, translator.Locale))
+	// A regional entry may hold only what differs from its language's: the
+	// language's messages go first, and the regional ones over them.
+	for _, candidate := range slices.Backward(localeCandidates(translator.Locale)) {
+		copyClientMessages(result, translator.Catalog[candidate])
+	}
 	return result
 }
 

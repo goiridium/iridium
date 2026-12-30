@@ -105,6 +105,25 @@ func TestSubmitButtonCustomComponent(t *testing.T) {
 	}
 }
 
+// A form says beside its submit that a save waits for uploads. One without a
+// submit has no place for it.
+func TestAFormHasAPlaceForANoticeBesideItsSubmit(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		var output strings.Builder
+		component := formview.NewForm(&coreform.FormConcrete{
+			FEIDable:          id.StaticFEIDable("notice-form"),
+			SubmitVisibleBool: true,
+			DisabledBool:      disabled,
+		})
+		if err := component.Component().Render(context.Background(), &output); err != nil {
+			t.Fatalf("render form: %v", err)
+		}
+		if got := strings.Contains(output.String(), `role="status"`); got == disabled {
+			t.Errorf("disabled %v: a place for a notice %v", disabled, got)
+		}
+	}
+}
+
 func TestCardKeepsTheFormAsTheMorphRoot(t *testing.T) {
 	var output strings.Builder
 	component := formview.NewForm(&coreform.FormConcrete{

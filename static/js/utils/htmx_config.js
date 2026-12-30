@@ -17,7 +17,30 @@ export function configureHtmx(htmx, body = globalThis.document?.body) {
     // Iridium does not use settle transitions, so turn them off.
     htmx.config.defaultSettleDelay = 0;
 
-    registerMorphAttributeFallback(htmx, body?.ownerDocument || globalThis.document);
+    const documentRef = body?.ownerDocument || globalThis.document;
+    registerMorphAttributeFallback(htmx, documentRef);
+    keepHistoryForUnswappedErrors(htmx, documentRef);
+}
+
+// htmx pushes a boosted link's address into history before it swaps the
+// answer, and pushes it for an answer it will not swap as well. A page the
+// server refused then left the address, and the sidebar that follows it, on
+// that page while the old one stayed on screen. Only an error is kept out:
+// an app may answer 204 with HX-Push-Url to move the address on purpose.
+export function keepHistoryForUnswappedErrors(htmx, documentRef = globalThis.document) {
+    if (typeof documentRef?.addEventListener !== 'function') return false;
+    documentRef.addEventListener('htmx:before:history:update', event => {
+        const status = Number(event.detail?.response?.status);
+        if (status >= 400 && unswappedStatus(htmx, status)) event.preventDefault();
+    });
+    return true;
+}
+
+// The patterns htmx matches a status against in config.noSwap: 403, 40x, 4xx.
+function unswappedStatus(htmx, status) {
+    const noSwap = (htmx?.config?.noSwap || []).map(String);
+    const code = String(status);
+    return [code, code.slice(0, 2) + 'x', code[0] + 'xx'].some(pattern => noSwap.includes(pattern));
 }
 
 // Alpine's shorthand attributes such as @click are valid HTML, but browsers

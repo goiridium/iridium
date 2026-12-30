@@ -144,6 +144,11 @@ func (t *TableConcrete[T]) HasABulkAction() bool {
 	return len(t.BulkActionsArr) > 0
 }
 
+// rowsAreSelectable reports whether the table has a use for selected rows.
+func (t *TableConcrete[T]) rowsAreSelectable() bool {
+	return t.HasABulkAction() || t.ClickToSelectBool
+}
+
 func (t *TableConcrete[T]) GetColumnNames() []string {
 	return t.GetColumns().Keys()
 }

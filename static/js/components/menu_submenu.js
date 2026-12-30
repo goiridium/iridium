@@ -1,4 +1,5 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { afterShown } from '../utils/shown.js';
 
 // One submenu of an action menu (MenuItems in view/core/field/layout/menu.templ):
 // x-data on the wrapper that holds the trigger and its panel.
@@ -51,6 +52,9 @@ export default () => ({
         if (this.trigger()?.disabled) return;
         this.clearTimer();
         if (!this.open) {
+            // A shortcut opens it from outside the submenu that holds it.
+            const holder = this.$el.parentElement?.closest('[data-submenu]');
+            if (holder) window.Alpine.$data(holder).show();
             this.open = true;
             this.openedAt = Date.now();
             this.syncTrigger();
@@ -58,7 +62,7 @@ export default () => ({
             this.$dispatch('ir-submenu-opened', { el: this.$el });
             this.$nextTick(() => this.startPositioning());
         }
-        if (focus) this.$nextTick(() => this.$focus.within(this.ownItems()).getFirst()?.focus());
+        if (focus) afterShown(() => this.$focus.within(this.ownItems()).getFirst()?.focus());
     },
 
     hide() {
@@ -153,7 +157,8 @@ export default () => ({
             return;
         }
         // Only keys from inside this panel get here: a nested submenu stops
-        // the ones it handles.
+        // the ones it handles. Escape closes one level, back to the item that
+        // opened it, as the arrow does.
         if (event.key === closeKey || event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();

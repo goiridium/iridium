@@ -8,10 +8,10 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 )
 
-// Log records a failed lookup. Callers answer both cases with 404, but only a
-// record that no longer exists (deleted by someone else, or out of the
-// driver's scope) is routine; any other error is a driver failure and is
-// logged as an error so it is not mistaken for a stale row.
+// Log records a failed lookup. A record that no longer exists (deleted by
+// someone else, or out of the driver's scope) is routine; any other error is
+// a driver failure and is logged as an error, so it is not mistaken for a
+// stale row.
 func Log(action string, err error) {
 	if Missing(err) {
 		logger.Debug("%s: record no longer exists: %v", action, err)
@@ -30,9 +30,9 @@ func Log(action string, err error) {
 // Missing reports whether err means the record does not exist: the driver
 // returned driver.ErrNotFound, or it returned no record and no error.
 func Missing(err error) bool {
-	if errors.Is(err, driver.ErrNotFound) {
-		return true
-	}
 	var lookup *driver.RecordLookupError
-	return errors.As(err, &lookup) && lookup.Err == nil
+	if errors.As(err, &lookup) {
+		return lookup.Missing()
+	}
+	return errors.Is(err, driver.ErrNotFound)
 }

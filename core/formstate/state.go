@@ -9,9 +9,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/unicode"
 )
 
 // ValueKind identifies the lossless states a field can have in a draft.
@@ -32,6 +36,9 @@ type Value struct {
 	values  []string
 	raw     []string
 	message string
+	// before is set on input refused for its length (SetTooLong): the value it
+	// replaced, KindMissing when there was none.
+	before *Value
 }
 
 // Present constructs a canonical present value. Calling it without values is
@@ -87,6 +94,12 @@ func (v Value) IsInvalid() bool {
 	return v.kind == KindInvalid
 }
 
+// IsTooLong reports whether the value is input refused for its length
+// (SetTooLong).
+func (v Value) IsTooLong() bool {
+	return v.before != nil
+}
+
 // Values returns canonical values for a present value. It returns a defensive
 // copy and an empty slice for null or invalid values.
 func (v Value) Values() []string {
@@ -115,6 +128,11 @@ func (v Value) clone() Value {
 	v.values = cloneStrings(v.values)
 	v.raw = cloneStrings(v.raw)
 	return v
+}
+
+func (v Value) equal(other Value) bool {
+	return v.kind == other.kind && v.message == other.message &&
+		slices.Equal(v.values, other.values) && slices.Equal(v.raw, other.raw)
 }
 
 // Identity binds a state instance to the authenticated form lifecycle. FEID
@@ -289,13 +307,24 @@ func ComputeBaseline(values map[string]Value, order []string) Baseline {
 // BrowserFingerprint returns a stable digest of the exact repeated browser
 // values for one logical control. Length-prefixing keeps empty, repeated, and
 // delimiter-containing values unambiguous without retaining their plaintext.
+// A stored text has the digest of what a browser that shows it sends.
 func BrowserFingerprint(values []string) string {
 	h := sha256.New()
 	writeLengthPrefixed(h, "iridium-browser-control-v1")
 	for _, value := range values {
-		writeLengthPrefixed(h, value)
+		writeLengthPrefixed(h, browserText(value))
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// browserText returns value as a browser reads it in a page: imported data can
+// hold a NUL or bytes that aren't UTF-8, and it takes each for a U+FFFD.
+func browserText(value string) string {
+	if !utf8.ValidString(value) {
+		// It replaces what a browser does, and has no error to return.
+		value, _ = unicode.UTF8.NewDecoder().String(value)
+	}
+	return strings.ReplaceAll(value, "\x00", "\uFFFD")
 }
 
 func computeBaseline(values map[string]Value, order []string, collectionOrder map[string][]string) Baseline {
@@ -491,6 +520,8 @@ type State struct {
 	contract   SubmissionContract
 	advisory   Advisory
 	generation uint64
+	// deferred holds the paths DeferReset marked for ApplyDeferredResets.
+	deferred map[string]struct{}
 }
 
 func New() *State {
@@ -560,6 +591,12 @@ func (s *State) clone() *State {
 	for path := range s.touched {
 		copyState.touched[path] = struct{}{}
 	}
+	for path := range s.deferred {
+		if copyState.deferred == nil {
+			copyState.deferred = make(map[string]struct{}, len(s.deferred))
+		}
+		copyState.deferred[path] = struct{}{}
+	}
 	return copyState
 }
 
@@ -593,6 +630,7 @@ func (s *State) Set(path string, value Value) error {
 		s.values = make(map[string]Value)
 	}
 	s.values[path] = value.clone()
+	delete(s.deferred, path)
 	s.bump()
 	return nil
 }
@@ -609,6 +647,52 @@ func (s *State) SetInvalid(path string, raw []string, err error) error {
 	return s.Set(path, Invalid(raw, err))
 }
 
+// SetTooLong records input longer than a browser may send (Limits.TooLong). It
+// is invalid input for as long as the request lasts. A checkpoint keeps the
+// path's value before it, and the browser, which still shows the input, sends it
+// again with the next request.
+func (s *State) SetTooLong(path string, raw []string) error {
+	var before Value
+	if held, ok := s.Get(path); ok {
+		before = held
+	}
+	value := Invalid(raw, ErrTooLarge)
+	value.before = &before
+	return s.Set(path, value)
+}
+
+// TooLong returns the length in bytes of the longest value at path when it is
+// input refused for its length (SetTooLong), and 0 for any other value.
+func (s *State) TooLong(path string) int {
+	if s == nil || !s.values[path].IsTooLong() {
+		return 0
+	}
+	longest := 0
+	for _, value := range s.values[path].raw {
+		longest = max(longest, len(value))
+	}
+	return longest
+}
+
+// sealable returns the state as a checkpoint keeps it (SetTooLong).
+func (s *State) sealable() *State {
+	kept := s
+	for path, value := range s.values {
+		if !value.IsTooLong() {
+			continue
+		}
+		if kept == s {
+			kept = s.clone()
+		}
+		if value.before.kind == KindMissing {
+			delete(kept.values, path)
+		} else {
+			kept.values[path] = value.before.clone()
+		}
+	}
+	return kept
+}
+
 // Clear records an explicit empty value. A field codec that distinguishes
 // empty from null should call SetNull for its null representation.
 func (s *State) Clear(path string) error {
@@ -621,11 +705,50 @@ func (s *State) Reset(path string) error {
 	if err := validatePath(path, 0); err != nil {
 		return err
 	}
+	delete(s.deferred, path)
 	if _, ok := s.values[path]; ok {
 		delete(s.values, path)
 		s.bump()
 	}
 	return nil
+}
+
+// DeferReset marks a value for ApplyDeferredResets to reset. Until then it
+// stays readable, and a write to its path (Set, Reset, Initialize, or Replace
+// with another value) cancels the reset.
+func (s *State) DeferReset(path string) error {
+	if err := validatePath(path, 0); err != nil {
+		return err
+	}
+	if _, ok := s.values[path]; !ok {
+		return nil
+	}
+	if s.deferred == nil {
+		s.deferred = make(map[string]struct{})
+	}
+	s.deferred[path] = struct{}{}
+	return nil
+}
+
+// ApplyDeferredResets resets every value DeferReset marked and returns their
+// paths, sorted.
+func (s *State) ApplyDeferredResets() []string {
+	if s == nil || len(s.deferred) == 0 {
+		return nil
+	}
+	var paths []string
+	for path := range s.deferred {
+		if _, ok := s.values[path]; ok {
+			delete(s.values, path)
+			paths = append(paths, path)
+		}
+	}
+	s.deferred = nil
+	if len(paths) > 0 {
+		sort.Strings(paths)
+		s.bump()
+	}
+	return paths
 }
 
 // SetCollection replaces the server-owned item identity/order for one
@@ -916,36 +1039,40 @@ func (s *State) DuplicateCollectionItemCopying(path, itemID string, copies func(
 	return newID, nil
 }
 
+// ReorderCollection puts the items that order names in its sequence, in the
+// places they hold among the others. The order can be that of a page which
+// doesn't show the last change to the items yet: an item that is gone is
+// skipped, and one that order doesn't name stays where it is.
 func (s *State) ReorderCollection(path string, order []string) error {
 	collection, ok := s.Collection(path)
 	if !ok {
 		return errors.New("collection is not initialized")
 	}
-	if len(order) != len(collection.ItemIDs) {
-		return errors.New("reorder does not contain the complete collection")
-	}
 	oldIndexes := make(map[string]int, len(collection.ItemIDs))
 	for index, itemID := range collection.ItemIDs {
 		oldIndexes[itemID] = index
 	}
-	indexMap := make(map[int]int, len(order))
-	seen := make(map[string]struct{}, len(order))
-	for newIndex, itemID := range order {
-		oldIndex, exists := oldIndexes[itemID]
-		if !exists {
-			return errors.New("reorder contains an unknown collection item")
-		}
-		if _, exists := seen[itemID]; exists {
+	var moved []string
+	named := make(map[string]bool, len(order))
+	for _, itemID := range order {
+		if named[itemID] {
 			return errors.New("reorder contains a duplicate collection item")
 		}
-		seen[itemID] = struct{}{}
-		indexMap[oldIndex] = newIndex
+		named[itemID] = true
+		if _, exists := oldIndexes[itemID]; exists {
+			moved = append(moved, itemID)
+		}
+	}
+	itemIDs := slices.Clone(collection.ItemIDs)
+	indexMap := make(map[int]int, len(itemIDs))
+	for index, itemID := range collection.ItemIDs {
+		if named[itemID] {
+			itemIDs[index], moved = moved[0], moved[1:]
+		}
+		indexMap[oldIndexes[itemIDs[index]]] = index
 	}
 	s.rewriteCollectionState(path, indexMap)
-	if err := s.SetCollection(path, order); err != nil {
-		return err
-	}
-	return nil
+	return s.SetCollection(path, itemIDs)
 }
 
 func indexOfItem(itemIDs []string, itemID string) int {
@@ -958,6 +1085,9 @@ func indexOfItem(itemIDs []string, itemID string) int {
 }
 
 func (s *State) rewriteCollectionState(path string, indexMap map[int]int) {
+	// A deferred reset names its value by index: apply it before the indexes
+	// move, as an immediate reset would have been.
+	s.ApplyDeferredResets()
 	values := make(map[string]Value, len(s.values))
 	for key, value := range s.values {
 		newKey, keep, matched := rewriteCollectionIndexMap(key, path, indexMap)
@@ -1063,14 +1193,16 @@ func collectionIndexInPath(key, path string) (int, int, int, bool) {
 	return 0, end + 1, index, true
 }
 
-// Initialize sets a field only when its entry is absent. The boolean reports
-// whether initialization happened.
+// Initialize sets a field only when its entry is absent, or due to be reset
+// (DeferReset). The boolean reports whether initialization happened.
 func (s *State) Initialize(path string, value Value) (bool, error) {
 	if err := validatePath(path, 0); err != nil {
 		return false, err
 	}
 	if _, exists := s.values[path]; exists {
-		return false, nil
+		if _, deferred := s.deferred[path]; !deferred {
+			return false, nil
+		}
 	}
 	if value.kind == KindMissing {
 		return false, errors.New("missing value cannot be stored")
@@ -1079,6 +1211,7 @@ func (s *State) Initialize(path string, value Value) (bool, error) {
 		s.values = make(map[string]Value)
 	}
 	s.values[path] = value.clone()
+	delete(s.deferred, path)
 	if s.baseline.IsSet() {
 		if s.baseline.fieldDigests == nil {
 			s.baseline.fieldDigests = make(map[string]string)
@@ -1105,6 +1238,12 @@ func (s *State) Replace(values map[string]Value) error {
 		}
 		newValues[path] = value.clone()
 	}
+	// A value passed through unchanged keeps its deferred reset.
+	for path := range s.deferred {
+		if value, ok := newValues[path]; !ok || !value.equal(s.values[path]) {
+			delete(s.deferred, path)
+		}
+	}
 	s.values = newValues
 	s.bump()
 	return nil
@@ -1122,6 +1261,15 @@ func (s *State) Touch(path string) error {
 		s.bump()
 	}
 	return nil
+}
+
+// ClearTouched forgets which fields were touched.
+func (s *State) ClearTouched() {
+	if len(s.touched) == 0 {
+		return
+	}
+	s.touched = nil
+	s.bump()
 }
 
 func (s *State) IsTouched(path string) bool {
@@ -1149,6 +1297,16 @@ func (s *State) Baseline() Baseline {
 
 func (s *State) IsDirty() bool {
 	return s.View().Dirty()
+}
+
+// IsUnchanged reports whether path still holds its value in the baseline.
+func (s *State) IsUnchanged(path string) bool {
+	if s == nil {
+		return false
+	}
+	value, held := s.values[path]
+	digest, known := s.baseline.fieldDigests[path]
+	return held && known && digest == valueDigest(path, value)
 }
 
 func (s *State) Identity() Identity {

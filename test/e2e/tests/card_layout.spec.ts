@@ -53,6 +53,17 @@ for (const kind of ['inline', 'aside'] as const) {
   });
 }
 
+// A stacked card's title and description start where its fields do, and its
+// toggle ends where they end.
+test('a card\'s header lines up with its fields', async ({ page }) => {
+  for (const width of [375, 1100]) {
+    const parts = await layout(page, width, card('Details', 'stacked', `<div data-part="field">${field}</div>`));
+    expect(parts['Details-title'].left, `the title at ${width}px`).toBe(parts.field.left);
+    expect(parts['Details-description'].left, `the description at ${width}px`).toBe(parts.field.left);
+    expect(parts['Details-toggle'].right, `the toggle at ${width}px`).toBe(parts.field.right);
+  }
+});
+
 // The toggle covered the title of a narrow card, such as one in a repeater row.
 test('a card\'s toggle goes below a title it has no room beside', async ({ page }) => {
   const wide = await layout(page, 340, card('Details', 'stacked', field));

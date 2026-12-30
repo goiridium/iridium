@@ -1,11 +1,13 @@
 package bfield
 
 import (
+	"strings"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ITextInputBlock interface {
@@ -13,7 +15,7 @@ type ITextInputBlock interface {
 	GetType() string
 	GetMode() string
 	GetNumericStep() float64
-	IsAutocomplete() bool
+	GetAutocomplete() string
 	IsVisualPassword() bool
 	GetPlaceholder() string
 	GetPrefixIcon() *icon.Icon
@@ -33,7 +35,7 @@ type TextInputBlock struct {
 	TypeStr            string
 	ModeStr            string
 	NumericStepFlt     float64
-	AutocompleteBool   bool
+	AutocompleteStr    string
 	VisualPasswordBool bool
 	PlaceholderStr     string
 	PrefixIconObj      *icon.Icon
@@ -74,8 +76,22 @@ func (tib *TextInputBlock) GetNumericStep() float64 {
 	return tib.NumericStepFlt
 }
 
-func (tib *TextInputBlock) IsAutocomplete() bool {
-	return tib.AutocompleteBool
+// Autocomplete is the autocomplete attribute the builders' Autocomplete sets:
+// its tokens, or "on" without any.
+func Autocomplete(tokens ...string) string {
+	if len(tokens) == 0 {
+		return "on"
+	}
+	return strings.Join(tokens, " ")
+}
+
+// GetAutocomplete returns the input's autocomplete attribute, "off" unless
+// one is set.
+func (tib *TextInputBlock) GetAutocomplete() string {
+	if tib.AutocompleteStr == "" {
+		return "off"
+	}
+	return tib.AutocompleteStr
 }
 
 func (tib *TextInputBlock) IsVisualPassword() bool {
@@ -95,7 +111,7 @@ func (tib *TextInputBlock) GetPostfixIcon() *icon.Icon {
 }
 
 func (tib *TextInputBlock) BlockComponent(block ITextInputBlock) templ.Component {
-	return registry.MustResolveTypedView(views.InputBlock, block)
+	return registry.MustResolveTypedView(viewname.InputBlock, block)
 }
 
 func (tib *TextInputBlock) GetMaxValue() float64 {

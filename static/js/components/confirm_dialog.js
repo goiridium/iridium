@@ -6,9 +6,13 @@ import {
     UNSAVED_CHANGES_REQUEST_EVENT,
     findUnsavedFormForRequest,
     isFormDirty,
+    leaveWithoutSaving,
 } from './form.js';
+import { onHtmxEvent } from '../utils/htmx_events.js';
 import { t } from '../utils/i18n.js';
 import { createPressOrigin } from '../utils/press_origin.js';
+import { createHistoryReturn, isHistoryRestore } from '../utils/history_return.js';
+import { currentPanelPath } from './panel_routes.js';
 
 // A record advisory's URL arrives in the server's SSE payload. Follow it only
 // to a page of this site: never a javascript: URL or another origin.
@@ -24,6 +28,9 @@ function sameSitePageURL(url) {
     }
 }
 
+// The requests someone agreed to leave a changed form for.
+const agreedRequests = new WeakSet();
+
 export default () => ({
     title: t('ui.confirm.title'),
     message: t('ui.confirm.message'),
@@ -37,12 +44,18 @@ export default () => ({
     confirmationKind: null,
     queuedRecordAdvisory: null,
     dialog: null,
+    _historyReturn: null,
+    // The history entry to go back to if this confirmation, for a page Back
+    // or Forward reached, is cancelled.
+    _returnEntry: null,
     _dialogCancelHandler: null,
     _dialogClickHandler: null,
     _dialogKeydownHandler: null,
     _pressOrigin: null,
     _htmxConfirmHandler: null,
     _navigationGuardHandler: null,
+    _fullLoadHandler: null,
+    _removeAfterSwap: null,
     _unsavedChangesHandler: null,
     _formConfirmationHandler: null,
     _recordChangeHandler: null,
@@ -88,16 +101,29 @@ export default () => ({
             this.title = confirmation.title || t('ui.confirm.title')
             this.message = confirmation.message
             this.cancelLabel = t('ui.actions.cancel')
-            this.proceedLabel = t('ui.actions.continue')
+            this.proceedLabel = confirmation.button || t('ui.actions.continue')
             this.singleOption = false
-            this.issueRequest = e.detail.issueRequest
+            const { ctx, issueRequest } = e.detail
+            this.issueRequest = () => {
+                if (ctx && confirmation.kind === 'unsaved-changes') agreedRequests.add(ctx)
+                issueRequest()
+            }
             this.dropRequest = e.detail.dropRequest
             this.customCallback = null
             this.confirmationElement = e.detail?.ctx?.sourceElement
             this.confirmationKind = confirmation.kind || 'htmx'
+            // Back and Forward have moved the address already. A second one
+            // while the dialog asks keeps the first one's way back.
+            if (!isHistoryRestore(e.detail?.ctx)) {
+                this._returnEntry = null
+            } else if (!this._returnEntry) {
+                this._returnEntry = this._historyReturn?.entryLeft() ?? null
+            }
             this.dialog.showModal()
         };
         document.addEventListener('htmx:confirm', this._htmxConfirmHandler)
+        this._historyReturn = createHistoryReturn()
+        this._historyReturn.start()
 
         this._navigationGuardHandler = (e) => {
             const ctx = e.detail?.ctx;
@@ -108,6 +134,23 @@ export default () => ({
             }
         };
         document.addEventListener('htmx:config:request', this._navigationGuardHandler)
+
+        // The answer can be a full page load, as it is for another panel's
+        // page. The browser would ask what has just been answered here.
+        this._fullLoadHandler = (e) => {
+            const ctx = e.detail?.ctx;
+            if (!agreedRequests.has(ctx)) return;
+            if (ctx.hx?.redirect || ctx.hx?.refresh === 'true') leaveWithoutSaving();
+        };
+        document.addEventListener('htmx:after:request', this._fullLoadHandler)
+
+        // Back or Forward replaced the page this asks about, so the question
+        // goes with it, unanswered: also one that has a single answer.
+        this._removeAfterSwap = onHtmxEvent('htmx:after:swap', (e) => {
+            if (!this.dialog?.open || !isHistoryRestore(e.detail?.ctx)) return
+            this.singleOption = false
+            this.cancel()
+        })
 
         this._unsavedChangesHandler = (e) => {
             const form = e.detail?.form
@@ -188,6 +231,8 @@ export default () => ({
         }
         this._pressOrigin?.stop();
         this._pressOrigin = null;
+        this._historyReturn?.stop();
+        this._historyReturn = null;
         if (this._htmxConfirmHandler) {
             document.removeEventListener('htmx:confirm', this._htmxConfirmHandler);
             this._htmxConfirmHandler = null;
@@ -196,6 +241,12 @@ export default () => ({
             document.removeEventListener('htmx:config:request', this._navigationGuardHandler);
             this._navigationGuardHandler = null;
         }
+        if (this._fullLoadHandler) {
+            document.removeEventListener('htmx:after:request', this._fullLoadHandler);
+            this._fullLoadHandler = null;
+        }
+        this._removeAfterSwap?.();
+        this._removeAfterSwap = null;
         if (this._formConfirmationHandler) {
             document.removeEventListener('iridium:form-confirmation', this._formConfirmationHandler);
             this._formConfirmationHandler = null;
@@ -256,7 +307,7 @@ export default () => ({
             this.title = detail.title || t('ui.confirm.record_deleted')
             this.message = detail.message || t('ui.confirm.record_deleted_message')
             this.cancelLabel = ''
-            this.proceedLabel = isModalForm ? t('ui.actions.close_form') : t('ui.actions.reload_page')
+            this.proceedLabel = t('ui.actions.close_form')
             this.singleOption = true
             this.customCallback = (close) => {
                 if (!close || !form.isConnected) return
@@ -271,7 +322,8 @@ export default () => ({
                 if (url) {
                     window.location.href = url
                 } else if (!isModalForm) {
-                    window.location.reload()
+                    // The page was the record's: loading it again is a 404.
+                    window.location.href = currentPanelPath() || '/'
                 }
             }
         } else if (kind === 'record-invalid') {
@@ -337,6 +389,7 @@ export default () => ({
                     ? `${question}\n\n${unsavedMessage}`
                     : unsavedMessage,
                 title: element.getAttribute?.('hx-confirm-title') || t('ui.form.unsaved_changes_title'),
+                button: element.getAttribute?.('hx-confirm-button'),
                 kind: 'unsaved-changes',
             }
         }
@@ -345,6 +398,7 @@ export default () => ({
             return {
                 message: question,
                 title: element?.getAttribute?.('hx-confirm-title'),
+                button: element?.getAttribute?.('hx-confirm-button'),
             }
         }
 
@@ -399,6 +453,7 @@ export default () => ({
         const customCallback = this.customCallback
         const dropRequest = this.dropRequest
         const confirmationElement = this.confirmationElement
+        const returnEntry = this._returnEntry
         this.dialog.close()
         this.clearPendingConfirmation()
         if (customCallback) {
@@ -406,6 +461,8 @@ export default () => ({
         }
         if (dropRequest) {
             dropRequest()
+            // The page Back or Forward was leaving stays: so does its address.
+            if (returnEntry) this._historyReturn?.returnTo(returnEntry)
         }
         if (confirmationElement) {
             window.dispatchEvent(new CustomEvent(CONFIRMATION_CANCELLED_EVENT, {
@@ -418,6 +475,7 @@ export default () => ({
     clearPendingConfirmation() {
         this.issueRequest = null
         this.dropRequest = null
+        this._returnEntry = null
         this.customCallback = null
         this.confirmationElement = null
         this.confirmationKind = null

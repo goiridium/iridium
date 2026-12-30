@@ -145,7 +145,7 @@ func (f *TabFilter) Component() templ.Component {
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "><nav role=\"tablist\" aria-orientation=\"horizontal\" x-wheel-scroll")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "><nav role=\"tablist\" aria-orientation=\"horizontal\" x-wheel-scroll x-tab-keys.manual")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

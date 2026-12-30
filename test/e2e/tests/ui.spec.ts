@@ -1,4 +1,5 @@
 import { test, expect, Page } from '../fixtures';
+import { emulateVisibility, setHidden, streamConnected } from '../support/tabs';
 
 /**
  * UI chrome E2E tests - theme switcher, sidebar toggle, and record view page.
@@ -304,31 +305,6 @@ test.describe('UI - blocked browser storage', () => {
 // -----------------------------------------------------------------------
 // Event streams of hidden tabs
 // -----------------------------------------------------------------------
-
-// Headless Chromium reports every page as visible, so the test switches its
-// pages to hidden and back the way the browser does for background tabs.
-async function emulateVisibility(page: Page) {
-  await page.addInitScript(() => {
-    Object.defineProperty(Document.prototype, 'visibilityState', {
-      configurable: true,
-      get() { return (window as any).__iridiumHidden ? 'hidden' : 'visible'; },
-    });
-  });
-}
-
-async function setHidden(page: Page, hidden: boolean) {
-  await page.evaluate(value => {
-    (window as any).__iridiumHidden = value;
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, hidden);
-}
-
-async function streamConnected(page: Page, timeout = 5_000) {
-  await page.waitForFunction(() => {
-    const root = document.querySelector('[x-data="global_sse"]');
-    return (window as any).Alpine?.$data?.(root)?.connected === true;
-  }, undefined, { timeout });
-}
 
 test.describe('UI - event streams of hidden tabs', () => {
   // Over HTTP/1.1 a browser opens six connections per site, and each tab's

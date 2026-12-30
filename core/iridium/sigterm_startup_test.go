@@ -19,7 +19,7 @@ import (
 // before Serve listens now. The test holds the banner's write back, so the
 // signal lands in that window every time.
 func TestSigtermRightAfterListeningShutsDownGracefully(t *testing.T) {
-	port := busyPort(t) + 1
+	port := freePort(t)
 	reader, writer, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)

@@ -139,6 +139,7 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newListPage(source),
 			newModalListPage(source),
 			newModalTooltipPage(source),
+			newMenuTooltipPage(source),
 			newShortcutsPage(source),
 			newRowMenuPage(source),
 			newColumnWidthsPage(source),
@@ -149,12 +150,17 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newCreateAnotherPage(source),
 			newCreateInPlacePage(source),
 			newCreateInModalPage(source),
+			newCreateStepsPage(source),
+			newCreateStepsInPlacePage(source),
+			newCreateStepsInModalPage(source),
+			newEditStepsPage(source),
 			newEditPage(source),
 			newUploadModalPage(source),
 			newViewPage(source),
 			newInfiniteListPage(source),
 			newInfiniteActionsPage(source),
 			newPagedActionsPage(source),
+			newClickToSelectPage(source),
 			newInfiniteRowsPage(source),
 			newInfiniteRowsBarPage(source),
 			newClearablePage(source),
@@ -171,14 +177,27 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newLiveRangePage(source),
 			newLiveDatesPage(source),
 			newTypedDatesPage(source),
+			newDayFirstDatesPage(source),
+			newDateFilterPage(source),
 			newPhoneDatesPage(source),
 			newWizardPage(source),
 			newErrorsPage(source),
+			newManyErrorsPage(source),
+			newHandoverPage(source),
 			newInlineEditPage(source),
 			newColourPage(source),
+			newRowColoursPage(source),
+			newSelectFiltersPage(source),
+			newTwoTablesPage(source),
+			newConfirmationsPage(source),
+			newTwoFormsPage(source),
+			newWidgetRefreshPage(),
 			newWidgetsPage(source),
 			newSingleLineSelectPage(source),
 			newKeyboardSelectPage(source),
+			newTabsPage(source),
+			newTabButtonsPage(),
+			newLongValuesPage(source),
 			newFlyoutFixturePage(),
 		)
 }
@@ -214,6 +233,8 @@ func newFlyoutFixturePage() pages.IPanelPage {
 
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
+		// The small sizes give the specs of the pager many pages.
+		PerPage(10, 25, 50, 1, 2).
 		Columns(
 			columns.NewText[City]("Name").Sortable().Searchable(),
 			columns.NewText[City]("Population").Sortable().Numeric(),
@@ -231,10 +252,23 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 		)
 }
 
-// getCityShortcutTable has plain-letter shortcuts on a header action and a
-// row action, next to the table search, for the keyboard shortcut specs.
-// Each action names itself in a response header.
+// getCityShortcutTable has plain-letter shortcuts on a header action, a row
+// action and the items of a row menu, next to the table search, for the
+// keyboard shortcut specs. Each action names itself in a response header. A
+// header action, a row action and a menu item open a form in a modal, and a
+// header action and a menu item ask for a confirmation.
 func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
+	noteForm := func() *form.FormDefinitionResolvable[City] {
+		return form.New[City](driver).
+			Schema(fields.NewInput[City]("Notes")).
+			Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })
+	}
+	nameRow := func(name string) func(ctx *ctxtable.TableRowAction[City]) error {
+		return func(ctx *ctxtable.TableRowAction[City]) error {
+			ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", name+"-"+strconv.Itoa(int(ctx.Model.ID)))
+			return nil
+		}
+	}
 	return table.New[City](driver).
 		Columns(
 			columns.NewText[City]("Name").Sortable().Searchable(),
@@ -249,19 +283,48 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 				}),
 			tableactions.NewHeaderAction[City]("shortcut-note").
 				Label("Add note").
-				ModalForm(form.New[City](driver).
-					Schema(fields.NewInput[City]("Notes")).
-					Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })),
+				ModalForm(noteForm()),
+			tableactions.NewHeaderAction[City]("shortcut-clear").
+				Label("Clear notes").
+				RequiresConfirmation().
+				ConfirmationMessage("Clear every note?").
+				Callback(func(ctx *ctxtable.Table[City]) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "clear")
+					return nil
+				}),
+		).
+		BulkActions(
+			tableactions.NewBulkAction[City]("shortcut-archive").
+				Label("Archive").
+				Shortcut("Shift+A").
+				Callback(func(ctx *ctxtable.TableBulkAction[City]) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "archive-"+strconv.Itoa(len(ctx.Models)))
+					return nil
+				}),
 		).
 		RowActions(
 			tableactions.NewRowAction[City]("shortcut-edit").
 				Label("Edit").
 				Shortcut("E").
-				Callback(func(ctx *ctxtable.TableRowAction[City]) error {
-					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "edit-"+strconv.Itoa(int(ctx.Model.ID)))
-					return nil
-				}),
-		)
+				Callback(nameRow("edit")),
+			tableactions.NewRowAction[City]("shortcut-note-on").
+				Label("Note").
+				ModalForm(noteForm()),
+		).
+		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
+			cityMenuItem("duplicate").Label("Duplicate").Shortcut("D").Callback(nameRow("duplicate")),
+			cityMenuItem("remove").Label("Remove").Shortcut("R").RequiresConfirmation().Callback(nameRow("remove")),
+			cityMenuItem("write").Label("Write").Shortcut("W").ModalForm(noteForm()),
+			cityMenuItem("move").Label("Move").Submenu(
+				cityMenuItem("up").Label("Up").Shortcut("U").Callback(nameRow("up")),
+			),
+			cityMenuItem("mark").Label("Mark").Shortcut("M").Submenu(
+				cityMenuItem("seen").Label("Seen").Callback(nameRow("seen")),
+				cityMenuItem("later").Label("Later").Shortcut("L").Submenu(
+					cityMenuItem("today").Label("Today").Callback(nameRow("today")),
+				),
+			),
+		))
 }
 
 func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
@@ -300,6 +363,7 @@ func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 
 func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
+		PerPage(10, 2).
 		InfiniteScroll().
 		Live().
 		Columns(
@@ -443,6 +507,7 @@ func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 			// Card section containing two nested fields
 			layout.NewCard[City]("details-card").
 				Label("Additional Details").
+				Collapsible().
 				SchemaColumnsFixed(2).
 				ColumnSpanFull().
 				Schema(

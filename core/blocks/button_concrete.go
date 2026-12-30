@@ -7,27 +7,28 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ButtonConcrete struct {
-	NameStr                  string
-	LabelStr                 string
-	TooltipStr               string
-	StyleStr                 config.ButtonStyle
-	SizeStr                  config.ButtonSize
-	DisabledBool             bool
-	HiddenBool               bool
-	IconObj                  *icon.Icon
-	ShortcutObj              *shortcuts.Shortcut
-	HideShortcutBool         bool
-	RequiresConfirmationBool bool
-	ConfirmationMessageStr   string
-	ConfirmationTitleStr     string
-	IsHTMLLinkBool           bool
-	AttributesMap            templ.Attributes
+	NameStr                    string
+	LabelStr                   string
+	TooltipStr                 string
+	StyleStr                   config.ButtonStyle
+	SizeStr                    config.ButtonSize
+	DisabledBool               bool
+	HiddenBool                 bool
+	IconObj                    *icon.Icon
+	ShortcutObj                *shortcuts.Shortcut
+	HideShortcutBool           bool
+	RequiresConfirmationBool   bool
+	ConfirmationMessageStr     string
+	ConfirmationTitleStr       string
+	ConfirmationButtonLabelStr string
+	IsHTMLLinkBool             bool
+	AttributesMap              templ.Attributes
 }
 
 func NewButton(name string) *ButtonConcrete {
@@ -121,7 +122,7 @@ func (b *ButtonConcrete) GetAttributes() templ.Attributes {
 }
 
 func (b *ButtonConcrete) Component() templ.Component {
-	return registry.MustResolveTypedView(views.Button, b)
+	return registry.MustResolveTypedView(viewname.Button, b)
 }
 
 func (br *ButtonConcrete) Copy() *ButtonConcrete {
@@ -132,20 +133,21 @@ func (br *ButtonConcrete) Copy() *ButtonConcrete {
 	}
 
 	return &ButtonConcrete{
-		NameStr:                  br.NameStr,
-		LabelStr:                 br.LabelStr,
-		TooltipStr:               br.TooltipStr,
-		IconObj:                  br.IconObj,
-		StyleStr:                 br.StyleStr,
-		SizeStr:                  br.SizeStr,
-		DisabledBool:             br.DisabledBool,
-		HiddenBool:               br.HiddenBool,
-		ShortcutObj:              br.ShortcutObj,
-		HideShortcutBool:         br.HideShortcutBool,
-		RequiresConfirmationBool: br.RequiresConfirmationBool,
-		ConfirmationMessageStr:   br.ConfirmationMessageStr,
-		ConfirmationTitleStr:     br.ConfirmationTitleStr,
-		IsHTMLLinkBool:           br.IsHTMLLinkBool,
-		AttributesMap:            copiedAttrs,
+		NameStr:                    br.NameStr,
+		LabelStr:                   br.LabelStr,
+		TooltipStr:                 br.TooltipStr,
+		IconObj:                    br.IconObj,
+		StyleStr:                   br.StyleStr,
+		SizeStr:                    br.SizeStr,
+		DisabledBool:               br.DisabledBool,
+		HiddenBool:                 br.HiddenBool,
+		ShortcutObj:                br.ShortcutObj,
+		HideShortcutBool:           br.HideShortcutBool,
+		RequiresConfirmationBool:   br.RequiresConfirmationBool,
+		ConfirmationMessageStr:     br.ConfirmationMessageStr,
+		ConfirmationTitleStr:       br.ConfirmationTitleStr,
+		ConfirmationButtonLabelStr: br.ConfirmationButtonLabelStr,
+		IsHTMLLinkBool:             br.IsHTMLLinkBool,
+		AttributesMap:              copiedAttrs,
 	}
 }

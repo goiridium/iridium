@@ -62,7 +62,8 @@ func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased
 	}
 
 	formDefinition := resolveFormDefinitionReadOnly(ctx, v)
-	if err := validateCurrentStateSchema(formDefinition, ctx, restoredState); err != nil {
+	lifecycleManager := newFormLifecycle(formDefinition, ctx, options.NewIgnoreAllFieldValidation(), restoredState)
+	if err := lifecycleManager.validateStateSchema(); err != nil {
 		writeFormError(r, w, err)
 		return
 	}
@@ -72,9 +73,6 @@ func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased
 		return
 	}
 
-	lifecycleManager := newFormLifecycle(
-		formDefinition, ctx, options.NewCustomFieldValidation(fieldPath), restoredState,
-	)
 	fieldNode := lifecycleManager.FlatForm[fieldPath]
 	if fieldNode == nil {
 		fieldNode = lifecycleManager.FlatForm[control]
@@ -83,9 +81,9 @@ func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased
 		writeFormError(r, w, formstate.NewFailure(formstate.FailureInvalid))
 		return
 	}
-	resolvedFields := lifecycleManager.resolveFormReadOnly()
-	// A callback that failed while the form resolved (a field's HiddenFn,
-	// say) left a zero value: nothing is decided from it.
+	resolvedFields := lifecycleManager.resolveOnly(fieldNode.FullPath)
+	// A callback that failed while the field resolved (its HiddenFn, say)
+	// left a zero value: nothing is decided from it.
 	if err := callbackerr.Err(r.Context()); err != nil {
 		failFormCallback(r, w, "select search resolve", err)
 		return

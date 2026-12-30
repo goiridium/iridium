@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/internal/apptest"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 // browser carries one browser's cookies from response to request.
@@ -19,6 +20,8 @@ type browser struct {
 	t       *testing.T
 	cookies map[string]*http.Cookie
 	token   string
+	// background marks its requests as those a page makes by itself.
+	background bool
 }
 
 func newBrowser(t *testing.T) *browser {
@@ -32,16 +35,26 @@ type seen struct {
 	binding string
 	anonID  string
 	user    user.IUser
+	// sessionEnded is what a login page is told (ctxkeys.SessionEnded).
+	sessionEnded bool
 }
 
 func (b *browser) send(handler http.Handler, method string) (*httptest.ResponseRecorder, *http.Request) {
 	b.t.Helper()
-	request := httptest.NewRequest(method, "http://localhost/admin/orders", nil)
+	return b.visit(handler, method, "/admin/orders")
+}
+
+func (b *browser) visit(handler http.Handler, method, path string) (*httptest.ResponseRecorder, *http.Request) {
+	b.t.Helper()
+	request := httptest.NewRequest(method, "http://localhost"+path, nil)
 	for _, c := range b.cookies {
 		request.AddCookie(c)
 	}
 	if method != http.MethodGet {
 		request.Header.Set("X-CSRF-Token", b.token)
+	}
+	if b.background {
+		request.Header.Set(routes.BackgroundHeader, "true")
 	}
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)

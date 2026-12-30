@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 )
@@ -151,4 +152,45 @@ func TestUntouchedTimesKeepTheirInstant(t *testing.T) {
 
 func timeSchema(opens *fields.TimeResolvable[scheduleModel]) []field.IFormFieldResolvable[scheduleModel] {
 	return []field.IFormFieldResolvable[scheduleModel]{opens, fields.NewTime[scheduleModel]("Day")}
+}
+
+// Postgres hands a stored time back in the server's zone, where 0000-01-01 is
+// in local mean time (Toronto's is -5:17:32): a time of day stored as 08:00
+// UTC came back as 02:42:28. A time-only field showed that clock, and a save
+// that left the field alone stored it as 02:42:28 UTC; a time that came back
+// on the year before couldn't be read at all. The field reads the clock in
+// UTC, as it writes it.
+func TestTimeOfDayHandedBackInAnotherZoneKeepsItsClock(t *testing.T) {
+	toronto, _ := time.LoadLocation("America/Toronto")
+	tokyo, _ := time.LoadLocation("Asia/Tokyo")
+	schema := []field.IFormFieldResolvable[scheduleModel]{
+		fields.NewTime[scheduleModel]("Opens").ShowTime().HideCalendar(),
+		fields.NewTime[scheduleModel]("Day"),
+	}
+	for _, zone := range []string{"UTC", "America/Toronto"} {
+		t.Run(zone, func(t *testing.T) {
+			pinAppZone(t, zone)
+			for name, tc := range map[string]struct {
+				handed time.Time
+				clock  string
+			}{
+				"08:00 in Toronto":                  {time.Date(0, time.January, 1, 8, 0, 0, 0, time.UTC).In(toronto), "08:00:00"},
+				"03:00 in Toronto, the year before": {time.Date(0, time.January, 1, 3, 0, 0, 0, time.UTC).In(toronto), "03:00:00"},
+				"23:00 in Tokyo, the year after":    {time.Date(0, time.January, 1, 23, 0, 0, 0, time.UTC).In(tokyo), "23:00:00"},
+			} {
+				t.Run(name, func(t *testing.T) {
+					rows := []scheduleModel{{ID: 1, Opens: tc.handed}}
+					d := slicedriver.New(&rows, nil)
+					shown := editSchedule(t, d, schema, nil)
+					if want := "0001-01-01T" + tc.clock + ".000"; shown["Opens"] != want {
+						t.Fatalf("the field shows %q, want %q", shown["Opens"], want)
+					}
+					editSchedule(t, d, schema, url.Values{"Opens": {shown["Opens"]}, "Day": {"2026-01-02T00:00:00.000"}}, "Day")
+					if saved := rows[0].Opens.UTC(); saved.Year() != 0 || saved.Format("15:04:05") != tc.clock {
+						t.Fatalf("stored %v after a save that left the field alone, want %s UTC on 0000-01-01", rows[0].Opens, tc.clock)
+					}
+				})
+			}
+		})
+	}
 }

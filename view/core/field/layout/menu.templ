@@ -1,11 +1,13 @@
 package layout
 
+import "github.com/goiridium/iridium/core/attributes/shortcuts"
 import "github.com/goiridium/iridium/view/blocks"
 import "github.com/goiridium/iridium-icons/icon/icons"
 import "context"
 import "strconv"
 import "strings"
 import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/characters"
 
 type IViewMenu interface {
     GetTitle() string
@@ -35,6 +37,11 @@ type IViewSubmenu interface {
     GetSubmenuGroups() []IViewMenuGroup
 }
 
+// IViewMenuShortcuts is a menu whose items' shortcuts its trigger answers for.
+type IViewMenuShortcuts interface {
+    GetItemShortcuts() []*shortcuts.Shortcut
+}
+
 type Menu struct {
     IViewMenu
 }
@@ -53,7 +60,15 @@ templ (m *Menu) Menu() {
 		@htmx:before:swap.window="closeWhenSwapReplacesMenu($event)"
 		class="ir-menu"
 	>
-	    <div @click.stop="toggleMenu" x-ref="button">
+	    <div
+	        :id="menuTriggerId"
+	        @click.stop="toggleMenu($event)"
+	        @keydown="onTriggerKeydown($event)"
+	        x-ref="button"
+	        if withShortcuts, ok := m.IViewMenu.(IViewMenuShortcuts); ok {
+	            { blocks.MenuShortcutAttrs(withShortcuts.GetItemShortcuts())... }
+	        }
+	    >
 	        {children...}
 	    </div>
 		<template x-if="menuRendered">
@@ -67,6 +82,7 @@ templ (m *Menu) Menu() {
 					x-transition:leave-start="opacity-100 scale-100 translate-y-0"
 					x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
 					@click.away="closeMenu"
+					@keydown="onMenuKeydown($event)"
 					@htmx:after:request="handleActionRequestFinished($event)"
 					@iridium:confirmation-cancelled.window="handleConfirmationCancelled($event)"
 					x-ref="menuPopover"
@@ -76,10 +92,16 @@ templ (m *Menu) Menu() {
 					class="ir-menu-popover"
 					x-cloak
 				>
-					<div class="ir-menu-panel">
+					<div class="ir-menu-panel" role="menu"
+						if m.GetTitle() != "" {
+							aria-label={ m.GetTitle() }
+						} else {
+							:aria-labelledby="menuTriggerId"
+						}
+					>
 					if m.GetTitle() != "" {
-						<div class="ir-menu-group-title">{m.GetTitle()}</div>
-						<div class="ir-menu-separator"></div>
+						<div class="ir-menu-group-title" aria-hidden="true">{m.GetTitle()}</div>
+						<div class="ir-menu-separator" role="separator"></div>
 					}
 
 					@MenuItems(m.GetMenuGroups(), m.ShouldShowGroupNames())
@@ -94,7 +116,7 @@ templ (m *Menu) Menu() {
 templ (m *Menu) UserMenuComponent() {
      @m.Menu(){
         // Named by its text, which the collapsed sidebar and the top bar hide.
-        <button class="ir-menu-button" aria-label={ strings.TrimSpace(m.label(ctx) + " " + m.GetDescription()) }>
+        <button type="button" class="ir-menu-button" aria-label={ strings.TrimSpace(m.label(ctx) + " " + m.GetDescription()) } aria-haspopup="menu" :aria-expanded="dropdownOpen">
             if m.hasAvatarImage() {
                 <img src={ blocks.ImageSrc(m.GetAvatar()) } class="ir-menu-button-avatar" alt=""/>
             } else {
@@ -142,12 +164,12 @@ func (m *Menu) label(ctx context.Context) string {
 	return i18n.T(ctx, "ui.navigation.user")
 }
 
-// avatarInitial returns the upper-cased first letter of the user menu label, used
-// for the no-image avatar fallback circle. Defaults to "U" when the label is
-// empty/whitespace.
+// avatarInitial returns the upper-cased first character of the user menu label,
+// used for the no-image avatar fallback circle. Defaults to "U" when the label
+// is empty/whitespace.
 func (m *Menu) avatarInitial(ctx context.Context) string {
-    for _, r := range strings.TrimSpace(m.label(ctx)) {
-        return strings.ToUpper(string(r))
+    if initial := characters.First(strings.TrimSpace(m.label(ctx))); initial != "" {
+        return strings.ToUpper(initial)
     }
     return "U"
 }
@@ -171,54 +193,65 @@ func (m *Menu) getXAnchorCommand() string {
     return cmd
 }
 
-// MenuItems renders a menu's groups of items. A submenu is a
-// global_menu_submenu component (static/js/components/menu_submenu.js): its
-// trigger, then its panel, which is position: fixed so the menu's scrolling
-// panel doesn't clip it. Its handlers sit on the wrapper because a trigger
-// with a tooltip is inside the tooltip's x-data.
+// MenuItems renders a menu's groups of items, in a panel with role="menu".
+// A group whose name shows is a group named by it, so a screen reader, which
+// reads a menu's items and not the text between them, says it too.
 templ MenuItems(groups []IViewMenuGroup, showGroupNames bool) {
 	for groupIndex, group := range groups {
 		if groupIndex > 0 {
-			<div class="ir-menu-separator"></div>
+			<div class="ir-menu-separator" role="separator"></div>
 		}
 		if showGroupNames && group.GetName() != "" {
-			<div class="ir-menu-group-title">{ group.GetName() }</div>
+			<div role="group" aria-label={ group.GetName() }>
+				<div class="ir-menu-group-title" aria-hidden="true">{ group.GetName() }</div>
+				@menuGroupItems(group, showGroupNames)
+			</div>
+		} else {
+			@menuGroupItems(group, showGroupNames)
 		}
-		for _, item := range group.GetActions() {
-			if submenu, ok := item.(IViewSubmenu); ok && submenu.HasSubmenu() {
-				<div
-					class="ir-menu-submenu"
-					data-submenu
-					x-data="global_menu_submenu"
-					@pointerenter="pointerEnter($event)"
-					@pointerleave="pointerLeave($event)"
-					@click="onClick($event)"
-					@keydown="onKeydown($event)"
-					@ir-submenu-opened.window="closeIfUnrelated($event)"
-					@iridium:popover-opened.window="hide()"
-				>
-					@NewMenuAction(submenu.GetSubmenuTrigger()).SubmenuTrigger()
-					<div class="ir-menu-submenu-panel" data-submenu-panel x-ref="panel" x-show="open" :data-open="open" :data-drill="drill">
-						<button type="button" class="ir-menu-item ir-menu-submenu-back" data-submenu-back>
-							<span>
-								<span class="ir-menu-item-icon">
-									@icons.ChevronLeft.Component()
-								</span>
-								<span class="sr-only">{ i18n.T(ctx, "ui.actions.back") }</span>
-								{ submenu.GetSubmenuTrigger().GetLabel() }
+	}
+}
+
+// menuGroupItems renders a group's items. A submenu is a global_menu_submenu
+// component (static/js/components/menu_submenu.js): its trigger, then its
+// panel, which is position: fixed so the menu's scrolling panel doesn't clip
+// it. Its handlers sit on the wrapper because a trigger with a tooltip is
+// inside the tooltip's x-data.
+templ menuGroupItems(group IViewMenuGroup, showGroupNames bool) {
+	for _, item := range group.GetActions() {
+		if submenu, ok := item.(IViewSubmenu); ok && submenu.HasSubmenu() {
+			<div
+				class="ir-menu-submenu"
+				data-submenu
+				x-data="global_menu_submenu"
+				@pointerenter="pointerEnter($event)"
+				@pointerleave="pointerLeave($event)"
+				@click="onClick($event)"
+				@keydown="onKeydown($event)"
+				@ir-submenu-opened.window="closeIfUnrelated($event)"
+				@iridium:popover-opened.window="hide()"
+			>
+				@NewMenuAction(submenu.GetSubmenuTrigger()).SubmenuTrigger()
+				<div class="ir-menu-submenu-panel" role="menu" aria-label={ submenu.GetSubmenuTrigger().GetLabel() } data-submenu-panel x-ref="panel" x-show="open" :data-open="open" :data-drill="drill">
+					<button type="button" class="ir-menu-item ir-menu-submenu-back" role="menuitem" data-submenu-back>
+						<span>
+							<span class="ir-menu-item-icon">
+								@icons.ChevronLeft.Component()
 							</span>
-						</button>
-						<div class="ir-menu-separator ir-menu-submenu-back-separator"></div>
-						<div x-ref="items">
-							@MenuItems(submenu.GetSubmenuGroups(), showGroupNames)
-						</div>
+							<span class="sr-only">{ i18n.T(ctx, "ui.actions.back") }</span>
+							{ submenu.GetSubmenuTrigger().GetLabel() }
+						</span>
+					</button>
+					<div class="ir-menu-separator ir-menu-submenu-back-separator" role="separator"></div>
+					<div x-ref="items">
+						@MenuItems(submenu.GetSubmenuGroups(), showGroupNames)
 					</div>
 				</div>
-			} else {
-				<div class="ir-menu-submenu" @click="handleActionClick($event)">
-					@item.Component()
-				</div>
-			}
+			</div>
+		} else {
+			<div class="ir-menu-submenu" @click="handleActionClick($event)">
+				@item.Component()
+			</div>
 		}
 	}
 }

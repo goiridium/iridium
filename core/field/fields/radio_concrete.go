@@ -8,10 +8,10 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type RadioConcrete struct {
@@ -72,7 +72,7 @@ func (cr *RadioConcrete) GenerateImplicitRules() []rules.IRule {
 	if !cr.MultipleBool {
 		outRules = append(outRules, rules.Single())
 	}
-	outRules = append(outRules, rules.In(cr.OptionsMap.Keys()))
+	outRules = append(outRules, optionsRule(cr.DataPathStr, cr.OptionsMap, nil))
 
 	return outRules
 }
@@ -81,7 +81,7 @@ func (cr *RadioConcrete) Component() templ.Component {
 	if cr.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.FormRadio, cr)
+	return registry.MustResolveTypedView(viewname.FormRadio, cr)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

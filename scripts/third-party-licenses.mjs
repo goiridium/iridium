@@ -15,7 +15,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').trim();
 // another one carries in its own files.
 const bundled = [
     { name: 'htmx', pkg: 'htmx.org', url: 'https://htmx.org' },
-    { name: 'Alpine.js and its plugins (anchor, collapse, csp, focus, sort)', pkg: 'alpinejs', url: 'https://alpinejs.dev', file: 'scripts/licenses/alpinejs.txt' },
+    { name: 'Alpine.js and its plugins (collapse, csp, focus, sort)', pkg: 'alpinejs', url: 'https://alpinejs.dev', file: 'scripts/licenses/alpinejs.txt' },
     { name: 'Vue reactivity', pkg: '@vue/reactivity', url: 'https://github.com/vuejs/core', also: ['@vue/shared'], inside: 'alpinejs' },
     { name: 'focus-trap', pkg: 'focus-trap', url: 'https://github.com/focus-trap/focus-trap', inside: '@alpinejs/focus' },
     { name: 'tabbable', pkg: 'tabbable', url: 'https://github.com/focus-trap/tabbable', inside: '@alpinejs/focus' },
@@ -23,7 +23,6 @@ const bundled = [
     { name: 'Floating UI', pkg: '@floating-ui/dom', url: 'https://floating-ui.com', also: ['@floating-ui/core', '@floating-ui/utils'] },
     { name: 'Chart.js', pkg: 'chart.js', url: 'https://www.chartjs.org' },
     { name: '@kurkle/color', pkg: '@kurkle/color', url: 'https://github.com/kurkle/color' },
-    { name: 'DOMPurify (used under Apache-2.0)', pkg: 'dompurify', url: 'https://github.com/cure53/DOMPurify' },
     { name: 'FilePond and its file size and type plugins', pkg: 'filepond', url: 'https://pqina.nl/filepond/', also: ['filepond-plugin-file-validate-size', 'filepond-plugin-file-validate-type'] },
     { name: 'flatpickr (also its stylesheet, in static/flatpickr.css)', pkg: 'flatpickr', url: 'https://flatpickr.js.org' },
 ];

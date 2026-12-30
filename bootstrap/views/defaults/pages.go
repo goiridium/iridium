@@ -10,7 +10,7 @@ import (
 )
 
 func pageViews() {
-	registry.RegisterNamedView[*new2.BasePageInstance](
+	register(
 		views.BasePage, func(u *new2.BasePageInstance) (templ.Component, error) {
 			if u.ContentObj == nil {
 				return templ.NopComponent, nil
@@ -19,14 +19,14 @@ func pageViews() {
 		},
 	)
 
-	registry.RegisterNamedView[*pages.PanelPageInstance](
+	register(
 		views.PanelPage, func(u *pages.PanelPageInstance) (templ.Component, error) {
 			return page.NewPanelPage(u).Component(), nil
 		},
 	)
 
 	// Error pages (static views)
-	registry.RegisterNamedView[*page.ErrorPageData](
+	register(
 		views.ErrorView, func(u *page.ErrorPageData) (templ.Component, error) {
 			return page.ErrorPage(u), nil
 		},

@@ -1,0 +1,9 @@
+package blocks
+
+// SubmitNotice is the place beside a form's submit for what the form's
+// component (static/js/components/form.js) says there: that a save waits for
+// uploads. A screen reader reads it out, though the form is busy meanwhile
+// and a busy element's changes can go unread: it isn't busy itself.
+templ SubmitNotice() {
+	<p class="ir-submit-notice" role="status" aria-busy="false"><span x-text="submitNotice"></span></p>
+}

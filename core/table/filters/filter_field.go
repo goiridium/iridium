@@ -1,6 +1,9 @@
 package filters
 
-import "github.com/a-h/templ"
+import (
+	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/internal/words"
+)
 
 type FilterField struct {
 	ID                 string
@@ -25,7 +28,7 @@ func NewFilterField(name string) *FilterField {
 		NameStr:            name,
 		ValueArr:           []string{},
 		ValidationMessages: []string{},
-		LabelStr:           name,
+		LabelStr:           words.Label(name),
 		AttributesMap:      make(map[string]any),
 	}
 }

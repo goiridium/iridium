@@ -16,15 +16,18 @@ func withCleanRegistry(t *testing.T) {
 	previousAssets := reg.assets
 	previousByURL := reg.byURL
 	previousSeen := reg.seen
+	previousBuildID := reg.buildID
 	reg.assets = nil
 	reg.byURL = map[string]*Asset{}
 	reg.seen = nil
+	reg.buildID = ""
 	reg.mu.Unlock()
 	t.Cleanup(func() {
 		reg.mu.Lock()
 		reg.assets = previousAssets
 		reg.byURL = previousByURL
 		reg.seen = previousSeen
+		reg.buildID = previousBuildID
 		reg.mu.Unlock()
 	})
 }

@@ -21,3 +21,11 @@ func NewStandaloneContactPage() page.IPage {
 		})
 	return pages.NewStandaloneFormPage[City]("Contact", "contact", contact)
 }
+
+// NewFeedbackForm is the dialog of the modern panel's user menu, for
+// modern_sidebar.spec.ts.
+func NewFeedbackForm() *form.FormDefinitionResolvable[City] {
+	return form.New[City](nil).
+		Schema(fields.NewInput[City]("Notes").Label("Feedback")).
+		Action(func(*ctxform.FormSubmit[City]) error { return nil })
+}

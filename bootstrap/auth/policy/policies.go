@@ -1,13 +1,16 @@
 package policy
 
 import (
+	"net/http"
 	"reflect"
+	"runtime/debug"
 	"sync"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 )
 
 // Policy decides the abilities on one model type. The gate calls Authorize
@@ -102,11 +105,15 @@ func HasPolicy(model any) bool {
 
 // Check runs the policy's check for an ability, as the gate does, without the
 // registry or the Before and After hooks. A check that panics denies, and the
-// panic is logged.
+// panic is reported (config ErrorReporter).
 func Check(policy Policy, ability string, ctx ctxbase.CustomContext, args ...any) (response auth.Response, defined bool) {
 	defer func() {
 		if r := recover(); r != nil {
-			logger.Error("policy check for %q panicked, so it denied access: %v", ability, r)
+			var request *http.Request
+			if ctx != nil {
+				request = ctx.GetRequest()
+			}
+			report.Errorf(request, "policy check for %q denied access: %w", ability, &report.Panic{Value: r, Stack: debug.Stack()})
 			response, defined = auth.Deny(""), true
 		}
 	}()

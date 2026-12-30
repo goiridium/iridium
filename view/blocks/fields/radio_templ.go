@@ -58,7 +58,7 @@ func (r *Radio) Component() templ.Component {
 		// other fields' label row (tooltip, required icon, description). A
 		// <label> can't point at a group, so the fieldset names it instead.
 		labelledBy := ""
-		if r.GetLabel() != "" || r.GetTooltip() != "" || (r.IsRequired() && !r.ShouldHideRequired()) {
+		if r.GetLabel() != "" {
 			labelledBy = LabelID(r.GetID())
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"ir-radio-field\">")
@@ -158,7 +158,7 @@ func (r *Radio) Component() templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "fieldset", csp.WithHTMXNonce(ctx, withValidationAttrs(r, fieldsetAttrs)))
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "fieldset", csp.WithHTMXNonce(ctx, controlAttrs(r, fieldsetAttrs)))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

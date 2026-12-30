@@ -3,9 +3,11 @@ package ctxbase
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/goiridium/iridium/config"
@@ -13,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/internal/routeparam"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -224,6 +227,50 @@ func (a *Context) Reload() {
 	a.Writer.Header().Set("HX-Location", string(payload))
 }
 
+// widgetRefresh starts the name of the client event that asks a widget of the
+// page to render again. The widget's slug follows.
+const widgetRefresh = "iridium-refresh-widget:"
+
+// RefreshWidget renders one of the page's header or footer widgets again, by
+// the name it was given (tablewidget.New("people", ...)), through the
+// widget's own routes and their checks. Reload renders the whole page and
+// starts every form on it afresh: a date, a choice or a repeater row that
+// isn't saved yet is gone. This leaves the rest of the page as it is. Call it
+// once for each widget to refresh.
+//
+// A table keeps its page, sort, search and selection. A form starts afresh. A
+// widget that is hidden from the user now leaves the page, but one that was
+// hidden when the page loaded isn't there to refresh: Reload shows it.
+//
+// It's for the callbacks of the page: those of its actions, its form or table
+// and its widgets. A name none of its widgets has fails the request in
+// development, and is logged elsewhere. After a save, a form whose hook calls
+// it leaves the page in place, as with DisableReloadAfterSubmit.
+func (a *Context) RefreshWidget(name string) {
+	widgets, _ := a.Request.Context().Value(ctxkeys.PageWidgets).(map[string]string)
+	slug, ok := widgets[strings.Trim(name, "/")]
+	if !ok {
+		names := "none"
+		if len(widgets) > 0 {
+			names = strings.Join(slices.Sorted(maps.Keys(widgets)), ", ")
+		}
+		logger.Assert("RefreshWidget(%q): the page this request belongs to has no header or footer widget of that name. Its widgets: %s.", name, names)
+		return
+	}
+	a.Trigger(widgetRefresh+slug, nil)
+}
+
+// RefreshesWidget reports whether the response with the header h refreshes a
+// widget (RefreshWidget).
+func RefreshesWidget(h http.Header) bool {
+	for name := range triggersIn(h) {
+		if strings.HasPrefix(name, widgetRefresh) {
+			return true
+		}
+	}
+	return false
+}
+
 // HardReload triggers a full page reload of the page the request came from,
 // re-fetching all scripts and layout: from an action, the page it was clicked
 // on (HX-Current-Url), not the action's own URL. Works for both HTMX and
@@ -268,7 +315,22 @@ func AddTrigger(h http.Header, key string, value any) {
 	if value == nil {
 		value = map[string]any{}
 	}
+	triggers := triggersIn(h)
+	triggers[key] = value
+	setTriggers(h, triggers)
+}
 
+// MergeTriggers adds the client events in the HX-Trigger header of from to
+// those in h's.
+func MergeTriggers(h, from http.Header) {
+	triggers := triggersIn(h)
+	maps.Copy(triggers, triggersIn(from))
+	setTriggers(h, triggers)
+}
+
+// triggersIn returns the client events in h's HX-Trigger header with their
+// details.
+func triggersIn(h http.Header) map[string]any {
 	var triggers map[string]any
 
 	if existing := h.Get("HX-Trigger"); existing != "" {
@@ -287,9 +349,10 @@ func AddTrigger(h http.Header, key string, value any) {
 	if triggers == nil {
 		triggers = make(map[string]any)
 	}
+	return triggers
+}
 
-	triggers[key] = value
-
+func setTriggers(h http.Header, triggers map[string]any) {
 	data, err := json.Marshal(triggers)
 	if err != nil {
 		return

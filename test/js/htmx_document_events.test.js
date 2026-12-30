@@ -142,7 +142,7 @@ test('a modal opens for content reported on document', () => {
     };
     documentRef.getElementById = id => (id === 'modal-content' ? content : null);
     const previousWindow = globalThis.window;
-    globalThis.window = { addEventListener() {}, removeEventListener() {}, requestAnimationFrame: callback => callback() };
+    globalThis.window = { addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, requestAnimationFrame: callback => callback() };
     try {
         withDocument(documentRef, () => {
             const modal = createModal();

@@ -2,9 +2,9 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ISelectNativeBlock interface {
@@ -57,15 +57,15 @@ func (snb *SelectNativeBlock) HasOption(key string) bool {
 	return ok
 }
 
-// ShowsEmptyOption reports whether the select starts with an empty option:
-// when it is optional, so it can be cleared, and when value is not one of its
-// options, so the browser shows (and submits) nothing rather than falling
-// back to the first option.
+// ShowsEmptyOption reports whether the select has an empty option of its own:
+// when it is optional, so it can be cleared, and when it has no value, so the
+// browser shows (and submits) nothing rather than falling back to the first
+// option.
 func (snb *SelectNativeBlock) ShowsEmptyOption(value string, required bool) bool {
 	if snb.HasOption("") {
 		return false
 	}
-	return !required || !snb.HasOption(value)
+	return !required || value == ""
 }
 
 func (snb *SelectNativeBlock) GetPlaceholder() string {
@@ -73,5 +73,5 @@ func (snb *SelectNativeBlock) GetPlaceholder() string {
 }
 
 func (snb *SelectNativeBlock) BlockComponent(block ISelectNativeBlock) templ.Component {
-	return registry.MustResolveTypedView(views.SelectNativeBlock, block)
+	return registry.MustResolveTypedView(viewname.SelectNativeBlock, block)
 }

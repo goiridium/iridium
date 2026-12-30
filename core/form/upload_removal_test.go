@@ -10,6 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
@@ -262,4 +263,112 @@ func TestRemovingARecordsFileThatLeftStorage(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A form whose model comes from FillModel, with no driver (a settings page,
+// say), refused to remove the file that model holds: the upload route took
+// the form for one with no record, so the file wasn't the record's own. The
+// removal answered 400 ("Error during remove"), and the uploader listed the
+// old file beside the one replacing it.
+func TestAFormFilledByFillModelRemovesItsStoredFile(t *testing.T) {
+	type harness struct {
+		uploads    *promotionFileDriver
+		saved      []string
+		mux        *http.ServeMux
+		checkpoint *form.FormConcrete
+		cookies    []*http.Cookie
+	}
+	setUp := func(t *testing.T) *harness {
+		configureStatefulForms(t)
+		batch.RegisterUserType[lockedAttachmentModel]()
+		viewdefaults.RegisterDefaultViews()
+		h := &harness{uploads: newPromotionFileDriver("upload-2"), mux: http.NewServeMux()}
+		h.uploads.storage["stored-1"] = &files.FileReadData{}
+		definition := form.New[lockedAttachmentModel](nil).
+			ID("settings").
+			FillModel(func(*ctxform.FormSubmit[lockedAttachmentModel]) (*lockedAttachmentModel, error) {
+				return &lockedAttachmentModel{Name: "settings", Document: "stored-1"}, nil
+			}).
+			Schema(
+				fields.NewInput[lockedAttachmentModel]("Name"),
+				fields.NewFileUpload[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
+			).
+			Action(func(ctx *ctxform.FormSubmit[lockedAttachmentModel]) error {
+				model, err := ctx.FormModel()
+				if err != nil {
+					return err
+				}
+				h.saved = append(h.saved, model.Document)
+				return nil
+			})
+		resolvable := form.NewFormResolvable("settings", definition)
+		form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(h.mux))
+		h.checkpoint, h.cookies = renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/settings/form", nil))
+		return h
+	}
+	remove := func(t *testing.T, h *harness, fileID string) *httptest.ResponseRecorder {
+		t.Helper()
+		var body bytes.Buffer
+		writer := multipart.NewWriter(&body)
+		if err := writer.WriteField(form.StateFieldName, h.checkpoint.StateTokenStr); err != nil {
+			t.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		request := httptest.NewRequest(http.MethodPost, "/settings/form/upload?feid=settings&_method=DELETE&id="+fileID, &body)
+		request.Header.Set("Content-Type", writer.FormDataContentType())
+		request.Header.Set("Upload-File-Name", "Document")
+		for _, cookie := range h.cookies {
+			request.AddCookie(cookie)
+		}
+		response := httptest.NewRecorder()
+		h.mux.ServeHTTP(response, request)
+		return response
+	}
+	save := func(t *testing.T, h *harness, document string) *httptest.ResponseRecorder {
+		t.Helper()
+		request := statefulFormRequest[lockedAttachmentModel](t, http.MethodPost, "/settings/form/action?feid=settings", h.checkpoint, h.cookies, "",
+			url.Values{"Name": {"settings"}, "Document": {document}}, []string{"Document"}, nil)
+		request.Header.Set("HX-Request", "true")
+		request.Header.Set("HX-Current-URL", "/settings")
+		response := httptest.NewRecorder()
+		h.mux.ServeHTTP(response, request)
+		return response
+	}
+
+	t.Run("removed", func(t *testing.T) {
+		h := setUp(t)
+		if response := remove(t, h, "stored-1"); response.Code != http.StatusOK {
+			t.Fatalf("remove: status %d %q", response.Code, firstBodyLine(response.Body.String()))
+		}
+	})
+	t.Run("removed, then saved with a new file", func(t *testing.T) {
+		h := setUp(t)
+		if response := remove(t, h, "stored-1"); response.Code != http.StatusOK {
+			t.Fatalf("remove: status %d %q", response.Code, firstBodyLine(response.Body.String()))
+		}
+		if response := save(t, h, "upload-2"); response.Code != http.StatusOK {
+			t.Fatalf("save: status %d %q", response.Code, firstBodyLine(response.Body.String()))
+		}
+		if len(h.saved) != 1 || h.saved[0] != "upload-2" {
+			t.Fatalf("saved %v; want the new file", h.saved)
+		}
+	})
+	t.Run("saved with the file kept", func(t *testing.T) {
+		h := setUp(t)
+		if response := save(t, h, "stored-1"); response.Code != http.StatusOK {
+			t.Fatalf("save: status %d %q", response.Code, firstBodyLine(response.Body.String()))
+		}
+		if len(h.saved) != 1 || h.saved[0] != "stored-1" {
+			t.Fatalf("saved %v; want the stored file", h.saved)
+		}
+	})
+	t.Run("someone else's file is still refused", func(t *testing.T) {
+		h := setUp(t)
+		h.uploads.storage["stored-other"] = &files.FileReadData{}
+		if response := remove(t, h, "stored-other"); response.Code != http.StatusBadRequest {
+			t.Fatalf("remove another record's file: status %d; want 400", response.Code)
+		}
+	})
 }

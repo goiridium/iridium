@@ -19,8 +19,8 @@ templ (tb *TabButtons) Component() {
         {{return}}
     }
 	{{ tabsClass, tabsAttrs := MergeClass("ir-tabs", WithoutOwnAttribute(tb.AttributesMap, "x-data", "Tab buttons")) }}
-	<div class={ tabsClass } x-data="{value : ''}" { csp.WithHTMXNonce(ctx, tabsAttrs)... }>
-		<nav role="tablist" aria-orientation="horizontal" class="w-full" x-wheel-scroll>
+	<div class={ tabsClass } x-data="{currentTab: ''}" { csp.WithHTMXNonce(ctx, tabsAttrs)... }>
+		<nav role="tablist" aria-orientation="horizontal" class="w-full" x-wheel-scroll x-tab-keys>
 			for _, option := range tb.OptionsMap.Items() {
 				{{
 					if option.Key == "" {

@@ -95,6 +95,10 @@ type Field struct {
 type Filter struct {
 	Name   string
 	Values []string
+	// Exact asks for the default filter even where a custom one is registered
+	// under Name. A field's Unique sets it: a custom filter that matches part
+	// of the text can't tell whether a value is taken.
+	Exact bool
 }
 
 func (f Filter) Get() string {
@@ -114,6 +118,14 @@ func (f Filter) GetAll() []string {
 // it when its routes are registered.
 type IFilterChecker interface {
 	CheckFilter(name string) error
+}
+
+// IColumnChecker is implemented by a driver that can tell, before any query,
+// whether it stores a field of the model: CheckColumn returns an error for one
+// it doesn't, such as a gorm:"-" field. A form checks its Unique fields with it
+// when its routes are registered.
+type IColumnChecker interface {
+	CheckColumn(name string) error
 }
 
 // legacyRangeSeparator joined a range time filter's dates before they were

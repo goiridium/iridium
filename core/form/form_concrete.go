@@ -4,9 +4,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/iridium/id"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type FormConcrete struct {
@@ -39,6 +39,10 @@ type FormConcrete struct {
 	StateRevision            uint64
 	StateDraftIDStr          string
 	StateDirtyBool           bool
+	// StateCreatesBool marks a create form's draft, which has no record
+	// until a save creates one. A create form that stays on its page after
+	// a save comes back as a fresh one, for the next record.
+	StateCreatesBool bool
 	// ModalHeaderObj when non-nil signals that this form is being
 	// rendered inside a modal dialog. The form view itself ignores it
 	// but it s a signal to swap out the view used to render itself.
@@ -46,5 +50,5 @@ type FormConcrete struct {
 }
 
 func (fi *FormConcrete) Component() templ.Component {
-	return registry.MustResolveTypedView(views.FormViewBase, fi)
+	return registry.MustResolveTypedView(viewname.FormViewBase, fi)
 }

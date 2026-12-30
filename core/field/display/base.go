@@ -18,14 +18,18 @@ import (
 	stdcontext "context"
 	"errors"
 	"io"
-	"strings"
+	"reflect"
 
 	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -39,6 +43,7 @@ type base[T core.Model] struct {
 	// stateSetter names the setter state was given to, for its error.
 	stateSetter string
 	format      func(value string, ctx *ctxform.Field[T]) (string, error)
+	options     tools.Resolvable[*ctxform.Field[T], collections.IOrderedMap[string, string]]
 	placeholder tools.Resolvable[*ctxform.Field[T], string]
 	copyable    tools.Resolvable[*ctxform.Field[T], bool]
 }
@@ -58,8 +63,9 @@ func (b base[T]) copy() base[T] {
 func (b *base[T]) resolve(ctx *ctxform.Field[T], view func(f Field, ctx *ctxform.Field[T]) (templ.Component, error)) field.IField {
 	resolved := b.custom.Resolve(ctx)
 	cc, ok := resolved.(*fields.CustomConcrete)
-	if !ok {
-		// An app's resolver override returned another field: render it.
+	if !ok || cc == nil {
+		// An app's resolver override returned another field: render it. Or
+		// the resolver failed, which the form answers for.
 		return resolved
 	}
 	cc.TemplComponent = templ.ComponentFunc(func(renderCtx stdcontext.Context, w io.Writer) error {
@@ -96,12 +102,22 @@ func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) (Field
 		}
 		raw = state
 	}
+	labels := format.Labels{
+		OptionsMap: b.options.Get(ctx),
+		BoolBool:   b.state == nil && fieldutil.HoldsBool(reflect.TypeFor[T](), cc.DataPathStr),
+	}
+	if len(raw) == 0 {
+		raw = []string{""} // Shown only when an option labels it.
+	}
 	values := make([]Value, 0, len(raw))
 	for _, value := range raw {
-		if strings.TrimSpace(value) == "" {
-			continue
+		text, labelled := labels.Label(ctxbase.RequestContext(ctx), value)
+		if !labelled {
+			if format.IsBlank(value) {
+				continue
+			}
+			text = value
 		}
-		text := value
 		if b.format != nil {
 			formatted, err := b.format(value, ctx)
 			if err != nil {
@@ -121,6 +137,16 @@ func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) (Field
 		return Field{}, errSkipped
 	}
 	return shown, nil
+}
+
+func (b *base[T]) setOptions(options []collections.Pair[string, string]) {
+	tools.SetFieldValue(&b.options, collections.IOrderedMap[string, string](collections.NewOrderedMapFromPairs(options)))
+}
+
+func (b *base[T]) setOptionsFn(fn func(ctx *ctxform.Field[T]) ([]collections.Pair[string, string], error)) {
+	tools.SetFieldCallback(&b.options, "OptionsFn", tools.MapFn(fn, func(options []collections.Pair[string, string]) collections.IOrderedMap[string, string] {
+		return collections.NewOrderedMapFromPairs(options)
+	}))
 }
 
 // errSkipped stops the render of a display field once a callback has failed

@@ -37,6 +37,7 @@ func configureStatefulForms(t *testing.T) {
 	})
 
 	cfg := config.New()
+	cfg.TimeZone = previousConfig.TimeZone // The test may have pinned one.
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	apptest.SetConfig(cfg)

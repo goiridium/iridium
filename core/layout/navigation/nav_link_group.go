@@ -12,8 +12,8 @@ import (
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 // NavLinkGroup is a node in the sidebar navigation tree. It is recursive: each
@@ -28,7 +28,8 @@ type NavLinkGroup struct {
 	SubGroups []*NavLinkGroup
 	// BranchPrefix is the URL every page of a resource lives under: the
 	// group is the current branch on any of them, its record pages (which
-	// aren't in the sidebar) included.
+	// aren't in the sidebar) included. It is empty for a resource at the
+	// panel's root, which every other page is under too.
 	BranchPrefix string
 	// routeParams names the route values the subtree's visible links are
 	// filled from, including links left out because the request had none.
@@ -155,7 +156,8 @@ func buildNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, 
 	}
 
 	branchPrefix := ""
-	if isResource {
+	// Every page of the panel is under a resource at its root.
+	if isResource && strings.Trim(navEle.GetSlug(), "/") != "" {
 		branchPrefix = routes.Join(prefix, navEle.GetSlug())
 	}
 	return &NavLinkGroup{
@@ -169,7 +171,7 @@ func buildNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, 
 }
 
 func (nlc *NavLinkGroup) Component() templ.Component {
-	return registry.MustResolveTypedView(views.NavLinkGroup, nlc)
+	return registry.MustResolveTypedView(viewname.NavLinkGroup, nlc)
 }
 
 func (ml *NavLinkGroup) HasSubLinks() bool {

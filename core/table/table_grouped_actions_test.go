@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/tableactions"
+	routes2 "github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -59,8 +60,8 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 	if len(mux.routes) != 1 {
 		t.Fatalf("expected one grouped action route, got %d", len(mux.routes))
 	}
-	if !strings.Contains(mux.routes[0], "{id}") {
-		t.Fatalf("expected registered route %q to include {id}", mux.routes[0])
+	if row := "{" + routes2.TableRowParam + "}"; !strings.Contains(mux.routes[0], row) {
+		t.Fatalf("expected registered route %q to include %s", mux.routes[0], row)
 	}
 
 	model := groupedActionTestModel{ID: "row-123"}
@@ -73,8 +74,8 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 	if !strings.Contains(got, "/row-123/") {
 		t.Fatalf("expected grouped action hx-post to include row id, got %q", got)
 	}
-	if strings.Contains(got, "{id}") {
-		t.Fatalf("expected grouped action hx-post to resolve {id}, got %q", got)
+	if strings.Contains(got, "{") {
+		t.Fatalf("expected grouped action hx-post to resolve the row's ID, got %q", got)
 	}
 }
 

@@ -1,15 +1,16 @@
 import 'htmx.org/dist/ext/hx-preload';
 import 'htmx.org/dist/ext/hx-alpine-compat';
 import 'htmx.org/dist/ext/hx-download';
-import anchor from '@alpinejs/anchor'
-import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
 import sort from '@alpinejs/sort'
 import "./utils/general.js"
+import { registerAnchorDirective } from './utils/anchor.js';
 import { registerMobileStore } from "./utils/mobile.js";
 import { registerShortcutDirective } from "./utils/shortcut.js";
 import { registerLocalTimeDirective } from './utils/local_time.js';
 import { registerWheelScrollDirective } from './utils/wheel_scroll.js';
+import { registerTabKeysDirective } from './utils/tab_keys.js';
+import { registerRevealFocusDirective } from './utils/reveal_focus.js';
 import { registerDarkMode } from "./utils/dark_mode.js";
 import { registerThemeSwitcher } from "./utils/theme.js";
 import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
@@ -33,6 +34,7 @@ import toastItem from "./components/toast_item.js"
 import persistedNotifications, { persistedNotificationItem } from "./components/persisted_notifications.js"
 import sidebar from "./components/sidebar.js"
 import sidebarControls from "./components/sidebar_controls.js"
+import headerMore from "./components/header_more.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import { select } from "./components/select.js"
 import selectOption from "./components/select_option.js"
@@ -47,6 +49,7 @@ import navBar from './components/nav_bar.js';
 import tabContainer from './components/tab_container.js';
 import tabButton from './components/tab_button.js';
 import tabFilter from './components/tab_filter.js';
+import widget from './components/widget.js';
 import wizard from './components/wizard.js';
 import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
@@ -61,13 +64,17 @@ import { registerBadgePulse } from './utils/badge_pulse.js';
 import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { prepareDragCopies } from './utils/drag_copy.js';
 import { ignoreCancelledTransitions } from './utils/alpine_transitions.js';
+import { registerCollapse } from './utils/alpine_collapse.js';
 import { registerStableRefs } from './utils/alpine_refs.js';
+import { registerPresses } from './utils/after_press.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
-import { renderSafeHtml } from './utils/safe_html.js';
-import { errorResponseDescription } from './utils/request_errors.js';
+import { registerBuildCheck } from './utils/build.js';
+import { renderToastMarkup } from './utils/toast_markup.js';
+import { errorResponseDescription, isRefusedForItsUser, NETWORK_ERROR_TOAST_ID, requestErrorToastID } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
+import { registerResponseToasts } from './utils/server_toasts.js';
 import { registerTabStrips } from './utils/tab_strips.js';
 import { registerLazyCharts } from './utils/lazy_charts.js';
 import { statCount } from './components/stat_count.js';
@@ -155,24 +162,25 @@ export function init(Alpine, htmx) {
 
     // Alpine
     window.Alpine = Alpine;
-    Alpine.plugin(anchor)
-    Alpine.plugin(collapse)
+    registerCollapse(Alpine)
     Alpine.plugin(focus)
     Alpine.plugin(sort)
     prepareDragCopies();
     registerStableRefs(Alpine);
     // On the Alpine the entry starts: the CSP entry's is not alpinejs's.
+    registerAnchorDirective(Alpine);
     registerShortcutDirective(Alpine);
     registerLocalTimeDirective(Alpine);
     registerWheelScrollDirective(Alpine);
+    registerTabKeysDirective(Alpine);
+    registerRevealFocusDirective(Alpine);
     Alpine.magic('iridiumT', () => translator.t);
 
-    // safe-html: a DOMPurify-sanitized replacement for x-html.
-    // This is in use for notifications only currently.
-    Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) => {
-        const getHtml = evaluateLater(expression);
+    // x-toast-html: shows the HTML the server rendered for a toast.
+    Alpine.directive('toast-html', (el, { expression }, { evaluateLater, effect }) => {
+        const getMarkup = evaluateLater(expression);
         effect(() => {
-            getHtml(html => renderSafeHtml(el, html));
+            getMarkup(markup => renderToastMarkup(el, markup, { Alpine, htmx }));
         });
     });
 
@@ -186,11 +194,14 @@ export function init(Alpine, htmx) {
     registerFieldBroadcasts();
     registerLiveRequestCoordinator();
     registerFormStateCoordinator();
+    registerResponseToasts(htmx);
     registerGlobalPopoverCloseEvents();
+    registerPresses();
     registerLoadingBar();
     registerBadgePulse();
     registerTabStrips();
     registerPageNavigationFeedback();
+    registerBuildCheck();
     registerServerStateReconciliation();
     registerHtmxAlpineProcessing(Alpine, htmx);
     registerAlpineMorphMatching(htmx);
@@ -213,6 +224,7 @@ export function init(Alpine, htmx) {
     Alpine.data('persisted_notification_item', persistedNotificationItem);
     Alpine.data('global_sidebar', sidebar);
     Alpine.data('global_sidebar_controls', sidebarControls);
+    Alpine.data('global_header_more', headerMore);
     Alpine.data('global_confirm_dialog', confirmDialog);
     Alpine.data('global_sse', sse);
     Alpine.data('global_form', form);
@@ -230,6 +242,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_tab_container', tabContainer);
     Alpine.data('global_tab_button', tabButton);
     Alpine.data('global_tab_filter', tabFilter);
+    Alpine.data('global_widget', widget);
     Alpine.data('global_wizard', wizard);
     Alpine.data('global_tooltip', tooltip);
     Alpine.data('global_form_card', formCard);
@@ -276,12 +289,14 @@ export function init(Alpine, htmx) {
     onHtmxEvent('htmx:response:error', function(evt) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.headers.get('X-Iridium-Validation') === 'true') return;
+        if (isRefusedForItsUser(ctx)) return;
 
         const errorMessage = errorResponseDescription(ctx, t('ui.request.processing'));
 
         // Dispatch event notification window
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
+                id: requestErrorToastID(ctx?.response?.status, errorMessage),
                 type: 'error',
                 description: errorMessage,
                 message: t('ui.request.error'),
@@ -292,6 +307,7 @@ export function init(Alpine, htmx) {
     onHtmxEvent('htmx:error', function() {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
+                id: NETWORK_ERROR_TOAST_ID,
                 type: 'error',
                 description: t('ui.request.network_error'),
                 message: t('ui.request.failed'),

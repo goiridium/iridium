@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	componentsconfig "github.com/goiridium/iridium/core/field/fields/config"
@@ -67,6 +68,55 @@ func TestFileUploadSendsItsSizeLimitToTheByte(t *testing.T) {
 	}
 	if markup := output.String(); !strings.Contains(markup, `data-max-file-size="4000B"`) {
 		t.Fatalf("expected a limit of 4000 bytes, got %s", markup)
+	}
+}
+
+// The uploader is told the limit that holds: a request of the app carries less
+// than this field's own limit.
+func TestFileUploadSendsTheLimitOfARequestWhenItIsSmaller(t *testing.T) {
+	cfg := config.New()
+	cfg.MaxMultiPartFormSizeBytes = 32 << 20
+	for own, want := range map[int64]string{
+		100 << 20: `data-max-file-size="32505856B"`,
+		0:         `data-max-file-size="32505856B"`,
+		5 << 20:   `data-max-file-size="5242880B"`,
+	} {
+		uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
+			BaseFormFieldConcrete:    field.NewBaseFormFieldConcrete("film"),
+			FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{MaxFileSizeBytesInt: own},
+		}}
+		var output bytes.Buffer
+		if err := fileUploadInner(uploader).Render(config.NewContext(context.Background(), cfg), &output); err != nil {
+			t.Fatalf("render file uploader: %v", err)
+		}
+		if markup := output.String(); !strings.Contains(markup, want) {
+			t.Errorf("a limit of %d bytes: want %s in %s", own, want, markup)
+		}
+	}
+}
+
+// The uploader is told how to name the types to the user: by extension, or as
+// the app says.
+func TestFileUploadSendsTheNamesOfItsTypes(t *testing.T) {
+	types := []string{"application/pdf", "application/msword"}
+	for name, tc := range map[string]struct {
+		config nested.FileUploadConfigConcrete
+		want   string
+	}{
+		"by extension":       {nested.FileUploadConfigConcrete{AllowedMIMETypesArr: types}, `data-accepted-type-names="[&#34;.pdf&#34;,&#34;.doc&#34;]"`},
+		"by the app's names": {nested.FileUploadConfigConcrete{AllowedMIMETypesArr: types, AcceptLabelsArr: []string{"PDF", "Word"}}, `data-accepted-type-names="[&#34;PDF&#34;,&#34;Word&#34;]"`},
+	} {
+		uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
+			BaseFormFieldConcrete:    field.NewBaseFormFieldConcrete("contract"),
+			FileUploadConfigConcrete: &tc.config,
+		}}
+		var output bytes.Buffer
+		if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+			t.Fatalf("%s: render file uploader: %v", name, err)
+		}
+		if markup := output.String(); !strings.Contains(markup, tc.want) {
+			t.Errorf("%s: want %s in %s", name, tc.want, markup)
+		}
 	}
 }
 

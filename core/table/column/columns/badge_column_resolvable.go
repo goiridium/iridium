@@ -5,6 +5,7 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
@@ -15,6 +16,7 @@ import (
 type BadgeColumnResolvable[T core.Model] struct {
 	column.ColumnResolvable[T]
 	BadgeColumnCellResolvable[T]
+	OptionsMap tools.Resolvable[*ctxdriver.Column, collections.IOrderedMap[string, string]]
 }
 
 func NewBadge[T core.Model](name string) *BadgeColumnResolvable[T] {
@@ -25,6 +27,22 @@ func NewBadge[T core.Model](name string) *BadgeColumnResolvable[T] {
 }
 
 // Local
+
+// Options shows the label of the option whose key is the cell's value, for a
+// column that stores a key: the options its select field or filter offers. A
+// value that isn't among them is shown as it is. Callbacks, such as VariantFn
+// and CustomColorFn, sorting and searching keep the stored value; a StateFn's
+// answer is looked up too.
+func (bcr *BadgeColumnResolvable[T]) Options(options []collections.Pair[string, string]) *BadgeColumnResolvable[T] {
+	setOptions(&bcr.OptionsMap, options)
+	return bcr
+}
+
+// OptionsFn is the per-request variant of Options.
+func (bcr *BadgeColumnResolvable[T]) OptionsFn(fn func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error)) *BadgeColumnResolvable[T] {
+	setOptionsFn(&bcr.OptionsMap, fn)
+	return bcr
+}
 
 func (bcr *BadgeColumnResolvable[T]) PrefixIcon(i *icon.Icon) *BadgeColumnResolvable[T] {
 	tools.SetFieldValue(&bcr.PrefixIconObj, i)
@@ -88,13 +106,14 @@ func (tcr *BadgeColumnResolvable[T]) State(value string) *BadgeColumnResolvable[
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
+// A field that holds a list gives its items as one text ("lighting, sale"), and one by one in ctx.Values.
 func (tcr *BadgeColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxdriver.TableCell[T]) (string, error)) *BadgeColumnResolvable[T] {
 	tcr.StateCallbackFn = column.StateCallback("StateFn", fn)
 	return tcr
 }
 
 // StateFnAs is StateFn for a value read as the type S its callback names: a time.Time for a time, an int for a
-// count. A value that doesn't read as an S is shown as it is.
+// count, a []string for a list. A value that doesn't read as an S is shown as it is.
 func (tcr *BadgeColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(value S, ctx *ctxdriver.TableCell[T]) (string, error)) *BadgeColumnResolvable[T] {
 	tcr.StateCallbackFn = column.StateCallback("StateFnAs", column.TypedState(fn))
 	return tcr
@@ -102,7 +121,7 @@ func (tcr *BadgeColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(valu
 
 // Relationship names a relation this column reads, so the driver loads it with the rows (the GORM driver preloads
 // it). Use it when the key isn't a path through the relation, as for a CustomColumn showing the relation's fields
-// from its StateFn; a dotted key ("Region.Name") already loads its first part.
+// from its StateFn; a dotted key ("Customer.Company.Name") already loads each relation it passes through.
 func (tcr *BadgeColumnResolvable[T]) Relationship(name string) *BadgeColumnResolvable[T] {
 	tcr.RelationshipNameStr = name
 	return tcr
@@ -152,7 +171,8 @@ func (tcr *BadgeColumnResolvable[T]) ClickToCopy(on ...bool) *BadgeColumnResolva
 	return tcr
 }
 
-// Label allows you to provide a label for this column.
+// Label sets the column's heading. Without one, the heading is the column's
+// name in words: "First name" for FirstName, "City" for Address.City.
 func (tcr *BadgeColumnResolvable[T]) Label(label string) *BadgeColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr

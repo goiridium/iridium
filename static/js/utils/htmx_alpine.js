@@ -1,3 +1,4 @@
+import { alpineIsWaiting } from './alpine_start.js';
 import { onHtmxEvent } from './htmx_events.js';
 import { followRepeaterRows, isOtherRow } from './repeater_rows.js';
 
@@ -143,25 +144,28 @@ export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalT
         // HTMX 4 emits before:settle after inserting the nodes but before it
         // processes them. Initialising here prevents Alpine from evaluating a
         // child expression without the new component's parent state.
-        if (typeof root.matches === 'function') Alpine.initTree(root);
+        if (typeof root.matches === 'function' && !alpineIsWaiting()) Alpine.initTree(root);
     };
 
-    const isMorphSwap = (detail, target) => {
+    const swapStyle = (detail, target) => {
         const task = (Array.isArray(detail.tasks) ? detail.tasks : [])
             .find(candidate => candidate?.target === target || candidate?.target === `#${target.id}`);
-        const style = task?.swapSpec?.style || String(detail.ctx?.swap || '').trim().split(/\s+/)[0];
-        return /Morph$/.test(style || '');
+        return task?.swapSpec?.style || String(detail.ctx?.swap || '').trim().split(/\s+/)[0] || '';
     };
 
     const handleBeforeSwap = event => {
         const detail = event.detail ?? {};
         const target = detail.ctx?.target || detail.target || event.target;
         if (!target?.matches?.('[data-content]')) return;
+        const style = swapStyle(detail, target);
         // A morph (ctx.Reload's soft reload) keeps the existing nodes, and
         // alpine-compat copies each old node's Alpine scope onto its
         // replacement. Destroying the tree first would leave every kept
         // component without state, so only tear down replacing swaps.
-        if (isMorphSwap(detail, target)) return;
+        if (/Morph$/.test(style)) return;
+        // htmx announces the swap of an answer it won't swap too, an error
+        // page under config.noSwap, and the page stays on screen.
+        if (style === 'none') return;
 
         // Panel navigation replaces the page, rather than updating the
         // current form. Destroy the outgoing Alpine tree before the new one

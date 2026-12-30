@@ -32,6 +32,20 @@ func newPagedActionsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 		NavHidden()
 }
 
+// newClickToSelectPage is a table whose rows a click selects, without actions
+// for them, a title or a top bar, for the specs of what opens above its rows.
+func newClickToSelectPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("click-to-select", "click-to-select", table.New[City](driver).
+		ClickToSelect().
+		Columns(
+			columns.NewText[City]("Name").Sortable(),
+			columns.NewText[City]("Population").Numeric(),
+		)).
+		Title("Cities a click selects").
+		Description("No title, top bar or bulk actions").
+		NavHidden()
+}
+
 func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(

@@ -112,16 +112,20 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 		doc := renderDocument(t, NewInput(input).Component())
 		badge := doc.Find(`.ir-validation-badge`)
 		for attribute, want := range map[string]string{
-			"@focus":          "show",
-			"@click":          "show",
-			"@blur":           "hide",
-			"@keydown.escape": "hide",
-			":aria-expanded":  "open",
-			"aria-label":      "All errors (2)",
+			"@focus":         "show",
+			"@click":         "show",
+			"@blur":          "hide",
+			":aria-expanded": "open",
+			"aria-label":     "All errors (2)",
 		} {
 			if got, _ := badge.Attr(attribute); got != want {
 				t.Errorf("badge %s = %q, want %q", attribute, got, want)
 			}
+		}
+		// Escape reaches it as every popup, before a modal it is in.
+		list := badge.Closest(`[x-data="global_validation_popover"]`)
+		if got, _ := list.Attr("@iridium:popover-close-all.window"); got != "closeForEscape($event)" {
+			t.Errorf("Escape runs %q in the list, want closeForEscape($event)", got)
 		}
 	})
 

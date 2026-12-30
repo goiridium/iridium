@@ -1,4 +1,9 @@
+import { t } from '../utils/i18n.js';
 import { motionDuration, motionIsDisabled } from '../utils/motion.js';
+import { sendsToSignIn } from '../utils/request_errors.js';
+import { readStorage, writeStorage } from '../utils/storage.js';
+import { isToastMarkup, markupOf, toastMarkup } from '../utils/toast_markup.js';
+import { isHtmxNavigationRequest } from './form.js';
 
 const COLLAPSED_PREVIEW_COUNT = 3;
 const COLLAPSED_SCALE_STEP = 0.06;
@@ -20,6 +25,21 @@ const TOAST_POSITIONS = new Set(['top-left', 'top-right', 'bottom-left', 'bottom
 // toasts the user can actually see get a FLIP animation — keeping the
 // compositor from juggling hundreds of off-screen layers at once.
 const REFLOW_CULL_PADDING = 80;
+
+// A toast newer than this (milliseconds) as a redirect leaves the page has
+// hardly been seen, so the next page shows it.
+const HARDLY_SEEN = 1000;
+// Where it waits, and for how long: a page without toasts leaves it there.
+const CARRIED_KEY = 'iridium-carried-toasts';
+const CARRIED_FOR = 10_000;
+const tabStorage = () => globalThis.window?.sessionStorage ?? null;
+
+const SIGN_IN_TOAST_ID = 'ir-sign-in';
+const hasUnsavedEdits = () => Array.from(document.forms)
+    .some(form => form.__iridiumFormStateCoordinator?.hasUnsavedEdits());
+// Signing in again gives a user their open forms back only behind the CSRF
+// middleware, which is what gives the page a token.
+const formsOutliveSession = () => Boolean(globalThis.window?.Alpine?.store('security')?.csrf);
 
 // Every stack position is written as `translate() scale()` so the FLIP start
 // keyframe and the resting transform share one function list and interpolate
@@ -85,6 +105,8 @@ export default () => {
     // Coalesces positionToasts so a burst of inserts/removals in one frame only
     // re-positions the stack once instead of stacking up several heavy passes.
     positionScheduled: false,
+    redirecting: false,
+    signInAsked: false,
 
     init() {
         container = this.$el;
@@ -101,6 +123,61 @@ export default () => {
                 this.setExpanded(value);
             }
         });
+
+        this.showCarried();
+    },
+
+    // Leaving for the sign-in page would lose what was typed here. It can still
+    // be saved once the page's user has signed in again in another tab, so the
+    // page stays and says so. A link the person follows leaves it all the same.
+    noteAnswer(event) {
+        const ctx = event.detail?.ctx;
+        const status = ctx?.response?.status;
+        if (sendsToSignIn(ctx) && !isHtmxNavigationRequest(event.detail) && hasUnsavedEdits() && formsOutliveSession()) {
+            event.preventDefault();
+            this.askToSignIn(ctx);
+        } else if (ctx?.hx?.redirect) {
+            this.redirecting = true;
+        } else if (status < 400 || status === 422) {
+            this.signInAsked = false;
+            this.burnToast(SIGN_IN_TOAST_ID);
+        }
+    },
+    // Once, unless the person asks for something again: a table that polls
+    // would bring back a message they have closed. A save that had to wait for
+    // another request is sent by a script.
+    askToSignIn({ hx, sourceEvent }) {
+        if (this.signInAsked && !sourceEvent?.isTrusted && sourceEvent?.type !== 'submit') return;
+        this.signInAsked = true;
+        this.show({
+            id: SIGN_IN_TOAST_ID,
+            type: 'warning',
+            message: t('ui.session.logged_out'),
+            description: t('ui.session.log_in_again'),
+            signInURL: hx.redirect,
+            mustBeDismissed: true,
+        });
+    },
+
+    // A redirect to another panel, or a hard one (noteAnswer), loads the next
+    // page in full, and a toast sent with it went with this page. The page it
+    // leads to takes over the server's toasts that have only just appeared.
+    carryOver() {
+        if (!this.redirecting) return;
+        const now = Date.now();
+        const isCarried = toast => isToastMarkup(toast.html) && !toast.isRemoving && now - toast.shownAt < HARDLY_SEEN;
+        const toasts = this.toasts.filter(isCarried).map(toast => ({ ...toast, html: markupOf(toast.html) }));
+        if (!toasts.length || !writeStorage(CARRIED_KEY, JSON.stringify({ now, toasts }), tabStorage())) return;
+        // Back may bring this page back as it was left.
+        this.toasts = this.toasts.filter(toast => !isCarried(toast));
+    },
+    showCarried() {
+        const stored = readStorage(CARRIED_KEY, tabStorage());
+        if (!stored) return;
+        writeStorage(CARRIED_KEY, '', tabStorage());
+        const { now, toasts } = JSON.parse(stored);
+        if (Date.now() - now > CARRIED_FOR) return;
+        toasts.reverse().forEach(toast => this.show({ ...toast, html: toastMarkup(toast.html.html, toast.html.nonce) }));
     },
 
     get positionClass() {
@@ -183,27 +260,57 @@ export default () => {
 
     showToast(event) {
         event.stopPropagation();
-        const detail = event.detail
+        this.show(event.detail);
+    },
+
+    show(detail) {
         // The stack shares one position; a toast without its own goes to the
         // app's default and takes the stack back there.
         const newPosition = detail.position || this.defaultPosition;
         this.position = newPosition;
 
+        // Any script can send this event, and HTML from one isn't known to be
+        // escaped.
+        const hasMarkup = isToastMarkup(detail.html);
+        if (detail.html && !hasMarkup) {
+            console.warn('Iridium: ignored the html of a toast that did not come from the server. Send the notification from Go, or use message and description.');
+        }
+
         const timeout = detail.timeout ?? 5000;
+        const toast = {
+            id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
+            html: hasMarkup ? detail.html : undefined,
+            message: detail.message,
+            description: detail.description,
+            timeout,
+            remainingTimeout: timeout,
+            dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
+            mustBeDismissed: detail.mustBeDismissed || false,
+            type: detail.type || 'default',
+            reloads: detail.reloads || false,
+            signInURL: detail.signInURL || '',
+            padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
+            position: newPosition,
+            shownAt: Date.now(),
+        };
+
+        // A toast with the id of one on screen takes its place, so a failure
+        // that repeats (a polled table while offline) keeps one toast up
+        // rather than adding another each time.
+        const shown = detail.id ? this.toasts.find(t => t.id === detail.id) : null;
+        if (shown?.isRemoving) {
+            // Two toasts can't share an id: this one waits for the other to go.
+            setTimeout(() => this.show(detail), motionDuration(TOAST_EXIT_DURATION));
+            return;
+        }
+        if (shown) {
+            this.reflow(() => Object.assign(shown, toast));
+            this.startToastTimer(shown);
+            return;
+        }
+
         this.reflow(() => {
-            this.toasts.unshift({
-                id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
-                html: detail.html,
-                message: detail.message,
-                description: detail.description,
-                timeout,
-                remainingTimeout: timeout,
-                dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
-                mustBeDismissed: detail.mustBeDismissed || false,
-                type: detail.type || 'default',
-                padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
-                position: newPosition,
-            });
+            this.toasts.unshift(toast);
         }, { stagger: this.expanded });
     },
 

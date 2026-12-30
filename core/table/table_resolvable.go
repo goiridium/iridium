@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/internal/registry"
+	routes2 "github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -33,13 +34,18 @@ func assertModelHasID[M core.Model]() {
 	if _, ok := t.FieldByName("ID"); !ok {
 		if _, ok := t.FieldByName("Id"); !ok {
 			panic(fmt.Sprintf(
-				"table model %q has no exported ID field: tables require an ID (e.g. embed gorm.Model "+
-					"or add an `ID` / `Id` field) so rows can be referenced for row selection, bulk actions, and row links.",
+				"table model %q has no exported ID field: a table finds its rows by it, for row selection, actions and links. "+
+					"Embed gorm.Model or add an ID field. If the key has another name in the database, a tag keeps that name: "+
+					"ID string `gorm:\"primaryKey;column:code\"`. A model with GetID and SetID methods (core.IDAware) needs the field too.",
 				t.Name(),
 			))
 		}
 	}
 }
+
+// inlineUpdateRoute takes the edits of a table's cells, beneath the table's
+// own route.
+const inlineUpdateRoute = "/table/inline/{" + routes2.TableColumnParam + "}/{" + routes2.TableRowParam + "}"
 
 type TableResolvable[M core.Model] struct {
 	TableDefinition  *TableDefinition[M]
@@ -47,6 +53,7 @@ type TableResolvable[M core.Model] struct {
 	TableSlug        string
 	DataSlug         string
 	RowSlug          string
+	SelectionSlug    string
 	InlineUpdateSlug string
 	SlugResolverFn   routes.SlugResolver
 }
@@ -60,7 +67,8 @@ func NewTableResolvable[M core.Model](prefixSlug string, tableDefinition *TableD
 		TableSlug:        prefixSlug + "/table",
 		DataSlug:         prefixSlug + "/table/data",
 		RowSlug:          prefixSlug + "/table/row",
-		InlineUpdateSlug: prefixSlug + "/table/inline/{column}/{id}",
+		SelectionSlug:    prefixSlug + "/table/selection",
+		InlineUpdateSlug: prefixSlug + inlineUpdateRoute,
 	}
 }
 
@@ -69,7 +77,8 @@ func (rt *TableResolvable[M]) SetSlug(slug string) {
 	rt.TableSlug = slug + "/table"
 	rt.DataSlug = slug + "/table/data"
 	rt.RowSlug = slug + "/table/row"
-	rt.InlineUpdateSlug = slug + "/table/inline/{column}/{id}"
+	rt.SelectionSlug = slug + "/table/selection"
+	rt.InlineUpdateSlug = slug + inlineUpdateRoute
 }
 
 func (rt *TableResolvable[M]) RegisterRoutes(mux wrapper.IMux) {

@@ -1,6 +1,7 @@
 package fieldutil
 
 import (
+	"database/sql"
 	"reflect"
 	"strconv"
 	"strings"
@@ -156,10 +157,11 @@ func ModelValue(model any, path string) (reflect.Value, bool) {
 func ModelFieldType(t reflect.Type, path string) (reflect.Type, bool) {
 	for _, part := range strings.Split(path, formconfig.DataPathDelimiter) {
 		name, _, _ := strings.Cut(part, "[")
-		var ok bool
-		if t, ok = formFieldType(t, name); !ok {
+		f, ok := ModelField(t, name)
+		if !ok {
 			return nil, false
 		}
+		t = f.Type
 		for range strings.Count(part, "[") {
 			t = derefType(t)
 			if t.Kind() != reflect.Slice && t.Kind() != reflect.Array {
@@ -171,6 +173,20 @@ func ModelFieldType(t reflect.Type, path string) (reflect.Type, bool) {
 	return t, true
 }
 
+// HoldsBool reports whether the field at a form data path on model type t
+// holds a bool: a bool or a null one (sql.NullBool, sql.Null[bool]), a pointer
+// to either, or a list of them.
+func HoldsBool(t reflect.Type, path string) bool {
+	held, ok := ModelFieldType(t, path)
+	if !ok {
+		return false
+	}
+	for held.Kind() == reflect.Pointer || held.Kind() == reflect.Slice || held.Kind() == reflect.Array {
+		held = held.Elem()
+	}
+	return held.Kind() == reflect.Bool || held == reflect.TypeFor[sql.NullBool]() || held == reflect.TypeFor[sql.Null[bool]]()
+}
+
 func derefType(t reflect.Type) reflect.Type {
 	for t != nil && t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -178,10 +194,13 @@ func derefType(t reflect.Type) reflect.Type {
 	return t
 }
 
-func formFieldType(t reflect.Type, name string) (reflect.Type, bool) {
+// ModelField returns the Go field of model type t that the form field name
+// saves into, resolved like ModelCollectionLen, so its Go name can differ. A
+// name with a path in it ("Author.Name") finds none.
+func ModelField(t reflect.Type, name string) (reflect.StructField, bool) {
 	t = derefType(t)
 	if t == nil || t.Kind() != reflect.Struct {
-		return nil, false
+		return reflect.StructField{}, false
 	}
 	var embedded []reflect.Type
 	for i := range t.NumField() {
@@ -200,13 +219,13 @@ func formFieldType(t reflect.Type, name string) (reflect.Type, bool) {
 			tag = f.Name
 		}
 		if tag == name {
-			return f.Type, true
+			return f, true
 		}
 	}
 	for _, e := range embedded {
-		if found, ok := formFieldType(e, name); ok {
+		if found, ok := ModelField(e, name); ok {
 			return found, true
 		}
 	}
-	return nil, false
+	return reflect.StructField{}, false
 }

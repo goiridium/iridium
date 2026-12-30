@@ -248,6 +248,68 @@ test('record advisories are suppressed while a form submit is in flight', () => 
     }
 });
 
+// Two people can save one record at the same moment: the other save's
+// change event then arrives while this form's own submit is under way. It
+// carries the other form's origin, so it can't be this save's echo.
+test('a save from another copy of the form warns while this form submits', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const bodyListeners = new Map();
+    const elementListeners = new Map();
+    const warnings = [];
+
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.document = {
+        body: {
+            addEventListener(name, callback) { bodyListeners.set(name, callback); },
+            removeEventListener(name) { bodyListeners.delete(name); },
+        },
+        dispatchEvent(event) { warnings.push(event); },
+    };
+
+    try {
+        const element = {
+            id: 'customer-form',
+            isConnected: true,
+            addEventListener(name, callback) { elementListeners.set(name, callback); },
+            removeEventListener(name) { elementListeners.delete(name); },
+        };
+        const component = createForm([], {
+            enabled: true,
+            recordId: '42',
+            observedAt: 100,
+            instanceId: 'origin-a',
+        });
+        component.$el = element;
+        component.init();
+
+        const changed = bodyListeners.get('record-changed-customer-form');
+        elementListeners.get('htmx:before:request')({
+            detail: { ctx: { sourceElement: element, sourceEvent: { type: 'submit' } } },
+        });
+
+        // This form's own save, and an event without an origin that it could
+        // have sent, are both dropped.
+        changed({ detail: { recordId: '42', changedAt: 200, originInstance: 'origin-a' } });
+        changed({ detail: { recordId: '42', changedAt: 250 } });
+        assert.equal(warnings.length, 0);
+
+        changed({ detail: { recordId: '42', changedAt: 300, originInstance: 'origin-b' } });
+        assert.equal(warnings.length, 1);
+        assert.equal(warnings[0].type, RECORD_CHANGE_WARNING_EVENT);
+        assert.equal(warnings[0].detail.form, element);
+        assert.equal(warnings[0].detail.changedAt, 300);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 test('non-submit htmx requests do not suppress record advisories', () => {
     const previousDocument = globalThis.document;
     const previousCustomEvent = globalThis.CustomEvent;
@@ -1053,5 +1115,53 @@ test('a save that does not settle clean does not stop tracking synthetic edits',
         assert.equal(component.isDirty(), true, 'synthetic edits must be tracked once the save settles');
     } finally {
         harness.restore();
+    }
+});
+
+// While a save waited for uploads, Submit looked as if it had done nothing.
+test('a form says that a save waits for uploads, once it has for a second', t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+    const { component, form, formListeners, init, restore } = unsavedChangesHarness({ warn: false });
+    const note = since => {
+        form.__iridiumUploadsWaitSince = since;
+        formListeners.get('iridium:form-uploads-wait')();
+    };
+    const said = () => [component.submitNotice, component.isBusy()];
+    try {
+        init();
+        note(Date.now());
+        t.mock.timers.tick(999);
+        assert.deepEqual(said(), ['', false]);
+        t.mock.timers.tick(1);
+        assert.deepEqual(said(), ['ui.form.saving_after_uploads', true]);
+        note(undefined);
+        assert.deepEqual(said(), ['', false]);
+
+        // A wait that is over sooner shows nothing.
+        note(Date.now());
+        t.mock.timers.tick(500);
+        note(undefined);
+        t.mock.timers.tick(5000);
+        assert.deepEqual(said(), ['', false]);
+    } finally {
+        restore();
+    }
+});
+
+// Alpine sets the component up again when a live answer changes its x-data.
+test('a form set up again while a save waits for uploads still says so', t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+    const { component, form, init, restore } = unsavedChangesHarness({ warn: false });
+    try {
+        form.__iridiumUploadsWaitSince = Date.now();
+        t.mock.timers.tick(700);
+        init();
+        t.mock.timers.tick(300);
+        assert.equal(component.isBusy(), true);
+        component.destroy();
+        t.mock.timers.tick(5000);
+        assert.equal(component.isBusy(), true, 'a component that is gone changes no more');
+    } finally {
+        restore();
     }
 });

@@ -1,11 +1,20 @@
 import { t } from '../utils/i18n.js';
+import { showServerToast } from '../utils/server_toasts.js';
+import { toastMarkup } from '../utils/toast_markup.js';
 
 // The broker sends this in place of events it could not deliver.
 export const RESYNC_EVENT = 'iridium-resync';
 
 // The server sends this, and ends the stream, once the stream's authorization
-// has changed (the session expired, the user lost access to the panel).
+// has changed (the session expired, the user lost access to the panel) or the
+// browser has another user.
 export const RECONNECT_EVENT = 'iridium-reconnect';
+
+// Asked to reconnect again within this time, a page waits it out. Two pages
+// whose panels have different users would otherwise keep each other
+// reconnecting: the requests one catches up with change the browser's user
+// for the other.
+const RECONNECT_SPACING_MS = 10000;
 
 const isHidden = (documentRef = globalThis.document) => documentRef?.visibilityState === 'hidden';
 
@@ -27,6 +36,17 @@ export function resyncPage(documentRef = globalThis.document) {
     });
 }
 
+// streamMarkup returns the token for the HTML of a toast the stream delivered.
+// The page's content is inside this component, so an Alpine expression in it
+// can call the component's methods and the stream's onmessage: only an event
+// the browser dispatched on the stream itself counts as the server's.
+export function streamMarkup(event, source, data) {
+    const delivered = typeof MessageEvent === 'function' && event instanceof MessageEvent &&
+        event.isTrusted === true && event.target === source;
+    if (!delivered || data.type !== 'notify') return undefined;
+    return toastMarkup(data.payload?.html, data.payload?.nonce);
+}
+
 export default () => ({
     endpoint: '/events',
     source: null,
@@ -34,7 +54,8 @@ export default () => ({
     startupTimeout: null,
     startupIdleCallback: null,
     pageLoadHandler: null,
-    beforeUnloadHandler: null,
+    pageHideHandler: null,
+    pageShowHandler: null,
     destroyed: false,
     connected: false,
     networkFailureToastId: null,
@@ -45,6 +66,9 @@ export default () => ({
     resyncOnOpen: false,
     visibilityHandler: null,
     onlineHandler: null,
+
+    // When the next request from the server to reconnect is met at once.
+    reconnectAtOnceFrom: 0,
 
     // Backoff State
     reconnectAttempts: 0,
@@ -59,8 +83,15 @@ export default () => ({
             try { this.endpoint = JSON.parse(raw); } catch { this.endpoint = raw; }
         }
         if (!this.endpoint) return;
-        this.beforeUnloadHandler = () => this.disconnect();
-        window.addEventListener('beforeunload', this.beforeUnloadHandler);
+        // A page that leaves is hidden, and pauses its stream as a hidden tab
+        // does; pagehide covers a browser that doesn't say so. Not
+        // beforeunload: the person can still stay ("Leave site?"), and the
+        // stream would stay closed. A page the browser kept, shown again with
+        // Back, reconnects and catches up.
+        this.pageHideHandler = () => this.pause();
+        window.addEventListener('pagehide', this.pageHideHandler);
+        this.pageShowHandler = event => { if (event?.persisted) this.handleVisibilityChange(); };
+        window.addEventListener('pageshow', this.pageShowHandler);
         this.visibilityHandler = () => this.handleVisibilityChange();
         globalThis.document?.addEventListener?.('visibilitychange', this.visibilityHandler);
         this.onlineHandler = () => this.handleOnline();
@@ -71,9 +102,7 @@ export default () => ({
     handleVisibilityChange() {
         if (this.destroyed) return;
         if (isHidden()) {
-            if (!this.source && !this.reconnectTimeout) return;
-            this.disconnect();
-            this.pausedWhileHidden = true;
+            this.pause();
             return;
         }
         if (!this.pausedWhileHidden) return;
@@ -82,6 +111,13 @@ export default () => ({
         this.reconnectAttempts = 0;
         this.resyncOnOpen = true;
         this.connect();
+    },
+
+    // Closes the stream until the page is shown again.
+    pause() {
+        if (this.destroyed || (!this.source && !this.reconnectTimeout)) return;
+        this.disconnect();
+        this.pausedWhileHidden = true;
     },
 
     // After the retries gave up, coming back online tries again.
@@ -132,7 +168,8 @@ export default () => ({
         if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
         if (this.source) this.disconnect();
 
-        this.source = new EventSource(this.endpoint);
+        const source = new EventSource(this.endpoint);
+        this.source = source;
 
         this.source.onopen = () => {
             if (this.finalFailureToastId) {
@@ -170,7 +207,7 @@ export default () => ({
             try {
                 const data = JSON.parse(event.data);
                 if (!data.type) throw new Error('Missing type');
-                this.handleSseMessage(data);
+                this.handleSseMessage(data, streamMarkup(event, source, data));
             } catch (e) {
             }
         };
@@ -215,33 +252,29 @@ export default () => ({
         };
     },
 
-    handleSseMessage(data) {
+    // markup is the token for a toast's HTML. Without one the toast gets the
+    // HTML as text, which the notification component refuses.
+    handleSseMessage(data, markup) {
         const payload = data.payload || {};
         switch (data.type) {
             case RESYNC_EVENT:
                 resyncPage();
                 break;
-            case RECONNECT_EVENT:
+            case RECONNECT_EVENT: {
                 // Not a lost connection: open the new stream at once, with
                 // the cookies the browser has now, and catch up. A page whose
                 // session has gone is sent to sign in by the catch-up.
                 this.reconnectAttempts = 0;
                 this.resyncOnOpen = true;
-                this.connect();
+                const wait = Math.max(0, this.reconnectAtOnceFrom - Date.now());
+                this.reconnectAtOnceFrom = Date.now() + wait + RECONNECT_SPACING_MS;
+                this.disconnect();
+                if (wait > 0) this.reconnectTimeout = setTimeout(() => this.connect(), wait);
+                else this.connect();
                 break;
+            }
             case 'notify':
-                window.dispatchEvent(new CustomEvent('toast-show', {
-                    detail: {
-						id: payload.id,
-                        position: payload.position,
-                        html: payload.html,
-                        timeout: payload.timeoutMs || 5000,
-                        dismissable: payload.dismissable ,
-                        mustBeDismissed: payload.mustBeDismissed ,
-                        padHtml: payload.padHtml,
-                        type: payload.type
-                    }
-                }));
+                showServerToast(payload, markup);
                 break;
             case 'notify-default-position':
                 window.dispatchEvent(new CustomEvent('toast-default-position', {
@@ -253,7 +286,7 @@ export default () => ({
                 // component whose FeID (element id) starts with payload.prefix,
                 // in one shot. We translate that into the normal per-component
                 // "sync-<feid>" body event each component already listens for
-                // (hx-trigger="sync-<FeId> from:body"), so no component needs
+                // (hx-trigger="sync-<FeId> from:document"), so no component needs
                 // special wiring.
                 const prefix = payload.prefix;
                 if (!prefix) break;
@@ -328,7 +361,8 @@ export default () => ({
     destroy() {
         this.destroyed = true;
         if (this.pageLoadHandler) window.removeEventListener('load', this.pageLoadHandler);
-        if (this.beforeUnloadHandler) window.removeEventListener('beforeunload', this.beforeUnloadHandler);
+        if (this.pageHideHandler) window.removeEventListener('pagehide', this.pageHideHandler);
+        if (this.pageShowHandler) window.removeEventListener('pageshow', this.pageShowHandler);
         if (this.visibilityHandler) globalThis.document?.removeEventListener?.('visibilitychange', this.visibilityHandler);
         if (this.onlineHandler) window.removeEventListener('online', this.onlineHandler);
         this.visibilityHandler = null;
@@ -338,7 +372,8 @@ export default () => ({
             window.cancelIdleCallback(this.startupIdleCallback);
         }
         this.pageLoadHandler = null;
-        this.beforeUnloadHandler = null;
+        this.pageHideHandler = null;
+        this.pageShowHandler = null;
         this.startupTimeout = null;
         this.startupIdleCallback = null;
         this.disconnect();

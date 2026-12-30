@@ -111,6 +111,42 @@ test('keeps the Alpine tree alive when content is morphed in place', () => {
     unregister();
 });
 
+// An error page that config.noSwap keeps out of the content area still
+// announced a swap, and the page left on screen lost its components.
+test('keeps the Alpine tree of a page htmx does not replace', () => {
+    const listeners = new Map();
+    const destroyed = [];
+    const content = {
+        id: 'content',
+        isConnected: true,
+        matches(selector) { return selector === '[data-content]'; },
+    };
+    const documentRef = {
+        body: {
+            addEventListener(name, handler) { listeners.set(name, handler); },
+            removeEventListener(name) { listeners.delete(name); },
+        },
+    };
+    const Alpine = {
+        nextTick() {},
+        initTree() {},
+        destroyTree(element) { destroyed.push(element); },
+    };
+    const htmx = { process() {} };
+
+    const unregister = registerHtmxAlpineProcessing(Alpine, htmx, documentRef);
+    const beforeSwap = listeners.get('htmx:before:swap');
+    // htmx sets the swap of an answer it won't swap to none, and announces it.
+    beforeSwap({
+        detail: { ctx: { target: content, swap: 'none' }, tasks: [{ target: content, swapSpec: { style: 'none' } }] },
+        target: content,
+    });
+    beforeSwap({ detail: { ctx: { target: content, swap: 'none' } }, target: content });
+
+    assert.deepEqual(destroyed, []);
+    unregister();
+});
+
 test('initialises Alpine before HTMX settles swapped component roots', () => {
     const listeners = new Map();
     const processed = [];

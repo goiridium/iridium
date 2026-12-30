@@ -43,8 +43,9 @@ const filePondLocaleLoaders = {
     nl: () => import('filepond/locale/nl-nl.js').then(module => module.default),
     no: () => import('filepond/locale/no_nb.js').then(module => module.default),
     pl: () => import('filepond/locale/pl-pl.js').then(module => module.default),
-    pt: () => import('filepond/locale/pt-pt.js').then(module => module.default),
-    'pt-br': () => import('filepond/locale/pt-br.js').then(module => module.default),
+    // Brazilian, as Iridium's own Portuguese is.
+    pt: () => import('filepond/locale/pt-br.js').then(module => module.default),
+    'pt-pt': () => import('filepond/locale/pt-pt.js').then(module => module.default),
     ro: () => import('filepond/locale/ro-ro.js').then(module => module.default),
     ru: () => import('filepond/locale/ru-ru.js').then(module => module.default),
     sk: () => import('filepond/locale/sk-sk.js').then(module => module.default),
@@ -238,10 +239,30 @@ export function loadFilePondLocale(locale = activeLocale) {
     return loadLocale(filePondLocaleLoaders, locale);
 }
 
-export function loadDatePickerLocale(locale = activeLocale) {
-    return loadLocale(flatpickrLocaleLoaders, locale);
+export async function loadDatePickerLocale(locale = activeLocale) {
+    return withWeekHeading(await loadLocale(flatpickrLocaleLoaders, locale));
+}
+
+// Several of flatpickr's locales leave the week-number column's heading as
+// its English "Wk"; the catalogue names it for those. A locale's own heading
+// stays, so traditional Chinese keeps 週.
+function withWeekHeading(locale) {
+    if (locale.weekAbbreviation && locale.weekAbbreviation !== 'Wk') return locale;
+    const heading = t('ui.select.date_week');
+    return heading === 'ui.select.date_week' ? locale : { ...locale, weekAbbreviation: heading };
 }
 
 export function t(key, ...values) {
     return activeTranslator.t(key, ...values);
+}
+
+// Writes a count as the server writes the page's: always grouped ("1.234" in
+// Spanish too), and in Arabic with Arabic digits, which not every browser
+// uses for it.
+export function formatCount(count, locale = activeLocale) {
+    try {
+        return new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-arab' : locale, { useGrouping: true }).format(count);
+    } catch {
+        return String(count);
+    }
 }

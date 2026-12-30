@@ -2,6 +2,9 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
+
+	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/core/panel"
@@ -37,13 +40,19 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 				@registry.MustResolveStaticView(hooks.MainTop)
 				@SideBarHeader(p.HideCollapser) {
 						for _, c := range p.HeaderActionsArr {
-							@c.Component()
+							@headerItem(headerActionFold(p, c)) {
+								@c.Component()
+							}
 						}
 						for _, c := range p.HeaderTemplComponents {
-							@c
+							@headerItem(foldControl) {
+								@c
+							}
 						}
 						if p.PersistedNotificationTrigger != nil {
-							@p.PersistedNotificationTrigger
+							@headerItem(foldNever) {
+								@p.PersistedNotificationTrigger
+							}
 						}
 					}
 				@registry.MustResolveStaticView(hooks.ContentWideTop)
@@ -59,4 +68,13 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 		@modal.ConfirmDialog()
 		@modal.Modal()
 	}
+}
+
+// headerActionFold is when an action of the panel's goes into the top bar's
+// "More" menu: one marked Priority after the bar's other controls.
+func headerActionFold(p *panel.PanelConcrete, action actions.IActionConcrete) int {
+	if slices.Contains(p.GetNavBar().PriorityHeaderActions, action) {
+		return foldPriority
+	}
+	return foldAction
 }

@@ -112,6 +112,9 @@ test('dragging a row reorders the pairs through the live route', async ({ page }
     await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(handleBox.x + handleBox.width / 2, rowsBox.y + rowsBox.height - 4, { steps: 25 });
+    // The rows follow the pointer 20 times a second. WebKit reports the whole
+    // move at once, so let go once the row is there, as a person does.
+    await expect.poll(() => rowIDs(page)).toEqual(['attr-b', 'attr-c', 'attr-a']);
     await page.mouse.up();
 
     expect((await response).status()).toBe(200);
@@ -119,6 +122,22 @@ test('dragging a row reorders the pairs through the live route', async ({ page }
         { type: 'reorder', path: 'Attributes', order: ['attr-b', 'attr-c', 'attr-a'] },
     ]);
     await expect.poll(() => keys(page)).toEqual(['size', 'fit', 'colour']);
+});
+
+test('the arrow keys on a row\'s drag handle move the pair', async ({ page }) => {
+    await gotoKeyValue(page);
+
+    const root = page.locator(ROOT);
+    const handle = root.locator('[data-repeater-item-id="attr-c"]').getByRole('button', { name: 'use the up and down arrows' });
+    const response = liveResponse(page);
+    await handle.press('ArrowUp');
+
+    expect(submittedMeta(await response).commands).toEqual([
+        { type: 'reorder', path: 'Attributes', order: ['attr-a', 'attr-c', 'attr-b'] },
+    ]);
+    await expect.poll(() => keys(page)).toEqual(['colour', 'fit', 'size']);
+    await expect(root.getByRole('status')).toHaveText('Moved to position 2 of 3');
+    await expect(handle).toBeFocused();
 });
 
 test('a key an earlier row uses is refused on submit', async ({ page }) => {
@@ -160,4 +179,33 @@ test('the last row of a locked key-value keeps the table\'s corners round', asyn
 
   const [, , above] = await radius('<button type="button" class="ir-key-value-add">Add</button>');
   expect(above, 'a row above the add button is square').toEqual(['0px', '0px']);
+});
+
+// A field in one of several columns on a phone is about 60 px wide, and the
+// words of some languages are wider than that.
+test('a key-value field\'s words stay in their boxes in a narrow column', async ({ page }) => {
+  await page.goto('/test/city');
+  for (const [lang, key, value, add] of [
+    ['de', 'Schlüssel', 'Wert', 'Zeile hinzufügen'],
+    ['pt', 'Chave', 'Valor', 'Adicionar linha'],
+  ]) {
+    for (const width of [60, 90, 300]) {
+      await page.setContent(`<!doctype html><html lang="${lang}"><head>
+        <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+        <link rel="stylesheet" href="/static/assets/css/iridium.css">
+        </head><body><div class="ir-key-value-table" style="width: ${width}px">
+        <div class="ir-key-value-header"><div class="ir-key-value-heading">${key}</div><div class="ir-key-value-heading">${value}</div></div>
+        <button type="button" class="ir-key-value-add"><svg width="16" height="16"></svg><span>${add}</span></button>
+        </div></body></html>`);
+      const escaped = await page.evaluate(() => [...document.querySelectorAll('.ir-key-value-heading, .ir-key-value-add')].filter(box => {
+        if (getComputedStyle(box).overflowX !== 'visible') return false;
+        const text = document.createRange();
+        text.selectNodeContents(box);
+        const inner = text.getBoundingClientRect();
+        const outer = box.getBoundingClientRect();
+        return inner.left < outer.left || inner.right > outer.right || inner.bottom > outer.bottom;
+      }).map(box => box.textContent));
+      expect(escaped, `${lang} at ${width}px`).toEqual([]);
+    }
+  }
 });

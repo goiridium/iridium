@@ -1,12 +1,25 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
-import { t } from '../utils/i18n.js';
+import { formatCount, loadDatePickerLocale, t } from '../utils/i18n.js';
 import { copyToClipboard } from '../utils/clipboard.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
-import { shortcutTakesKey } from '../utils/shortcut.js';
+import { isApplePlatform, shortcutTakesKey } from '../utils/shortcut.js';
 import { tableStateKey } from '../utils/table_state.js';
 import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
+import { keepInPlace, releaseRoom } from '../utils/keep_in_place.js';
 import { restoreInlineEdit } from '../utils/inline_edit.js';
+import { sendsToSignIn } from '../utils/request_errors.js';
 import { createPageHeights, rowSpaceScale, steadyRowSpace, tallestRowSpace } from '../utils/row_spaces.js';
+import { motionMode } from '../utils/motion.js';
+
+// The class, and its animation, of a row a live update added (iridium.css).
+const ADDED_ROW_CLASS = 'ir-table-row-added';
+
+// withAMPM writes each time in text, 14:30 or 14:30:15, as a picker's clock
+// with AM and PM shows it: 2:30 PM.
+function withAMPM(text, [am, pm]) {
+    return String(text).replace(/\b([01]\d|2[0-3]):([0-5]\d(?::[0-5]\d)?)\b/g,
+        (_, hour, rest) => `${hour % 12 || 12}:${rest} ${hour < 12 ? am : pm}`);
+}
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -29,9 +42,63 @@ import { createPageHeights, rowSpaceScale, steadyRowSpace, tallestRowSpace } fro
     Persisted tables store their state in localStorage under their stable feId.
  */
 
+// What a control in a table's content is called across a reload: its
+// data-focus-key (the pager's buttons and pages), or else its id.
+function tableFocusKey(element) {
+    const keyed = element.closest?.('[data-focus-key]');
+    if (keyed) return keyed.dataset.focusKey;
+    return element.id ? '#' + element.id : null;
+}
+
+// Where the caret was in a text control, to put it back after a reload.
+function textSelection(element) {
+    try {
+        if (typeof element.selectionStart === 'number') return { start: element.selectionStart, end: element.selectionEnd };
+    } catch { /* inputs without a caret throw */ }
+    return {};
+}
+
+// The control in a table's new content that takes focus: the one with the same
+// key, or, for a pager button that is gone or disabled (the number of the page
+// it opened, or Next on the last page), the current page, or else another of
+// the pager's buttons: a narrow pager hides its page numbers.
+function tableFocusTarget(content, key) {
+    if (!content) return null;
+    const found = key.startsWith('#')
+        ? content.querySelector('#' + CSS.escape(key.slice(1)))
+        : content.querySelector(`[data-focus-key="${CSS.escape(key)}"]`);
+    if (canTakeFocus(found)) return found;
+    if (!key.startsWith('page-')) return null;
+    const current = content.querySelector('[data-focus-key][aria-current="page"]');
+    if (canTakeFocus(current)) return current;
+    return [...content.querySelectorAll('[data-focus-key^="page-"]')].find(canTakeFocus) || null;
+}
+
+// The checkboxes that select rows use Space and Enter only. Any other key
+// pressed on one, as after a click on it, is the table's.
+function leavesKeyToTable(event) {
+    return event.key !== ' ' && event.key !== 'Enter'
+        && event.target?.matches?.('[data-table-select-row], [data-table-select-all]') === true;
+}
+
+// focus() does nothing to a disabled or hidden element.
+function canTakeFocus(element) {
+    if (!element || element.disabled) return false;
+    if (typeof element.checkVisibility === 'function') return element.checkVisibility();
+    return element.getClientRects().length > 0;
+}
+
 export default () => ({
     // State
     selectedRows: [],
+    // totalRecords: the number of rows in the table's whole result, as last
+    // rendered. selectionLimit: the most of them a bulk action takes.
+    totalRecords: 0,
+    selectionLimit: Infinity,
+    // selectAllRequest: the "Select all" that waits for its answer, and
+    // matchingRows: the rows the last one found (knownMatchingRows).
+    selectAllRequest: null,
+    matchingRows: null,
     rowIds: [],
     activeRowId: '',
     rowKeyboardNavigationActive: false,
@@ -45,17 +112,26 @@ export default () => ({
     // defaultPerPage: the page size the server uses when a request carries
     // none (the table's first per-page option).
     defaultPerPage: 10,
+    // perPageSizes: the page sizes the table offers.
+    perPageSizes: [],
     hiddenColumns: [],
     defaultHiddenColumns: [],
     allToggleableColumnKeys: [],
     // filterLabels: { [filterKey]: { [storedValue]: displayLabel } } — lets the
     // active-filters bar show the chosen label instead of the raw value.
     filterLabels: {},
+    // ampmFilters: [filterKey] - time filters whose box shows AM and PM, while
+    // their values have the time as 14:30. ampm names the halves of the day.
+    ampmFilters: [],
+    ampm: ['AM', 'PM'],
     // filterNames: { [filterKey]: label } names each active-filter chip.
     filterNames: {},
     // requiredFilters: { [filterKey]: defaultValue } — non-dismissable filters.
     // Clearing one re-applies its default rather than removing it.
     requiredFilters: {},
+    // disabledFilters: the filters the server keeps to their defaults. Nothing
+    // in the browser changes them: a chip would show a filter that isn't applied.
+    disabledFilters: [],
     // defaultFilters: { [filterKey]: defaultValue } — every filter that carries
     // a first-render default (tab default, single default, required default),
     // a list for a multiple filter.
@@ -73,6 +149,8 @@ export default () => ({
     // columnLabels: { [colKey]: label } — used to render readable active-sort
     // chips ("Sorted by Name") rather than the raw column key.
     columnLabels: {},
+    // sortableColumns: [colKey] — the columns a saved state may sort by.
+    sortableColumns: [],
     // multiSort: when false, selecting a column replaces the existing sort.
     multiSort: true,
     // livePulse: when false, a live refresh leaves the indicator still.
@@ -144,17 +222,35 @@ export default () => ({
     liveUpdatePulse: false,
     liveUpdatePulseTimer: null,
     pendingLiveSelectionRowIds: null,
+    // The rows a live update added, by id, with when it added them. They are
+    // highlighted for addedRowHighlightMs, as long as their fade in
+    // iridium.css.
+    addedRowHighlightMs: 1500,
+    _addedRows: null,
+    _addedRowsTimer: null,
     _configObserver: null,
     _windowListeners: [],
     _rootListeners: [],
     _suppressTableRefresh: false,
+    // The server state the last state change asked for (see updateAndRefresh).
+    _refreshedStateKey: null,
+    // The state the table's content was rendered for, which a reload that
+    // fails goes back to (restoreShownState), and whether the reload in flight
+    // failed.
+    _shownState: null,
+    _tableReloadFailed: false,
     _managedTableSettleTarget: null,
     pendingTableLayout: null,
+    // The control that had focus when a reload began (releaseTableFocus).
+    pendingTableFocus: null,
+    // How far the table was scrolled sideways before a reload's swap.
+    pendingScrollLeft: 0,
     _widthObserver: null,
     _observedTableWidth: null,
     _columnPadding: {},
 
     init() {
+        this.pinMethodsToTable();
         this.tableRoot = this.$el;
         const raw = this.$el.dataset.tableConfig;
         if (raw) {
@@ -166,22 +262,29 @@ export default () => ({
                 this.isInfinite = config.infinite ?? false;
                 this.isLive = config.live ?? false;
                 this.dragSelectRows = config.dragSelectRows ?? false;
+                this.selectionLimit = config.selectionLimit ?? this.selectionLimit;
                 this.allToggleableColumnKeys = config.allToggleableColKeys ?? [];
                 this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? [])];
                 this.hiddenColumns = [...this.defaultHiddenColumns];
                 this.filterLabels = config.filterLabels ?? {};
+                this.ampmFilters = config.ampmFilters ?? [];
                 this.filterNames = config.filterNames ?? {};
                 this.requiredFilters = config.requiredFilters ?? {};
+                this.disabledFilters = config.disabledFilters ?? [];
                 this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
                 this.showSortLabels = config.showSortLabels ?? true;
                 this.multiSort = config.multiSort ?? true;
                 this.livePulse = !config.hideLivePulse;
                 this.columnLabels = config.columnLabels ?? {};
+                this.sortableColumns = Array.isArray(config.sortableColumns)
+                    ? config.sortableColumns
+                    : Object.keys(this.columnLabels);
                 this.filterKeys = config.filterKeys ?? [];
                 this.modalFilterKeys = config.modalFilterKeys ?? [];
                 this.persistLocal = config.persistLocal ?? false;
                 this.defaultPerPage = this.normalisePerPage(config.defaultPerPage, 10);
+                this.perPageSizes = config.perPageSizes ?? [];
                 const initial = config.initialState ?? {};
                 this.search = initial.search ?? '';
                 this.page = initial.page ?? 1;
@@ -203,6 +306,9 @@ export default () => ({
         }
 
         if (!this.basePath.endsWith('/')) this.basePath += '/';
+        if (this.ampmFilters.length > 0) {
+            loadDatePickerLocale().then(({ amPM }) => { this.ampm = amPM ?? this.ampm; });
+        }
 
         if (typeof MutationObserver !== 'undefined') {
             this._configObserver = new MutationObserver(() => this.syncRuntimeConfigFromDOM());
@@ -287,6 +393,9 @@ export default () => ({
             this.updateBrowserURL();
             if (this.serverStateKey() !== renderedQuery) this.triggerTableUpdate();
         }
+        // A state restored from storage that the server didn't render is shown
+        // only once its reload is answered.
+        this._shownState = restoredLocalState && this.serverStateKey() !== renderedQuery ? null : this.tableStateSnapshot();
 
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
@@ -338,9 +447,11 @@ export default () => ({
             this.handlePaginationKeydown(event);
         });
         this.addWindowListener('htmx:after:request', event => this.handleBulkActionRequestFinished(event));
+        this.addWindowListener('htmx:after:request', event => this.handleSignInAnswer(event));
         // The content region is replaced by normal table refreshes. Keep these
         // listeners on the table root so they survive every content swap.
         this.addRootListener('htmx:before:request', event => this.handleTableBeforeRequest(event));
+        this.addRootListener('htmx:after:request', event => this.takeMatchingRows(event));
         this.addRootListener('htmx:before:swap', event => this.handleTableBeforeSwap(event));
         this.addRootListener('htmx:after:swap', event => this.handleTableAfterSwap(event));
         this.addRootListener('htmx:response:error', event => this.handleTableResponseError(event));
@@ -390,9 +501,15 @@ export default () => ({
             this.stopLoading();
             this.applyColumnWidths();
             this.pendingTableLayout = null;
+            this.restoreTableFocus();
+            // The reader's sort, filter, search or page brought these rows.
+            this.forgetAddedRows();
         }
         if (target?.id === `table-body-${this.feId}`) {
+            // Only a live refresh notes the rows it started from.
+            const previousRows = this.pendingLiveSelectionRowIds;
             this.reconcileLiveSelection();
+            if (previousRows !== null) this.highlightAddedRows(previousRows);
         }
     },
 
@@ -420,7 +537,11 @@ export default () => ({
 
         const rawGeneration = ctx?.response?.headers.get('X-Iridium-Table-Generation');
         const generation = Number.parseInt(rawGeneration, 10);
-        if (!Number.isFinite(generation) || generation < 1) return;
+        if (!Number.isFinite(generation) || generation < 1) {
+            this.releaseTableFocus(ctx?.target);
+            this.noteSidewaysScroll(ctx?.target);
+            return;
+        }
 
         if (generation < this.tableRequestGeneration) {
             event.preventDefault();
@@ -432,9 +553,56 @@ export default () => ({
         if (ctx?.target?.id === `table-content-${this.feId}`) {
             this.applyPendingTableLayoutToSwap(event.detail?.tasks, generation);
         }
+        this.releaseTableFocus(ctx?.target);
+        this.noteSidewaysScroll(ctx?.target);
+    },
+
+    // A reload replaces the table's content, and with it the pager button the
+    // reader pressed: focus fell to the page's body, and removing the focused
+    // element made the browser restyle the page with both tables in it. The
+    // control lets go of focus before the swap, and its counterpart in the new
+    // content takes it after (restoreTableFocus).
+    releaseTableFocus(target) {
+        if (typeof target === 'string') target = document.querySelector(target);
+        if (target?.id !== `table-content-${this.feId}`) return;
+        const active = document.activeElement;
+        if (!active || active === document.body || !target.contains(active)) return;
+        this.pendingTableFocus = { key: tableFocusKey(active), ...textSelection(active) };
+        active.blur();
+    },
+
+    restoreTableFocus() {
+        const pending = this.pendingTableFocus;
+        this.pendingTableFocus = null;
+        if (!pending?.key) return;
+        const next = tableFocusTarget(document.getElementById(`table-content-${this.feId}`), pending.key);
+        if (!next) return;
+        next.focus({ preventScroll: true });
+        if (pending.start != null) {
+            try { next.setSelectionRange(pending.start, pending.end); } catch { /* not a text control */ }
+        }
+    },
+
+    // A reload replaces the element that scrolls the table sideways, so a
+    // reader who sorted by a column on the right was taken back to the first
+    // one. The new element starts where the old one was.
+    noteSidewaysScroll(target) {
+        if (typeof target === 'string') target = document.querySelector(target);
+        if (target?.id !== `table-content-${this.feId}`) return;
+        this.pendingScrollLeft = target.querySelector('.ir-table-scroll-wrapper')?.scrollLeft || 0;
+    },
+
+    restoreSidewaysScroll() {
+        const left = this.pendingScrollLeft;
+        this.pendingScrollLeft = 0;
+        if (!left) return;
+        const wrapper = document.getElementById(`table-content-${this.feId}`)?.querySelector('.ir-table-scroll-wrapper');
+        if (wrapper) wrapper.scrollLeft = left;
     },
 
     handleTableAfterSettle(event) {
+        // Before the browser paints the new content.
+        this.restoreSidewaysScroll();
         if (this.consumeManagedTableSettle(event.target)) {
             // Rows that loaded, and a live refresh, put the reader back in the
             // task that swapped them in. A tick later the browser could have
@@ -456,10 +624,53 @@ export default () => ({
     },
 
     handleTableResponseError(event) {
-        if (!this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) return;
+        const source = event.detail?.ctx?.sourceElement || event.detail?.elt;
+        if (!this.isTableReloadTrigger(source)) return;
+        if (source?.id === `table-content-${this.feId}`) this._tableReloadFailed = true;
         this.stopLoading();
         this.pendingTableLayout = null;
         this.finishBackgroundRefresh();
+    },
+
+    // An answer that asks to sign in is no error to htmx, but nothing was loaded
+    // or saved. When the page stays, for its unsaved edits (noteAnswer in
+    // notifications.js), the table goes back to what it shows, as after an error.
+    handleSignInAnswer(event) {
+        if (!event.defaultPrevented || !sendsToSignIn(event.detail?.ctx)) return;
+        if (!this.tableRoot?.contains?.(event.target)) return;
+        this.handleTableResponseError(event);
+        restoreInlineEdit(event);
+    },
+
+    tableStateSnapshot() {
+        const { search, page, perPage, filters, sorts, hiddenColumns, columnOrder } = this;
+        return JSON.parse(JSON.stringify({ search, page, perPage, filters, sorts, hiddenColumns, columnOrder }));
+    },
+
+    // A reload the server refused, or that failed, leaves the content as it
+    // was, so the table's state goes back to the state the content was
+    // rendered for: the address then says what is shown, and the same change
+    // can be made again. Text the reader is typing in the search box stays
+    // theirs; only the failed state is forgotten, so their next change is sent.
+    restoreShownState() {
+        const shown = this._shownState;
+        const searchInput = this.tableSearchInput();
+        if (!shown || (searchInput && document.activeElement === searchInput)) {
+            this._refreshedStateKey = null;
+            return;
+        }
+        this._suppressTableRefresh = true;
+        const state = JSON.parse(JSON.stringify(shown));
+        this.search = state.search;
+        this.page = state.page;
+        this.perPage = state.perPage;
+        this.filters = state.filters;
+        this.sorts = state.sorts;
+        this.hiddenColumns = state.hiddenColumns;
+        this.columnOrder = state.columnOrder;
+        this._refreshedStateKey = this.serverStateKey();
+        this.updateBrowserURL();
+        this.$nextTick(() => { this._suppressTableRefresh = false; });
     },
 
     // Whether the table's own request swaps this element. A refresh names it by
@@ -492,6 +703,8 @@ export default () => ({
 
     destroy() {
         releaseHeight(this.tableRoot);
+        releaseRoom(this.tableRoot);
+        this.selectAllRequest = null;
         this._windowListeners.forEach(({ name, handler }) => {
             window.removeEventListener(name, handler);
         });
@@ -505,6 +718,7 @@ export default () => ({
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         if (this.loadingTimer) window.clearTimeout(this.loadingTimer);
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
+        this.forgetAddedRows();
         this.clearPendingRowSelection();
         this.clearPendingRowClick();
         this._configObserver?.disconnect();
@@ -555,6 +769,9 @@ export default () => ({
             filters: this.filters,
             sorts: this.sortStateForCurrentMode(),
             hiddenColumns: this.hiddenColumns,
+            // The defaults the hidden columns were chosen against, so a restore
+            // can tell the user's choices from the table's defaults.
+            defaultHiddenColumns: this.defaultHiddenColumns,
             columnOrder: this.columnOrder,
             columnWidths: this.columnWidths,
             infiniteTableHeight: this.isInfinite && this.infiniteTableUserHeight
@@ -590,17 +807,52 @@ export default () => ({
 
             this.search = typeof state.search === 'string' ? state.search.slice(0, 255) : '';
             this.page = Math.max(1, Number.parseInt(state.page, 10) || 1);
-            this.perPage = this.normalisePerPage(state.perPage, this.defaultPerPage);
+            // The server shows its default in place of a size the table doesn't
+            // offer, such as one saved before the app dropped it.
+            const perPage = this.normalisePerPage(state.perPage, this.defaultPerPage);
+            this.perPage = this.perPageSizes.includes(perPage) ? perPage : this.defaultPerPage;
             // Empty-string / empty-array filter values are "no filter" and are
             // never restored (a prior session's stray blank text filter would
             // otherwise re-surface as a blank chip on every load).
-            this.filters = cleanMap(state.filters, allowedFilters, value =>
+            const filters = cleanMap(state.filters, allowedFilters, value =>
                 (typeof value === 'string' && value !== '')
                 || (Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item !== '')));
-            this.sorts = cleanMap(state.sorts, allowedColumns, value => value === 'asc' || value === 'desc');
+            // The server applies only the values a select or tab filter
+            // offers (filterLabels lists them), so a value saved before the
+            // app dropped it would show a chip over rows it doesn't filter.
+            Object.entries(filters).forEach(([key, value]) => {
+                const offered = this.filterLabels[key];
+                if (!offered) return;
+                const kept = (Array.isArray(value) ? value : [value]).filter(item => Object.hasOwn(offered, item));
+                if (kept.length === 0) delete filters[key];
+                else filters[key] = Array.isArray(value) ? kept : kept[0];
+            });
+            // The server keeps a disabled filter to its own value, so the one
+            // the page was rendered with stays.
+            this.disabledFilters.forEach(key => {
+                if (Object.hasOwn(this.filters, key)) filters[key] = this.filters[key];
+                else delete filters[key];
+            });
+            this.filters = filters;
+            // The server sorts only by sortable columns, so a saved sort on any
+            // other (one that was sortable once, say) would show a chip for a
+            // sort that isn't applied.
+            this.sorts = cleanMap(state.sorts, new Set(this.sortableColumns), value => value === 'asc' || value === 'desc');
             this.enforceSortMode();
-            this.hiddenColumns = cleanColumns(state.hiddenColumns)
-                .filter(key => this.allToggleableColumnKeys.includes(key));
+            // A column the user showed or hid against the defaults of the time
+            // keeps that choice. Any other follows the table's default now, so
+            // a column added since, or one whose default changed, shows as the
+            // app sets it. A state saved without its defaults keeps the columns
+            // it hid and hides those the table hides by default.
+            const savedHidden = new Set(cleanColumns(state.hiddenColumns));
+            const savedDefaults = Array.isArray(state.defaultHiddenColumns)
+                ? new Set(cleanColumns(state.defaultHiddenColumns))
+                : null;
+            this.hiddenColumns = this.allToggleableColumnKeys.filter(key => {
+                const hiddenByDefault = this.defaultHiddenColumns.includes(key);
+                if (!savedDefaults) return savedHidden.has(key) || hiddenByDefault;
+                return savedHidden.has(key) === savedDefaults.has(key) ? hiddenByDefault : savedHidden.has(key);
+            });
             this.columnOrder = cleanColumns(state.columnOrder);
             this.columnWidths = Object.fromEntries(Object.entries(state.columnWidths || {})
                 .filter(([key, width]) => allowedColumns.has(key) && Number.isFinite(Number(width)))
@@ -647,7 +899,30 @@ export default () => ({
         }
     },
 
+    // A component inside the table, such as a select filter, calls the table's
+    // methods from its own expressions, where `this` puts that component's
+    // state in front of the table's: a select's search box stood in for the
+    // table's search. The methods run on the table's own state instead.
+    pinMethodsToTable() {
+        const own = this.$el?._x_dataStack?.[0];
+        if (!own) return;
+        const table = this;
+        for (const key of Object.keys(own)) {
+            if (key === 'init' || key === 'destroy') continue;
+            const method = Object.getOwnPropertyDescriptor(own, key)?.value;
+            if (typeof method === 'function') own[key] = (...args) => method.apply(table, args);
+        }
+    },
+
     updateAndRefresh() {
+        // A change can reach here twice: from the code that made it, and from
+        // the watcher on the state it changed, which Alpine runs a few
+        // microtasks later. A select's change comes from a nextTick callback,
+        // so the hold mutateAndRefresh puts on the watchers was lifted by then.
+        // The second call finds nothing new to fetch.
+        const stateKey = this.serverStateKey();
+        if (stateKey === this._refreshedStateKey) return;
+        this._refreshedStateKey = stateKey;
         this.updateBrowserURL();
         this.triggerTableUpdate();
     },
@@ -730,10 +1005,11 @@ export default () => ({
         const sortOrder = Object.entries(sorts).filter(([, value]) => value).map(([key]) => key);
         if (sortOrder.length > 0) urlParams.set(this.paramKey('sort_order'), sortOrder.join(','));
 
-        // Persist column visibility so a reload / shared link keeps the user's
-        // chosen columns. Only written once the user has hidden something — an
-        // empty selection falls back to the per-column defaults on next load.
-        if (this.hiddenColumns.length > 0)
+        // Keep the columns the user chose so a reload or a shared link shows
+        // them. An empty list is a choice too (a column hidden by default was
+        // shown), which the server reads as every column shown; columns as the
+        // table sets them by default are left out, so its defaults apply.
+        if (!this.isColumnVisibilityDefault())
             urlParams.set(this.paramKey('hidden_cols'), this.hiddenColumns.join(','));
 
         // Persist column order and any resized widths.
@@ -775,10 +1051,11 @@ export default () => ({
         Object.entries(sorts).forEach(([k, v]) => v && (p[`sort[${k}]`] = v));
         const sortOrder = Object.entries(sorts).filter(([, value]) => value).map(([key]) => key);
         if (sortOrder.length > 0) p.sort_order = sortOrder.join(',');
-        // Always send hidden_cols (even empty) so the server treats the client's
-        // column-visibility selection as authoritative rather than re-applying
-        // the per-column defaults.
-        p.hidden_cols = this.hiddenColumns.join(',');
+        // Sent when the columns differ from the table's defaults, even empty
+        // (every column shown), so the server keeps the user's choice rather
+        // than the defaults. Columns as the table sets them by default are left
+        // out, so a state the server stores follows the table's defaults later.
+        if (!this.isColumnVisibilityDefault()) p.hidden_cols = this.hiddenColumns.join(',');
         // Column order is resolved server-side (col_order); widths are client-only.
         if (this.columnOrder.length > 0) p.col_order = this.columnOrder.join(',');
         return p;
@@ -830,6 +1107,8 @@ export default () => ({
             const values = this.getServerParams();
             const generation = this.nextTableRequestGeneration();
             values.request_generation = generation;
+            const requested = liveRefresh ? null : this.tableStateSnapshot();
+            if (!liveRefresh) this._tableReloadFailed = false;
             if (liveRefresh) {
                 this.pendingTableLayout = null;
                 this.pendingLiveSelectionRowIds = this.renderedRowIds();
@@ -870,16 +1149,19 @@ export default () => ({
                     if (liveRefresh) this.finishBackgroundRefresh();
                     if (!liveRefresh) {
                         this.tableReloadInFlight = false;
-                        if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                        this.resumeAfterTableReload();
                     }
                     return;
                 }
+                const failed = !liveRefresh && this._tableReloadFailed;
                 this.$nextTick(() => {
                     this.reconcileTable();
                     if (!liveRefresh) {
                         checkHeldHeight(this.tableRoot);
                         this.tableReloadInFlight = false;
-                        if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                        if (!failed) this._shownState = requested;
+                        else if (!this.tableReloadQueued) this.restoreShownState();
+                        this.resumeAfterTableReload();
                     }
                 });
                 if (liveRefresh && this.pendingLiveSelectionRowIds !== null) {
@@ -896,7 +1178,8 @@ export default () => ({
                 if (!liveRefresh) {
                     checkHeldHeight(this.tableRoot);
                     this.tableReloadInFlight = false;
-                    if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                    if (!this.tableReloadQueued) this.restoreShownState();
+                    this.resumeAfterTableReload();
                 }
                 if (liveRefresh || this.isInfinite) this.$nextTick(() => this.reconcileTable());
             });
@@ -917,6 +1200,10 @@ export default () => ({
             return;
         }
         if (this.isInfinite && this.infiniteRequestInFlight) {
+            this.backgroundRefreshQueued = true;
+            return;
+        }
+        if (this.liveRefreshWaitsForReader()) {
             this.backgroundRefreshQueued = true;
             return;
         }
@@ -966,6 +1253,7 @@ export default () => ({
 
         this.clearPendingRowSelection();
         this.clearPendingRowClick();
+        this.leaveOutOfSelectAll([...invalidated]);
         this.replaceSelectedRows(this.selectedRows.filter(id => !invalidated.has(id)));
         this.updateBrowserURL();
     },
@@ -984,7 +1272,10 @@ export default () => ({
         this.updateBrowserURL();
     },
 
+    // detail.table names the one table meant; without it, every table on the
+    // page refreshes.
     handleRefreshTable(event) {
+        if (event?.detail?.table && event.detail.table !== this.feId) return;
         if (event?.detail?.sse && !this.isLive) return;
         this.refreshInBackground();
     },
@@ -1010,11 +1301,85 @@ export default () => ({
         });
     },
 
+    // Added rows //
+    //
+    // A live update highlights the rows it adds for a moment, so the reader
+    // sees why the rows below them moved. The class's animation fades a row
+    // from a tint to its own background, so its size never changes
+    // (iridium.css). Rows the reader brings by scrolling, sorting, filtering,
+    // searching or paging are not added. Nor is a row that comes in below
+    // every row shown before: it moved none of them, and it may only have
+    // moved up from the next page, as when a row above it is deleted.
+    //
+    // The morph gives every row the class the server rendered, and can give
+    // an element another row. After each live update, the rows still fading
+    // get the class again, each from where its fade had got to.
+
+    highlightAddedRows(previousRowIds) {
+        // The highlight is a fade, so with motion turned down or off there
+        // is none.
+        if (motionMode() !== 'full') {
+            this.forgetAddedRows();
+            return;
+        }
+        const now = performance.now();
+        const shown = new Set(previousRowIds);
+        const added = new Map();
+        const rows = this.renderedRowElements();
+        let movedRows = false;
+        for (let index = rows.length - 1; index >= 0; index--) {
+            const id = rows[index].dataset?.rowId;
+            const wasShown = shown.has(id);
+            movedRows ||= wasShown;
+            if (!wasShown && !movedRows) continue;
+            const since = wasShown ? this._addedRows?.get(id) : now;
+            if (since !== undefined && now - since < this.addedRowHighlightMs) added.set(id, since);
+        }
+
+        if (this._addedRowsTimer) window.clearTimeout(this._addedRowsTimer);
+        this._addedRowsTimer = null;
+        this._addedRows = added.size > 0 ? added : null;
+        const fading = rows.filter(row => added.has(row.dataset?.rowId));
+        this.removeAddedRowClass(rows);
+        if (fading.length === 0) return;
+
+        // A class taken off and put back in one go would leave the element's
+        // animation where it was, so the browser notes it gone first.
+        fading.forEach(row => row.getAnimations?.());
+        fading.forEach(row => row.classList?.add(ADDED_ROW_CLASS));
+        fading.forEach(row => {
+            const elapsed = now - added.get(row.dataset.rowId);
+            row.getAnimations?.().forEach(animation => {
+                if (animation.animationName === ADDED_ROW_CLASS) animation.currentTime = elapsed;
+            });
+        });
+        const ends = Math.max(...added.values()) + this.addedRowHighlightMs;
+        this._addedRowsTimer = window.setTimeout(() => this.forgetAddedRows(), ends - now);
+    },
+
+    forgetAddedRows() {
+        if (this._addedRowsTimer) window.clearTimeout(this._addedRowsTimer);
+        this._addedRowsTimer = null;
+        if (!this._addedRows) return;
+        this._addedRows = null;
+        this.removeAddedRowClass(this.renderedRowElements());
+    },
+
+    // Removing a class the row doesn't have would still write its class
+    // attribute, which every mutation observer hears about.
+    removeAddedRowClass(rows) {
+        rows.forEach(row => {
+            if (row.classList?.contains(ADDED_ROW_CLASS)) row.classList.remove(ADDED_ROW_CLASS);
+        });
+    },
+
     finishBackgroundRefresh() {
         if (!this.backgroundRefreshInFlight) return;
         this.backgroundRefreshInFlight = false;
         if (this.resumeQueuedTableReload()) return;
-        if (!this.backgroundRefreshQueued) {
+        // Another refresh waits for a reader who is scrolling: the rows they
+        // need go first.
+        if (!this.backgroundRefreshQueued || this.liveRefreshWaitsForReader()) {
             this.loadInfiniteRows();
             return;
         }
@@ -1033,6 +1398,15 @@ export default () => ({
         this.tableReloadQueued = false;
         this.triggerTableUpdate();
         return true;
+    },
+
+    // What waited for a reload goes once it is over: another reload, or else
+    // a live refresh and the rows an infinite table shows beyond those that
+    // came with the reload.
+    resumeAfterTableReload() {
+        if (this.resumeQueuedTableReload()) return;
+        this.resumeQueuedBackgroundRefresh();
+        this.loadInfiniteRows();
     },
 
     // Infinite Scroll //
@@ -1270,6 +1644,16 @@ export default () => ({
 
     infiniteInteracting(state) {
         return state.mouseDown || state.touching || performance.now() - state.scrolledAt < this.infiniteRestMs;
+    },
+
+    // A live refresh asks for every loaded page again, and the table asks for
+    // one thing at a time, so while the reader scrolls it would hold back the
+    // rows they scroll into. It waits for the rest after their last scroll, or
+    // after they let go of the mouse or the screen, which sends it.
+    liveRefreshWaitsForReader() {
+        if (!this.isInfinite) return false;
+        const state = this.infiniteRowsState();
+        return Boolean(state && (state.restTimer || state.mouseDown || state.touching));
     },
 
     // The offset in the whole result of a point on screen: a share of the
@@ -1540,9 +1924,20 @@ export default () => ({
         if (state.restTimer) window.clearTimeout(state.restTimer);
         state.restTimer = window.setTimeout(() => {
             state.restTimer = null;
-            if (this.infiniteRowsState() !== state || this.infiniteInteracting(state)) return;
+            // Every scroll puts this off again, so the reader has stopped. One
+            // who still holds the mouse or the screen gets another rest when
+            // they let go.
+            if (this.infiniteRowsState() !== state || state.mouseDown || state.touching) return;
+            // Safari moves the view before it sends the scroll event. The table
+            // would take the difference for rows that moved, and scroll back.
+            if (state.wrapper.scrollTop !== state.lastScrollTop) {
+                this.handleInfiniteScroll();
+                return;
+            }
             this.placeInfiniteRows({ exact: true });
             this.loadInfiniteRows();
+            // A live refresh that waited for the reader goes after their rows.
+            this.resumeQueuedBackgroundRefresh();
         }, this.infiniteRestMs);
     },
 
@@ -1797,7 +2192,8 @@ export default () => ({
         }
 
         if (this.resumeQueuedTableReload()) return;
-        // A live refresh waiting for the rows goes next.
+        // A live refresh waiting for the rows goes next, unless the reader is
+        // scrolling: then it waits until they stop.
         if (this.backgroundRefreshQueued && !this.backgroundRefreshTimer) {
             this.backgroundRefreshQueued = false;
             this.refreshInBackground();
@@ -1900,6 +2296,9 @@ export default () => ({
     },
 
     setSearch(v) { this.search = v; this.page = 1; },
+    // The search the server applies: it drops the spaces around it, so one of
+    // only spaces is no search and gets no chip.
+    activeSearch() { return String(this.search ?? '').trim(); },
     setPage(v) { this.page = Math.max(1, v); },
     setPerPage(v) { this.perPage = this.normalisePerPage(v, this.perPage); this.page = 1; },
 
@@ -1915,7 +2314,7 @@ export default () => ({
         if (event.repeat && !(this.isInfinite && (event.key === 'PageUp' || event.key === 'PageDown'))) return;
 
         const target = event.target;
-        if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+        if (!leavesKeyToTable(event) && target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
         if (this.hasBlockingKeyboardOverlay()) return;
 
         const targetTable = target?.closest?.('[data-table-root]');
@@ -1990,7 +2389,8 @@ export default () => ({
         if (this.hasBlockingKeyboardOverlay()) return false;
 
         const target = event.target;
-        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="combobox"]')) {
+        if (!leavesKeyToTable(event)
+            && target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="combobox"]')) {
             return false;
         }
 
@@ -2019,7 +2419,9 @@ export default () => ({
         this.activeRowId = String(row.dataset.rowId);
         this.rowKeyboardNavigationActive = keyboard;
         row.focus?.({ preventScroll: true });
-        row.scrollIntoView?.({ block: 'nearest' });
+        // Not for a press: the pointer would be let go over another row, and
+        // the click lost.
+        if (keyboard) row.scrollIntoView?.({ block: 'nearest' });
     },
 
     clearActiveRow() {
@@ -2080,7 +2482,8 @@ export default () => ({
         }
 
         if (rows.length === 0) return;
-        const currentIndex = rows.findIndex(row => this.isKeyboardActiveRow(row));
+        const tickedRow = leavesKeyToTable(event) ? event.target.closest('tr[data-row-id]') : null;
+        const currentIndex = rows.findIndex(row => (tickedRow ? row === tickedRow : this.isKeyboardActiveRow(row)));
 
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             const direction = event.key === 'ArrowDown' ? 1 : -1;
@@ -2128,6 +2531,9 @@ export default () => ({
     },
 
     setFilter(col, value) {
+        // A field that broadcasts, or an app's script, can name a disabled
+        // filter; the user can't change one either.
+        if (this.disabledFilters.includes(col)) return;
         value = Array.isArray(value) ? [...value] : value;
         const current = this.filters[col] ?? '';
         const hasValue = Array.isArray(value) ? value.length > 0 : !!value;
@@ -2261,8 +2667,29 @@ export default () => ({
         return this.rowIds;
     },
     replaceSelectedRows(ids) {
-        this.selectedRows = this.normaliseRowIds(ids);
+        const selected = this.normaliseRowIds(ids);
+        if (this.selectAllRequest) {
+            const kept = new Set(selected);
+            this.leaveOutOfSelectAll(this.selectedRows.filter(id => !kept.has(id)));
+        }
+        // Alpine opens and closes the bars above the rows in a microtask, and
+        // the page is put right in the next one, before the browser paints.
+        const putBack = keepInPlace(this.tableRoot?.querySelector?.('.ir-table-content-wrapper'), this.tableRoot);
+        const focused = globalThis.document?.activeElement;
+        this.selectedRows = selected;
         this.syncSelectionControls();
+        queueMicrotask(() => {
+            putBack();
+            if (!this.hasSelectedRows) this.handleSelectionBarsClosed(focused);
+        });
+    },
+    // The bars closed. A button in them can't keep focus, so the checkbox that
+    // selects the rows on screen takes it.
+    handleSelectionBarsClosed(focused) {
+        releaseRoom(this.tableRoot);
+        if (!focused?.closest?.('.ir-table-selection-bar, .ir-table-bulk-actions')) return;
+        if (focused.closest('[data-table-root]') !== this.tableRoot) return;
+        this.tableRoot.querySelector('[data-table-select-all]')?.focus({ preventScroll: true });
     },
     toggleSelectAllVisibleRows() {
         const visibleRows = this.refreshRowIds();
@@ -2308,6 +2735,7 @@ export default () => ({
         selectAll.indeterminate = selectedVisibleRows.length > 0 && selectedVisibleRows.length < visibleRows.length;
     },
     clearAllSelectionsFromTable() {
+        this.selectAllRequest = null;
         this.clearAllSelections();
         this.updateBrowserURL();
     },
@@ -2315,7 +2743,7 @@ export default () => ({
         this.clearAllSelectionsFromTable();
     },
     handleBulkActionRequestFinished(event) {
-        if (!this.isSuccessfulHtmxRequest(event)) return;
+        if (!this.isSuccessfulHtmxRequest(event) || sendsToSignIn(event.detail.ctx)) return;
         const bulkActions = event.detail?.ctx?.sourceElement?.closest?.('.ir-table-bulk-actions');
         if (!bulkActions || bulkActions.closest?.('[data-table-root]') !== this.tableRoot) return;
         this.resetBulkActionSelections();
@@ -2325,7 +2753,117 @@ export default () => ({
     // The CSP build can't reach globals such as Object from a view.
     get hasNoColumnWidths() { return Object.keys(this.columnWidths).length === 0; },
     selectedRowCountLabel() {
-        return t('ui.table.selected_count', this.selectedRowCount);
+        return t('ui.table.selected_count', formatCount(this.selectedRowCount));
+    },
+    // What a screen reader hears as rows are selected.
+    selectionStatus() {
+        return this.hasSelectedRows ? this.selectedRowCountLabel() : '';
+    },
+    // The message of a bulk action's confirmation that has none of its own.
+    selectedRowsConfirmation() {
+        if (this.selectedRowCount === 1) return t('ui.confirm.selected_rows_one');
+        return t('ui.confirm.selected_rows', formatCount(this.selectedRowCount));
+    },
+
+    // Select all //
+    //
+    // Selects every row that matches the table's search and filters, whichever
+    // page it is on. The server answers with their IDs, which join the rows
+    // selected before, so they stay selected when the filters change and a
+    // bulk action runs on exactly them.
+
+    selectAllMatchingRows() {
+        if (!this.canSelectAllMatchingRows()) return;
+        // The request's own event tells its answer from an earlier one's.
+        const event = new CustomEvent('iridium:select-all');
+        this.selectAllRequest = { event, key: this.matchingRowsKey(), leftOut: new Set() };
+        const finish = () => {
+            if (this.selectAllRequest?.event === event) this.selectAllRequest = null;
+        };
+        htmx.ajax('get', this.basePath + 'table/selection', {
+            source: this.tableRoot,
+            event,
+            swap: 'none',
+            values: this.getServerParams(),
+            push: 'false',
+        }).then(finish, finish);
+    },
+
+    // Takes the answer from htmx, which has nothing to swap. Any other, such
+    // as an error or a redirect to sign in, is left to it.
+    takeMatchingRows(event) {
+        const ctx = event.detail?.ctx;
+        const response = ctx?.response;
+        if (ctx?.sourceElement !== this.tableRoot || response?.status !== 200) return;
+        if (!response.headers.get('Content-Type')?.startsWith('application/json')) return;
+        event.preventDefault();
+        const request = this.selectAllRequest;
+        if (!request || ctx.sourceEvent !== request.event) return;
+
+        const ids = this.normaliseRowIds(JSON.parse(ctx.text).ids);
+        this.matchingRows = { key: request.key, total: this.totalRecords, ids };
+        const added = ids.filter(id => !request.leftOut.has(id));
+        const selected = this.normaliseRowIds([...this.selectedRows, ...added]);
+        if (selected.length > this.selectionLimit) this.notifySelectionLimit();
+        else this.replaceSelectedRows(selected);
+    },
+
+    // Rows deselected, or deleted, after "Select all" was pressed: its answer
+    // can still have them.
+    leaveOutOfSelectAll(ids) {
+        ids.forEach(id => this.selectAllRequest?.leftOut.add(id));
+    },
+
+    // What decides which rows match: the filters, and the search, which looks
+    // in the columns that are shown.
+    matchingRowsKey({ search, filters, hiddenColumns } = this) {
+        const applied = Object.entries(filters).filter(([, value]) => value)
+            .map(([key, value]) => [key, serializeFieldValue(value)]).sort();
+        return JSON.stringify([search, applied, hiddenColumns]);
+    },
+
+    // The rows the last "Select all" found, while they are still the ones that
+    // match: for the same search and filters, and with no other total since.
+    knownMatchingRows() {
+        const known = this.matchingRows;
+        if (!known || known.key !== this.matchingRowsKey()) return null;
+        return [known.total, known.ids.length].includes(this.totalRecords) ? known.ids : null;
+    },
+    matchingRowCount() {
+        return this.knownMatchingRows()?.length ?? this.totalRecords;
+    },
+    selectAllMatchingLabel() {
+        return t('ui.table.select_all_matching', formatCount(this.matchingRowCount()));
+    },
+
+    allMatchingRowsSelected() {
+        const selected = new Set(this.selectedRows);
+        const isSelected = id => selected.has(id);
+        if (!this.rowIds.every(isSelected)) return false;
+        return this.knownMatchingRows()?.every(isSelected) ?? this.rowIds.length >= this.totalRecords;
+    },
+    canSelectAllMatchingRows() {
+        if (this.selectAllRequest || this.matchesExceedSelectionLimit()) return false;
+        // Until a new search or filter is answered, the count is the old one's.
+        if (!this._shownState || this.matchingRowsKey(this._shownState) !== this.matchingRowsKey()) return false;
+        return !this.allMatchingRowsSelected();
+    },
+
+    matchesExceedSelectionLimit() {
+        return this.matchingRowCount() > this.selectionLimit;
+    },
+    // The element that says so, which describes the greyed button.
+    selectionLimitID() {
+        return this.matchesExceedSelectionLimit() ? `selection-limit-${this.feId}` : false;
+    },
+    notifySelectionLimit() {
+        window.dispatchEvent(new CustomEvent('notify', {
+            detail: {
+                id: 'ir-selection-limit',
+                type: 'warning',
+                message: t('ui.table.select_all_limit', formatCount(this.selectionLimit)),
+            },
+        }));
     },
 
     isSuccessfulHtmxRequest(event) {
@@ -2379,6 +2917,12 @@ export default () => ({
     isEmptyFilterValue(value) {
         return value === '' || value == null || (Array.isArray(value) && value.length === 0);
     },
+    // The server matches a typed value without the spaces around it, so one of
+    // only spaces filters nothing and gets no chip. It stays in state: the box
+    // keeps what was typed.
+    isUnsetFilterValue(value) {
+        return this.isEmptyFilterValue(value) || (typeof value === 'string' && value.trim() === '');
+    },
     // Removes empty filter values from state. They arrive from the URL, local
     // storage, or an x-model an app puts on a filter (which bypasses
     // setFilter's empty-value handling), so sweep them before anything reads
@@ -2405,11 +2949,11 @@ export default () => ({
     // hidden/self-managed ones like sticky tab filters and any empty values).
     visibleFilterKeys() {
         return Object.keys(this.filters).filter(k => !this.isFilterHiddenFromActive(k))
-            .filter(k => !this.isEmptyFilterValue(this.filters[k]));
+            .filter(k => !this.isUnsetFilterValue(this.filters[k]));
     },
     hasActiveFilters() {
         return this.visibleFilterKeys().length > 0
-            || !!this.search
+            || !!this.activeSearch()
             || (this.showSortLabels && this.activeSortEntries().length > 0);
     },
     // Active sort chips for the active-filters bar. Each entry carries the
@@ -2436,11 +2980,8 @@ export default () => ({
             value = deserializeFieldValue(value, true);
         }
         const labels = this.filterLabels[key];
-        if (Array.isArray(value)) {
-            return value.map(item => labels?.[item] ?? item).join(', ');
-        }
-        if (labels && labels[value] !== undefined) return labels[value];
-        return value;
+        const text = item => labels?.[item] ?? (this.ampmFilters.includes(key) ? withAMPM(item, this.ampm) : item);
+        return Array.isArray(value) ? value.map(text).join(', ') : text(value);
     },
     isFilterRequired(key) {
         return Object.prototype.hasOwnProperty.call(this.requiredFilters, key);
@@ -2452,7 +2993,7 @@ export default () => ({
             // Filters with their own control (sticky tab filters, etc.) are not
             // shown as chips here, and empty values are not filters.
             .filter(([key]) => !this.isFilterHiddenFromActive(key))
-            .filter(([, value]) => !this.isEmptyFilterValue(value))
+            .filter(([, value]) => !this.isUnsetFilterValue(value))
             .map(([key, value]) => ({
                 key,
                 name: this.filterNames[key] || key,
@@ -3057,7 +3598,9 @@ export default () => ({
     },
 
     handleSelectableRowMouseDown(event) {
-        if (event.button !== 0) return;
+        // Ctrl+click is a Mac's right click. The menu it opens can keep the
+        // button's release from the page, and the drag would never end.
+        if (event.button !== 0 || (event.ctrlKey && isApplePlatform())) return;
         if (!this.dragSelectRows && !event.shiftKey) return;
         if (this.rowEventTargetsControl(event)) return;
 
@@ -3087,6 +3630,9 @@ export default () => ({
         const stop = () => {
             document.removeEventListener('mouseup', stop);
             this.stopDrag();
+            // The click of this press comes at once, and only to a row it was
+            // both pressed and let go on. A later click isn't its.
+            setTimeout(() => { this.suppressNextRowClick = false; });
         };
         document.addEventListener('mouseup', stop);
     },
@@ -3103,9 +3649,17 @@ export default () => ({
         this.updateInfiniteTableHeight();
     },
 
+    // The number of rows in the whole result. A live update renders a paged
+    // table's footer again, and its count, but not the content around it.
+    renderedTotalRecords() {
+        const rendered = [...(this.tableRoot?.querySelectorAll?.('[data-total-records]') ?? [])].at(-1);
+        return Number.parseInt(rendered?.dataset.totalRecords, 10) || 0;
+    },
+
     // scan DOM for all rows and register them (replaces per-row x-init)
     syncRows() {
         this.refreshRowIds();
+        this.totalRecords = this.renderedTotalRecords();
         if (this.activeRowId && !this.rowIds.includes(this.activeRowId)) {
             this.activeRowId = '';
             this.rowKeyboardNavigationActive = false;

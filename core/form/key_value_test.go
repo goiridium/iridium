@@ -192,19 +192,40 @@ func TestKeyValueRowNeedsAKey(t *testing.T) {
 	}
 }
 
-// A key an earlier row uses is refused on the later row, ignoring surrounding
-// space, so two rows can't save the same key.
+// A key an earlier row uses is refused on the later row, so two rows can't
+// save the same key. Two that look the same count as one: a zero-width space
+// or an accent that is a character of its own let them through.
 func TestKeyValueRefusesARepeatedKey(t *testing.T) {
-	h := newKVHarness(t, nil)
-	checkpoint, cookies, _ := h.render(t)
-	rerendered := h.save(t, checkpoint, cookies, []kvPair{{Key: "colour", Value: "red"}, {Key: " colour ", Value: "blue"}})
-	messages := kvKeyMessages(t, rerendered)
-	if len(messages) != 2 || len(messages[0]) != 0 || len(messages[1]) != 1 || messages[1][0] != "This key is already used" {
-		t.Fatalf("key messages = %q, want the repeated key refused on the second row", messages)
-	}
-	want := []kvPair{{Key: "colour", Value: "red"}, {Key: "size", Value: "L"}}
-	if got := h.rows[0].Meta; !reflect.DeepEqual(got, want) {
-		t.Fatalf("a repeated key was saved: %+v", got)
+	for name, tc := range map[string]struct {
+		first, second string
+		refused       bool
+	}{
+		"space around it":             {"colour", " colour ", true},
+		"a zero-width space in it":    {"colour", "col\u200bour", true},
+		"an accent of its own":        {"Caf\u00e9", "Cafe\u0301", true},
+		"the same letter, unaccented": {"Caf\u00e9", "Cafe", false},
+		"another number":              {"m\u00b2", "m2", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newKVHarness(t, nil)
+			checkpoint, cookies, _ := h.render(t)
+			pairs := []kvPair{{Key: tc.first, Value: "red"}, {Key: tc.second, Value: "blue"}}
+			messages := kvKeyMessages(t, h.save(t, checkpoint, cookies, pairs))
+			if len(messages) != 2 || len(messages[0]) != 0 {
+				t.Fatalf("key messages = %q, want none on the first row", messages)
+			}
+			refused := len(messages[1]) == 1 && messages[1][0] == "This key is already used"
+			if refused != tc.refused {
+				t.Fatalf("key messages = %q, want the second row refused: %t", messages, tc.refused)
+			}
+			want := pairs
+			if tc.refused {
+				want = []kvPair{{Key: "colour", Value: "red"}, {Key: "size", Value: "L"}}
+			}
+			if got := h.rows[0].Meta; !reflect.DeepEqual(got, want) {
+				t.Fatalf("saved %+q, want %+q", got, want)
+			}
+		})
 	}
 }
 

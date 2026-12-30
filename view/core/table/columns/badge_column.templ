@@ -18,28 +18,40 @@ func NewBadgeColumn(u *columns.BadgeCell) *BadgeColumn {
 templ (bc *BadgeColumn) Component() {
 	<td { csp.WithHTMXNonce(ctx, bc.GetCellAttributes(ctx))... }>
 		@blocks.OptionalTeleportedTooltipTarget(bc.CellTooltipStr, "ir-table-cell-tooltip") {
-			if bc.ValueStr != "" {
-				{{ badgeClass, badgeAttrs := blocks.MergeClass(bc.GetBadgeClasses(), bc.ComponentAttributeMap) }}
-				<span
-					class={ badgeClass }
-					if style := bc.GetCustomStyle(); style != "" {
-						style={ style }
-					}
-					{ csp.WithHTMXNonce(ctx, badgeAttrs)... }
-				>
-					if bc.PrefixIconObj != nil {
-						@bc.PrefixIconObj.Component()
-					}
-					<span
-						if _, ok := badgeAttrs["dir"]; !ok {
-							dir="auto"
-						}
-					>{ bc.ValueStr }</span>
-					if bc.PostfixIconObj != nil {
-						@bc.PostfixIconObj.Component()
+			if len(bc.BadgesArr) == 0 {
+				@bc.item(bc.Badge())
+			} else {
+				<span class="ir-table-cell-badges">
+					for i := range bc.BadgesArr {
+						@bc.item(&bc.BadgesArr[i])
 					}
 				</span>
 			}
 		}
 	</td>
+}
+
+templ (bc *BadgeColumn) item(badge *columns.CellBadge) {
+	if text := badge.DisplayValue(ctx); text != "" {
+		{{ badgeClass, badgeAttrs := blocks.MergeClass(badge.GetBadgeClasses(), bc.ComponentAttributeMap) }}
+		<span
+			class={ badgeClass }
+			if style := badge.GetCustomStyle(); style != "" {
+				style={ style }
+			}
+			{ csp.WithHTMXNonce(ctx, badgeAttrs)... }
+		>
+			if badge.PrefixIconObj != nil {
+				@badge.PrefixIconObj.Component()
+			}
+			<span
+				if _, ok := badgeAttrs["dir"]; !ok {
+					dir="auto"
+				}
+			>{ text }</span>
+			if badge.PostfixIconObj != nil {
+				@badge.PostfixIconObj.Component()
+			}
+		</span>
+	}
 }

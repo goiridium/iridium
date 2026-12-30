@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import createConfirmDialog from '../../static/js/components/confirm_dialog.js';
+import createForm from '../../static/js/components/form.js';
 import { registerI18n } from '../../static/js/utils/i18n.js';
 
 registerI18n({
@@ -206,6 +207,121 @@ test('a dirty form guards an HTMX navigation link', () => {
     }
 });
 
+// The browser asked about unsaved changes as well when the page agreed to
+// loaded in full, as another panel's does.
+test('a page load someone agreed to is not asked about again', async () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    globalThis.CustomEvent = Event;
+    const documentRef = new EventTarget();
+    documentRef.querySelectorAll = () => [form];
+    globalThis.document = documentRef;
+    globalThis.window = new EventTarget();
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true' },
+        elements: [],
+        addEventListener() {},
+        dispatchEvent() {},
+    };
+    const component = createForm([], {}, true);
+    component.$el = form;
+    component.init();
+    await Promise.resolve();
+    component.unsavedChangesDirty = true;
+    form.dataset.iridiumFormDirty = 'true';
+
+    const confirm = createConfirmDialog();
+    confirm.$refs = { dialog: { addEventListener() {}, close() {}, showModal() {} } };
+    confirm.init();
+    const send = (name, detail) => documentRef.dispatchEvent(Object.assign(new Event(name, { cancelable: true }), { detail }));
+    const leave = (hx) => {
+        const link = { tagName: 'A', closest: () => null, getAttribute: () => null };
+        const ctx = { sourceElement: link, target: { id: 'content' } };
+        send('htmx:config:request', { ctx });
+        send('htmx:confirm', { ctx, issueRequest() {} });
+        confirm.proceed();
+        ctx.hx = hx;
+        send('htmx:after:request', { ctx });
+    };
+    const browserAsks = () => !globalThis.window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    try {
+        assert.equal(browserAsks(), true, 'closing the tab');
+        for (const hx of [{ redirect: '/other' }, { refresh: 'true' }]) {
+            leave(hx);
+            assert.equal(browserAsks(), false, 'the page load agreed to');
+            // It was a download, so the page is still there.
+            await new Promise(resolve => setTimeout(resolve));
+            assert.equal(browserAsks(), true, 'closing the tab after it');
+        }
+        leave({});
+        assert.equal(browserAsks(), true, 'an answer that is swapped in');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+// Back over an open confirmation showed the previous page with the question
+// about the other one still over it.
+test('Back closes a question about the page it leaves, unanswered', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    globalThis.CustomEvent = Event;
+    globalThis.window = new EventTarget();
+    const documentRef = new EventTarget();
+    documentRef.body = new EventTarget();
+    documentRef.querySelectorAll = () => [];
+    globalThis.document = documentRef;
+    const dialog = {
+        open: false,
+        addEventListener() {},
+        showModal() { this.open = true; },
+        close() { this.open = false; },
+    };
+    const swap = headers => documentRef.body.dispatchEvent(Object.assign(
+        new Event('htmx:after:swap'), { detail: { ctx: { request: { headers } } } },
+    ));
+
+    try {
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+        const answers = [];
+        const button = { closest: () => null, getAttribute: () => null };
+        documentRef.dispatchEvent(Object.assign(new Event('htmx:confirm', { cancelable: true }), {
+            detail: {
+                ctx: { sourceElement: button, confirm: 'Clear every note?' },
+                issueRequest: () => answers.push('yes'),
+                dropRequest: () => answers.push('no'),
+            },
+        }));
+        assert.equal(dialog.open, true);
+
+        swap({});
+        assert.equal(dialog.open, true, 'a table refresh behind it');
+        swap({ 'HX-History-Restore-Request': 'true' });
+        assert.equal(dialog.open, false);
+        assert.deepEqual(answers, ['no']);
+
+        // "Record deleted" has one button, which goes to the record's list.
+        const form = { id: 'edit', isConnected: true, closest: () => ({}) };
+        globalThis.window.location = { href: 'http://localhost/orders/4', origin: 'http://localhost' };
+        confirm.handleRecordAdvisory('record-delete', { form, url: 'http://localhost/orders' });
+        assert.equal(dialog.open, true);
+        swap({ 'HX-History-Restore-Request': 'true' });
+        assert.equal(dialog.open, false);
+        assert.equal(globalThis.window.location.href, 'http://localhost/orders/4');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 test('a dirty form keeps a navigation confirmation and the unsaved warning', () => {
     const previousDocument = globalThis.document;
     const form = {
@@ -232,6 +348,42 @@ test('a dirty form keeps a navigation confirmation and the unsaved warning', () 
         assert.equal(result.title, 'Delete record');
         assert.equal(result.message, 'Delete this record?\n\nYou have unsaved changes. Leave without saving?');
         assert.equal(result.kind, 'unsaved-changes');
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('the confirm button says what the action does', () => {
+    const previousDocument = globalThis.document;
+    const listeners = new Map();
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        querySelectorAll() { return []; },
+    };
+    try {
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog: { addEventListener() {}, showModal() {} } };
+        confirm.init();
+        const ask = attributes => {
+            listeners.get('htmx:confirm')({
+                preventDefault() {},
+                detail: {
+                    ctx: {
+                        confirm: 'Are you sure?',
+                        sourceElement: {
+                            tagName: 'BUTTON',
+                            closest() { return null; },
+                            getAttribute(name) { return attributes[name] ?? null; },
+                            matches() { return false; },
+                        },
+                    },
+                },
+            });
+            return [confirm.title, confirm.proceedLabel];
+        };
+
+        assert.deepEqual(ask({ 'hx-confirm-title': 'Delete?', 'hx-confirm-button': 'Delete' }), ['Delete?', 'Delete']);
+        assert.deepEqual(ask({}), ['Please confirm', 'Continue']);
     } finally {
         globalThis.document = previousDocument;
     }
@@ -592,7 +744,8 @@ test('a record deletion replaces an active change warning without another dialog
     }
 });
 
-test('a non-modal record deletion force-reloads the page', () => {
+// The page of a deleted record was offered "Reload page", which answered 404.
+test('a non-modal record deletion without a url goes to the panel\'s root', () => {
     const previousDocument = globalThis.document;
     const previousWindow = globalThis.window;
     const previousCustomEvent = globalThis.CustomEvent;
@@ -611,10 +764,11 @@ test('a non-modal record deletion force-reloads the page', () => {
             Object.assign(this, init);
         }
     };
-    let reloads = 0;
-    globalThis.window = { location: { reload() { reloads++; } } };
+    const location = { href: 'https://admin.example.test/admin/customers/42/edit', origin: 'https://admin.example.test' };
+    globalThis.window = { location };
     globalThis.document = {
         addEventListener(name, callback) { listeners.set(name, callback); },
+        querySelector: selector => selector === 'meta[name="iridium-panel-path"]' ? { getAttribute: () => '/admin' } : null,
         body: {
             dispatchEvent() {},
         },
@@ -628,12 +782,12 @@ test('a non-modal record deletion force-reloads the page', () => {
 
         listeners.get('iridium:record-delete-warning')({ detail: { form, changedAt: 200 } });
 
-        assert.equal(confirm.proceedLabel, 'Reload page');
+        assert.equal(confirm.proceedLabel, 'Close form');
         assert.equal(confirm.singleOption, true);
 
         confirm.cancel();
 
-        assert.equal(reloads, 1);
+        assert.equal(location.href, '/admin');
     } finally {
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;
@@ -712,15 +866,14 @@ test('record advisories follow only same-site page URLs', () => {
 
     const advise = (kind, url) => {
         const listeners = new Map();
-        let reloads = 0;
         const location = {
             href: 'https://admin.example.test/admin/customers/42/edit',
             origin: 'https://admin.example.test',
-            reload() { reloads++; },
         };
         globalThis.window = { location };
         globalThis.document = {
             addEventListener(name, callback) { listeners.set(name, callback); },
+            querySelector: () => null,
             body: { dispatchEvent() {} },
         };
         const dialog = { addEventListener() {}, close() {}, showModal() {}, open: false };
@@ -730,20 +883,17 @@ test('record advisories follow only same-site page URLs', () => {
         confirm.init();
         listeners.get(`iridium:${kind}-warning`)({ detail: { form, changedAt: 200, url } });
         confirm.proceed();
-        return { href: location.href, reloads };
+        return location.href;
     };
 
     try {
         for (const url of ['javascript:alert(1)', 'https://evil.example/phish', '//evil.example/x', 'data:text/html,hi']) {
-            const deleted = advise('record-delete', url);
-            assert.equal(deleted.href, 'https://admin.example.test/admin/customers/42/edit', url);
-            assert.equal(deleted.reloads, 1, `${url}: a deletion without a usable URL reloads`);
-            const invalid = advise('record-invalid', url);
-            assert.equal(invalid.href, 'https://admin.example.test/admin/customers/42/edit', url);
+            assert.equal(advise('record-delete', url), '/', `${url}: a deletion without a usable URL goes home`);
+            assert.equal(advise('record-invalid', url), 'https://admin.example.test/admin/customers/42/edit', url);
         }
 
-        assert.equal(advise('record-delete', '/admin/customers').href, 'https://admin.example.test/admin/customers');
-        assert.equal(advise('record-invalid', 'https://admin.example.test/admin/customers?x=1').href, 'https://admin.example.test/admin/customers?x=1');
+        assert.equal(advise('record-delete', '/admin/customers'), 'https://admin.example.test/admin/customers');
+        assert.equal(advise('record-invalid', 'https://admin.example.test/admin/customers?x=1'), 'https://admin.example.test/admin/customers?x=1');
     } finally {
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;

@@ -12,9 +12,9 @@ import (
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type FileUploadConcrete struct {
@@ -103,7 +103,7 @@ func (i *FileUploadConcrete) NoCapture(on ...bool) *FileUploadConcrete {
 	return i
 }
 
-// MaxSizeBytes determines the maximum size of the file in bytes. Rule applies to all files if Multiple is enabled.
+// MaxSizeBytes sets the largest size of each file, in bytes. 0 is no limit of the field's own.
 func (i *FileUploadConcrete) MaxSizeBytes(size int64) *FileUploadConcrete {
 	i.MaxFileSizeBytesInt = size
 	return i
@@ -166,7 +166,7 @@ func (i *FileUploadConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.FormFileUpload, i)
+	return registry.MustResolveTypedView(viewname.FormFileUpload, i)
 }
 
 func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
@@ -180,6 +180,25 @@ func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
 		outRules = append(outRules, rules.ArrayMaxCount(i.MaxStorageFileCountInt))
 	}
 	return outRules
+}
+
+// formRoomBytes is what an upload's request keeps free beside its file: the
+// form's state and its other values are sent with every upload.
+const formRoomBytes = 1 << 20
+
+// UploadLimit returns the largest file, in bytes, that can reach an upload
+// field: the field's own limit, or what a request of at most request bytes
+// (the config's MaxMultiPartFormSizeBytes) has room for beside the rest of the
+// form when that is smaller. A limit of 0 is none.
+func UploadLimit(own, request int64) int64 {
+	if request <= 0 {
+		return own
+	}
+	carried := request - min(formRoomBytes, request/8)
+	if own <= 0 || own > carried {
+		return carried
+	}
+	return own
 }
 
 // UploadRefusedError reports an upload the field's limits refuse. Its
@@ -318,9 +337,12 @@ func (i *FileUploadConcrete) Validate(ctx ctxrules.ICtxRule, fs []*files.FileMet
 // perFileRules returns the built-in limits that judge each file on its own:
 // size, type and name.
 func (i *FileUploadConcrete) perFileRules() []*rules.FileRule {
-	perFileRules := []*rules.FileRule{rules.MaxFileSize(i.MaxFileSizeBytesInt)}
+	var perFileRules []*rules.FileRule
+	if i.MaxFileSizeBytesInt > 0 {
+		perFileRules = append(perFileRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
+	}
 	if len(i.AllowedMIMETypesArr) != 0 {
-		perFileRules = append(perFileRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
+		perFileRules = append(perFileRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr, i.AcceptLabelsArr...))
 	}
 	if len(i.AllowedExtensionsArr) != 0 {
 		perFileRules = append(perFileRules, rules.AllowedExtensions(i.AllowedExtensionsArr))

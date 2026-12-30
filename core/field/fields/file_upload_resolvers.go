@@ -70,11 +70,13 @@ func registerFileUploadResolver[T core.Model]() {
 			// Only the files this field's value references. The storage
 			// directory is shared by every record, so listing it wholesale
 			// would show other records' (and other users') uploads.
-			stored, err := files.StoredFiles(ctxrules.Context(ctx), fup.Driver, fup.PathStr, fup.GetValue()...)
-			if err != nil {
-				return nil, err
+			if !onlyChecked(ctx) {
+				stored, err := files.StoredFiles(ctxrules.Context(ctx), fup.Driver, fup.PathStr, fup.GetValue()...)
+				if err != nil {
+					return nil, err
+				}
+				fup.InitialFiles = referencedFiles(stored, fup.GetValue())
 			}
-			fup.InitialFiles = referencedFiles(stored, fup.GetValue())
 			return fup, nil
 		},
 	)

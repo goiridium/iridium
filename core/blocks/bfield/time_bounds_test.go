@@ -73,3 +73,34 @@ func TestADateAndTimePickerKeepsTheBoundsTime(t *testing.T) {
 		}
 	}
 }
+
+// A time field without a calendar has its limits on the clock. They reached
+// the picker as the day they are written on, 0000-01-01, which its script
+// reads as 1 January 1900: with a MaxDate, every time typed into the box was
+// after it and refused, and the clock offered times outside the limits.
+func TestAPickerOfTimesHasItsLimitsOnTheClock(t *testing.T) {
+	toronto, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	min := time.Date(0, 1, 1, 9, 0, 30, 0, time.UTC)
+	max := time.Date(2026, 6, 15, 17, 30, 45, 0, toronto)
+	for name, test := range map[string]struct {
+		seconds  bool
+		min, max string
+	}{
+		"minutes": {min: "09:01", max: "17:30"},
+		"seconds": {seconds: true, min: "09:00:30", max: "17:30:45"},
+	} {
+		block := NewTimeBlock()
+		block.HideCalendarBool, block.HasTimeBool, block.HasSecondsBool, block.LocationPtr = true, true, test.seconds, toronto
+		block.MinDateT, block.MaxDateT = &min, &max
+		got := block.GetCustomConfig()
+		if got["minTime"] != test.min || got["maxTime"] != test.max {
+			t.Errorf("%s: minTime %v, maxTime %v; want %s and %s", name, got["minTime"], got["maxTime"], test.min, test.max)
+		}
+		if got["minDate"] != nil || got["maxDate"] != nil {
+			t.Errorf("%s: also limited to days: minDate %v, maxDate %v", name, got["minDate"], got["maxDate"])
+		}
+	}
+}

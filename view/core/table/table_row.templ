@@ -1,6 +1,7 @@
 package table
 
 import "github.com/goiridium/iridium/core/field/fields"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/security/csp"
 import "fmt"
@@ -20,10 +21,11 @@ func NewTableRow(u *table.TableRowInstance) *TableRow {
 // selectBoxID is the id of the row's selection box: the table's id and the
 // row's, so two tables showing the same record don't share it.
 func (row *TableRow) selectBoxID() string {
+    id := fieldutil.SanitizeKeyToID(row.ID)
     if row.TableFEID == "" {
-        return "select-" + row.ID
+        return "select-" + id
     }
-    return "select-" + row.TableFEID + "-" + row.ID
+    return "select-" + row.TableFEID + "-" + id
 }
 
 templ (row *TableRow) Component() {
@@ -180,6 +182,7 @@ templ (row *TableRow) TableRowContent() {
             <template x-teleport="body">
                 <div
                     @click.away="closeRowActionMenu"
+                    @keydown="onRowMenuKeydown($event)"
                     @iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
                     @iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
                     @htmx:before:swap.window="closeWhenSwapReplacesMenu($event)"
@@ -197,10 +200,16 @@ templ (row *TableRow) TableRowContent() {
                     :data-menu-mode="menuMode"
                     :style="menuPositionStyle()"
                 >
-                    <div class="ir-menu-panel">
+                    <div class="ir-menu-panel" role="menu"
                         if row.GroupedActions.Menu.GetTitle() != "" {
-                            <div class="ir-menu-group-title">{ row.GroupedActions.Menu.GetTitle() }</div>
-                            <div class="ir-menu-separator"></div>
+                            aria-label={ row.GroupedActions.Menu.GetTitle() }
+                        } else {
+                            :aria-labelledby="menuTriggerId"
+                        }
+                    >
+                        if row.GroupedActions.Menu.GetTitle() != "" {
+                            <div class="ir-menu-group-title" aria-hidden="true">{ row.GroupedActions.Menu.GetTitle() }</div>
+                            <div class="ir-menu-separator" role="separator"></div>
                         }
                         @layout.MenuItems(row.GroupedActions.Menu.GetMenuGroups(), row.GroupedActions.Menu.ShouldShowGroupNames())
                     </div>

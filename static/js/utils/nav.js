@@ -106,7 +106,7 @@ export function registerNavStore(Alpine) {
                 if (!sidebar) return;
                 const section = sidebar.querySelector('[data-sidebar-section]');
                 if (!section) return;
-                const active = section.querySelector('[aria-current="page"]');
+                const active = section.querySelector('[aria-current="page"]') || section.querySelector('[aria-current]');
                 if (!active) return;
                 const target = active.closest('[data-sidebar-link]') || active;
 
@@ -200,8 +200,16 @@ export function registerNavStore(Alpine) {
             return active === self || active.startsWith(self + '/');
         },
 
+        // The browser escapes the letters of its address (/%C3%BCbersicht), and
+        // a link can have them as they are (/übersicht).
         normalize(s) {
-            return (s || '').replace(/\/+$/, '');
+            let path = s || '';
+            try {
+                path = decodeURI(path);
+            } catch {
+                // Not escaped as a URL is: compared as it's written.
+            }
+            return path.replace(/\/+$/, '');
         },
 
         isCurrentPath(url) {

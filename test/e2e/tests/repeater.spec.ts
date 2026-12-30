@@ -53,6 +53,59 @@ async function gotoRepeater(page: Page, url = REPEATER_URL, expectedCards = 3) {
     );
 }
 
+/** The WCAG contrast of an element's text with the colours behind it. */
+function contrast(text: Locator): Promise<number> {
+    return text.evaluate(element => {
+        const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+        const paint = (colour: string) => {
+            pixel.fillStyle = colour;
+            pixel.fillRect(0, 0, 1, 1);
+            const [r, g, b] = Array.from(pixel.getImageData(0, 0, 1, 1).data, value => {
+                const channel = value / 255;
+                return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const behind: string[] = [];
+        for (let el: Element | null = element; el; el = el.parentElement) behind.unshift(getComputedStyle(el).backgroundColor);
+        const background = ['white', ...behind].map(paint).pop()!;
+        const colour = paint(getComputedStyle(element).color);
+        return (Math.max(background, colour) + 0.05) / (Math.min(background, colour) + 0.05);
+    });
+}
+
+// Text of 10 px needs the contrast of any small text, 4.5 to 1.
+test('a row\'s number is easy to read in light and dark', async ({ page }) => {
+    await gotoRepeater(page);
+    const number = page.locator(`${ITEMS_ROOT} [data-repeater-display-index]`).first();
+    for (const dark of [false, true]) {
+        await page.evaluate(on => document.documentElement.classList.toggle('dark', on), dark);
+        expect(await contrast(number), dark ? 'dark' : 'light').toBeGreaterThanOrEqual(4.5);
+    }
+});
+
+// A repeater in one of several columns on a phone is about 60 px wide.
+test('a row in a narrow column keeps its field inside it', async ({ page }) => {
+    await page.goto('/test/city');
+    for (const [width, padding] of [[60, 0], [300, 24]]) {
+        await page.setContent(`<!doctype html><html><head>
+          <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+          <link rel="stylesheet" href="/static/assets/css/iridium.css">
+          </head><body><div style="width: ${width}px"><div class="ir-repeater-container"><div class="ir-repeater-item">
+          <div data-repeater-toolbar></div>
+          <div data-repeater-content class="grid-cols-1"><div><input style="width: 100%"></div></div>
+          </div></div></div></body></html>`);
+        const [row, field] = await page.evaluate(() => ['.ir-repeater-item', 'input'].map(selector => {
+            const { left, right } = document.querySelector(selector)!.getBoundingClientRect();
+            return { left, right };
+        }));
+        expect(field.right, `${width}px`).toBeLessThan(row.right);
+        expect(field.right - field.left, `${width}px`).toBeGreaterThan(width / 3);
+        // One pixel is the row's border.
+        if (padding) expect(field.left - row.left).toBe(padding + 1);
+    }
+});
+
 test('deleting the first card keeps validation on the edited second card', async ({ page }) => {
     await gotoRepeater(page, '/test/city/repeater-validation', 1);
 
@@ -128,6 +181,43 @@ test('reordering a repeater card persists the new order through the live route',
     await expect(page.getByText(/can no longer be continued/i)).toHaveCount(0);
     const revision = await page.locator('form').evaluate(form => Number(form.dataset?.iridiumStateRevision || 0));
     expect(revision).toBeGreaterThan(0);
+});
+
+test('the arrow keys on a card\'s drag handle move it', async ({ page }) => {
+    await gotoRepeater(page);
+    const items = page.locator(ITEMS_ROOT);
+    const card = (id: string) => items.locator(`[data-repeater-item-id="${id}"]`);
+    const handle = card('item-a').getByRole('button', { name: 'use the up and down arrows' });
+    const commands: unknown[] = [];
+
+    // The answer to the first move waits for the second one, as on a slow
+    // server, and shows the cards as they were in between.
+    let release = () => {};
+    const released = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**${LIVE_ROUTE_SUFFIX}`, async route => {
+        commands.push(submittedMeta({ request: () => route.request() }).commands);
+        if (commands.length === 1) await released;
+        await route.continue();
+    });
+
+    await handle.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(items.getByRole('status'), 'the first card has nowhere to go').toHaveText('');
+    await page.keyboard.press('ArrowDown');
+    await expect(items.getByRole('status')).toHaveText('Moved to position 2 of 3');
+    await expect(card('item-a').locator('[data-repeater-display-index]')).toHaveText('2');
+    await expect.poll(() => commands.length).toBe(1);
+    await page.keyboard.press('ArrowDown');
+    release();
+
+    await expect.poll(() => commands).toEqual([
+        [{ type: 'reorder', path: 'Items', order: ['item-b', 'item-a', 'item-c'] }],
+        [{ type: 'reorder', path: 'Items', order: ['item-b', 'item-c', 'item-a'] }],
+    ]);
+    await expect.poll(() => page.locator('form').evaluate(form => Number(form.dataset.iridiumStateRevision))).toBe(3);
+    expect(await cardItemIDs(page)).toEqual(['item-b', 'item-c', 'item-a']);
+    await expect(handle).toBeFocused();
+    await expect(items.getByRole('status')).toHaveText('Moved to position 3 of 3');
 });
 
 test('keeps the dragged fallback card under Sortable movement control', async ({ page }) => {

@@ -121,3 +121,37 @@ func TestDefaultSearchOnPostgresIgnoresCaseAndWildcards(t *testing.T) {
 		}
 	}
 }
+
+// uuidKeyed is keyed by a uuid held in a Go string, as Postgres apps often key
+// their records.
+type uuidKeyed struct {
+	ID   string `gorm:"type:uuid;primaryKey"`
+	Name string
+}
+
+// A string whose column a type tag makes a uuid isn't text to Postgres, which
+// has no LOWER for a uuid: a search of a table with such a column searchable
+// failed whatever was typed, and the table didn't load.
+func TestDefaultSearchOnPostgresCastsTextOfAnotherColumnType(t *testing.T) {
+	db, statements := postgresDryRun(t)
+	d := gormdriver.New[uuidKeyed](db)
+	_, err := d.Query(context.Background(), driver.Query{
+		Search: driver.Search{Value: "ada", Fields: []string{"ID", "Name"}},
+		Limit:  10,
+	})
+	if err != nil {
+		t.Fatalf("Query: %v", err)
+	}
+	if len(*statements) == 0 {
+		t.Fatal("no statement was built")
+	}
+	sql := (*statements)[0]
+	for _, want := range []string{
+		`LOWER(CAST("uuid_keyeds"."id" AS TEXT)) LIKE`,
+		`LOWER("uuid_keyeds"."name") LIKE`,
+	} {
+		if !strings.Contains(sql, want) {
+			t.Errorf("statement lacks %s:\n%s", want, sql)
+		}
+	}
+}

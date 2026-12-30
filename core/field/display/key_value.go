@@ -3,13 +3,13 @@ package display
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 // KeyValueResolvable shows a record's string pairs, the value a key-value
@@ -56,7 +56,9 @@ func (d *KeyValueResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 func (d *KeyValueResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	resolved := d.kv.Resolve(ctx)
 	kv, ok := resolved.(*repeater.KeyValueConcrete)
-	if !ok {
+	if !ok || kv == nil {
+		// Another field from an app's override, or none: its resolver
+		// failed, which the form answers for.
 		return resolved
 	}
 	return &KeyValueConcrete{KeyValueConcrete: kv, PlaceholderStr: d.placeholder.Get(ctx)}
@@ -64,7 +66,8 @@ func (d *KeyValueResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 
 // Builders //
 
-// Label sets the field's label. Without one, the label is the field's name.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName.
 func (d *KeyValueResolvable[T]) Label(label string) *KeyValueResolvable[T] {
 	d.kv.Label(label)
 	return d
@@ -188,5 +191,5 @@ func (kv *KeyValueConcrete) Component() templ.Component {
 	if kv.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.DisplayKeyValue, kv)
+	return registry.MustResolveTypedView(viewname.DisplayKeyValue, kv)
 }

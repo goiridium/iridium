@@ -24,9 +24,23 @@ test.describe('Standalone pages', () => {
     const reloaded = await reload;
     expect(await reloaded.text()).not.toContain('<html');
 
+    // It comes in the response and over the stream, and shows once.
     await expect(page.locator('.ir-toast-item', { hasText: 'Message received' })).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.locator('.ir-toast-item', { hasText: 'Message received' })).toHaveCount(1);
     await expect(page.locator('#content input[name="Name"]')).toBeVisible();
     await expect(page.locator('#content #content')).toHaveCount(0);
+  });
+
+  // The toast travelled over the notification stream alone: sent while the
+  // page's stream was still opening, or down, it was lost, and a refused
+  // sign-in looked as if nothing had happened.
+  test('a form shows its toast while the notification stream is down', async ({ page }) => {
+    await page.route('**/ir/sse', () => { /* never answered */ });
+    await page.goto('/test/contact');
+    await page.locator('input[name="Name"]').fill('Ada');
+    await page.locator('#content button[type="submit"]').click();
+    await expect(page.locator('.ir-toast-item', { hasText: 'Message received' })).toBeVisible();
   });
 
   // The body is held to the window's height for the panel, which scrolls

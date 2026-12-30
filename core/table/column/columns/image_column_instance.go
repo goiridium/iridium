@@ -3,9 +3,9 @@ package columns
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ImageColumnInstance[T core.Model] struct {
@@ -18,7 +18,7 @@ func (i *ImageColumnInstance[T]) GetImagePath() string {
 }
 
 func (i *ImageColumnInstance[T]) Component() templ.Component {
-	return instanceView(views.ImageColumn, i, (*ImageColumnInstance[T]).cell)
+	return instanceView(viewname.ImageColumn, i, (*ImageColumnInstance[T]).cell)
 }
 
 // cell returns the column's cell, as an image column's view renders it.

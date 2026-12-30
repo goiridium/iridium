@@ -32,6 +32,7 @@ func TestFileUploadCopyPreservesConfiguration(t *testing.T) {
 		StorageMaxDirSize(1000).
 		TempMaxDirSize(1500).
 		Visibility(visibility).
+		AcceptLabels([]string{"PDF"}).
 		FileRules(rules.MaxFileCount(4))
 
 	copied := original.Copy().(*FileUploadResolvable[copyTestModel])
@@ -50,6 +51,9 @@ func TestFileUploadCopyPreservesConfiguration(t *testing.T) {
 	}
 	if got := copied.MaxTempDirBytesInt.Get(nil); got != 1500 {
 		t.Fatalf("MaxTempDirBytesInt = %d, want 1500", got)
+	}
+	if got := copied.AcceptLabelsArr.Get(nil); len(got) != 1 || got[0] != "PDF" {
+		t.Fatalf("AcceptLabelsArr = %q, want PDF", got)
 	}
 	if copied.VisibilityFn == nil || !copied.VisibilityFn(nil, "visible") {
 		t.Fatal("Visibility callback was not copied")

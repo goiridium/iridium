@@ -5,6 +5,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"github.com/a-h/templ"
@@ -12,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 // Tabs of the same order keep the order they were registered in (gamma
@@ -132,6 +134,43 @@ func TestBuildPageTabsResolvesDynamicTabMetadata(t *testing.T) {
 	}
 	if tabs[1].Name != "Renamed" {
 		t.Errorf("second tab = %q, want resolved label %q", tabs[1].Name, "Renamed")
+	}
+}
+
+// The request's path is decoded and a link's is not: a record whose key is
+// escaped in its address had no tab marked as the current one.
+func TestBuildPageTabsMarksTheOpenPageWhateverTheKey(t *testing.T) {
+	RegisterNavResolvers()
+	view := NewCustomPanelPage("View", "/tags/{id}")
+	team := NewCustomPanelPage("Équipe", "/tags/{id}/équipe")
+	for _, key := range []string{"12", "a b", "a/b", "50%", "Zoë", "."} {
+		address := "/tags/" + routes.Segment(key)
+		for _, open := range []struct{ name, pattern, address string }{
+			{"View", "/tags/{id}", address},
+			{"Équipe", "/tags/{id}/équipe", address + "/" + url.PathEscape("équipe")},
+		} {
+			t.Run(open.address, func(t *testing.T) {
+				mux := http.NewServeMux()
+				mux.HandleFunc(open.pattern, func(w http.ResponseWriter, r *http.Request) {
+					r.SetPathValue("id", routes.SegmentValue(r.PathValue("id")))
+					r = r.WithContext(context.WithValue(r.Context(), ctxkeys.PanelPath, "/admin"))
+					tabs, err := buildPageTabs(ctxpanel.NewPanelPageContext(r, w), []IPanelPageTab{view, team})
+					if err != nil || len(tabs) != 2 {
+						t.Fatalf("tabs = %v, %v", tabs, err)
+					}
+					for _, tab := range tabs {
+						if tab.IsActive != (tab.Name == open.name) {
+							t.Errorf("tab %q (%s) current = %v", tab.Name, tab.URL, tab.IsActive)
+						}
+					}
+				})
+				answer := httptest.NewRecorder()
+				mux.ServeHTTP(answer, httptest.NewRequest("GET", open.address, nil))
+				if answer.Code != http.StatusOK {
+					t.Fatalf("status = %d", answer.Code)
+				}
+			})
+		}
 	}
 }
 

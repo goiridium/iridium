@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
@@ -35,18 +36,19 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 		return ctx.GetRequest().Header.Get("X-Role") != "admin", nil
 	}
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
-	loaded := map[string]int{}
+	// Two widgets load at the same time.
+	var ordersLoaded, settingsLoaded atomic.Int32
 
 	orders := tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).
 		Columns(columns.NewText[hiddenWidgetRecord]("Status")).
 		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
-			loaded["orders"]++
+			ordersLoaded.Add(1)
 			return slicedriver.New(&rows, nil), nil
 		})).
 		HiddenFn(hiddenFromGuests)
 	settings := formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
 		FillModel(func(*ctxform.FormSubmit[hiddenWidgetRecord]) (*hiddenWidgetRecord, error) {
-			loaded["settings"]++
+			settingsLoaded.Add(1)
 			return nil, errors.New("settings store offline")
 		}).
 		Schema(fields.NewInput[hiddenWidgetRecord]("Status"))).
@@ -68,18 +70,18 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 	}
 
 	body := serve("guest")
-	if len(loaded) != 0 {
-		t.Errorf("a guest's page view loaded the hidden widgets' data: %v", loaded)
+	if orders, settings := ordersLoaded.Load(), settingsLoaded.Load(); orders+settings != 0 {
+		t.Errorf("a guest's page view loaded the hidden widgets' data: %d orders tables, %d settings forms", orders, settings)
 	}
 	if strings.Contains(body, "error rendering this component") || strings.Contains(body, "awaiting-pickup") {
 		t.Errorf("a guest's page shows a hidden widget: %.300q", body)
 	}
 
 	body = serve("admin")
-	if loaded["orders"] == 0 || !strings.Contains(body, "awaiting-pickup") {
-		t.Errorf("an admin's page view did not load the orders table (loads %v)", loaded)
+	if ordersLoaded.Load() == 0 || !strings.Contains(body, "awaiting-pickup") {
+		t.Errorf("an admin's page view did not load the orders table (loads %d)", ordersLoaded.Load())
 	}
-	if loaded["settings"] == 0 || !strings.Contains(body, "error rendering this component") {
-		t.Errorf("an admin's page view did not try the settings form (loads %v)", loaded)
+	if settingsLoaded.Load() == 0 || !strings.Contains(body, "error rendering this component") {
+		t.Errorf("an admin's page view did not try the settings form (loads %d)", settingsLoaded.Load())
 	}
 }

@@ -11,16 +11,18 @@ import (
 
 // Recovery turns a panic in a later handler into a 500, or an aborted
 // connection once part of the response has gone out, and reports it
-// (config ErrorReporter) as a *report.Panic. List it first.
+// (config ErrorReporter) as a *report.Panic. List it first: ErrorPages answers
+// the panics beneath it with the panel's error page, and Recovery those it
+// can't and those of the routes ErrorPages doesn't wrap, with a plain message.
 func Recovery(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tracked := &startedResponseWriter{ResponseWriter: w}
 		defer func() {
-			if err := recover(); err != nil {
-				if err == http.ErrAbortHandler {
-					panic(err)
+			if value := recover(); value != nil {
+				if value == http.ErrAbortHandler {
+					panic(value)
 				}
-				report.Error(r, &report.Panic{Value: err, Stack: debug.Stack()})
+				reportPanic(r, value)
 				if tracked.started && !discardUnsent(w) {
 					// Part of the response (a compressed or streamed body) is
 					// already on its way, and an error message now would be
@@ -34,6 +36,21 @@ func Recovery(next http.Handler) http.Handler {
 		}()
 		next.ServeHTTP(tracked, r)
 	})
+}
+
+// reportedPanic is a panic that was reported by a middleware that couldn't
+// answer it, on its way to one that may.
+type reportedPanic struct{ *report.Panic }
+
+// reportPanic reports a recovered panic, with the stack it is still on, unless
+// a middleware beneath already has.
+func reportPanic(r *http.Request, value any) reportedPanic {
+	if reported, ok := value.(reportedPanic); ok {
+		return reported
+	}
+	reported := reportedPanic{&report.Panic{Value: value, Stack: debug.Stack()}}
+	report.Error(r, reported.Panic)
+	return reported
 }
 
 // dropHandlerHeaders removes the headers a panicking handler set for the

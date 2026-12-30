@@ -9,6 +9,10 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* What the browser draws itself, such as tick boxes and scroll bars. The page
+     says it has both schemes, so without this they followed the system: dark in
+     the light theme, on a computer set to dark. */
+  color-scheme: light;
   --sidebar-expanded-width: 16rem;
   --sidebar-icon-width: 3rem;
   --sidebar-width: var(--sidebar-expanded-width);
@@ -138,6 +142,11 @@ html[dir="rtl"] .text-right {
     left: 0.5rem;
   }
 
+  html[dir="rtl"] .ir-form input[data-icon-right]::-webkit-calendar-picker-indicator,
+  html[dir="rtl"] .ir-input[data-icon-right]::-webkit-calendar-picker-indicator {
+    left: 2.5rem;
+  }
+
   html[dir="rtl"] .ir-form select,
   html[dir="rtl"] select.ir-select,
   html[dir="rtl"] select.select {
@@ -168,6 +177,28 @@ html[dir="rtl"] .text-right {
   html[dir="rtl"] .flatpickr-months .flatpickr-next-month svg {
     transform: scaleX(-1);
   }
+
+/* A date box up to 14rem wide has no room for its date between an icon and the
+   ×. While the × shows it takes the icon's room there, unless the icon is a
+   control, and while it's hidden it takes none. (100% - 14rem - 1px) * 9999 is
+   far below or far above the lengths beside it. */
+[data-picker-config] .ir-input-wrapper:has(> .ir-input-clear:not([x-cloak], [style*="display: none"])):not(:has(> [data-clickable])) {
+  .ir-input-icon[data-icon-left] {
+    inset-inline-start: clamp(-100vw, (100% - 14rem - 1px) * 9999, 0px);
+  }
+
+  .ir-input[data-icon-left] {
+    padding-inline-start: clamp(0.75rem, (100% - 14rem - 1px) * 9999, 3rem);
+  }
+
+  .ir-input:not([data-icon-right-double]) {
+    padding-inline-end: clamp(2.25rem, (100% - 14rem - 1px) * 9999, 3rem);
+  }
+}
+
+[data-picker-config] .ir-input-wrapper:has(> .ir-input-clear:is([x-cloak], [style*="display: none"])) .ir-input:not([data-icon-right-double]) {
+  padding-inline-end: 0.75rem;
+}
 
 /* Values keep their own direction (dir="auto" in the views): in the page's, a
    right-to-left panel put the parts of a date or a phone number in reverse,
@@ -337,7 +368,8 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Mobile Safari zooms focused text controls whose computed font size is
-     below 16px. Keep the control readable without disabling pinch zoom. */
+     below 16px. Keep the control readable without disabling pinch zoom, and
+     let it grow with the browser's text size. */
   @media (max-width: 767px) {
     input:is(
       [type="email"],
@@ -351,13 +383,23 @@ html[data-iridium-animation-mode="none"] {
     ),
     select,
     textarea {
-      font-size: 16px !important;
+      font-size: max(16px, 1rem) !important;
     }
   }
   /* Universal SVG background reset */
   svg {
     background: transparent !important;
   }
+
+  /* An icon states its size (icon.Size) in pixels. The same size in rem grows
+     with the browser's text size, as the text beside the icon does. */
+  :where(svg[width="6"][height="6"]) { width: 0.375rem; height: 0.375rem; }
+  :where(svg[width="12"][height="12"]) { width: 0.75rem; height: 0.75rem; }
+  :where(svg[width="16"][height="16"]) { width: 1rem; height: 1rem; }
+  :where(svg[width="24"][height="24"]) { width: 1.5rem; height: 1.5rem; }
+  :where(svg[width="32"][height="32"]) { width: 2rem; height: 2rem; }
+  :where(svg[width="48"][height="48"]) { width: 3rem; height: 3rem; }
+  :where(svg[width="64"][height="64"]) { width: 4rem; height: 4rem; }
 }
 
 /* Screen Widths */
@@ -421,8 +463,10 @@ html[data-iridium-animation-mode="none"] {
     @apply bg-card text-card-foreground rounded-xl border border-border/70 px-6 py-6 shadow-sm transition-shadow hover:shadow-md;
   }
 
+  /* The card a form widget draws around its form, with the room inside it
+     that a form's own card has. */
   [data-form-widget-surface] {
-    @apply bg-card text-card-foreground rounded-xl border shadow-sm;
+    @apply bg-card text-card-foreground rounded-xl border px-6 py-6 shadow-sm;
   }
 
   [data-form-footer] {
@@ -435,6 +479,27 @@ html[data-iridium-animation-mode="none"] {
 
   [data-form-footer-action-group] {
     @apply flex items-center gap-3;
+  }
+
+  /* What a form says beside its submit. It fills the room that the buttons
+     leave, and its text takes none of its own, so nothing moves when it
+     comes. In little room, as beside a wizard's buttons on a phone, the text
+     is smaller. In less, it is a line under the buttons. */
+  .ir-submit-notice {
+    @apply relative flex flex-1 items-center justify-end self-stretch pe-3 text-end text-sm leading-tight text-muted-foreground;
+    container: ir-submit-notice / size;
+  }
+
+  @container ir-submit-notice (width < 12rem) {
+    .ir-submit-notice > span {
+      @apply text-xs leading-tight;
+    }
+  }
+
+  @container ir-submit-notice (width < 6rem) {
+    .ir-submit-notice > span {
+      @apply absolute top-full left-1/2 mt-1 -translate-x-1/2 whitespace-nowrap;
+    }
   }
 }
 
@@ -463,6 +528,11 @@ html[data-iridium-animation-mode="none"] {
 @layer components {
   [data-login-container] {
     @apply min-h-dvh flex flex-col items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4 gap-6;
+  }
+
+  /* It fills the window, with a padding of its own. */
+  [data-content]:has(> [data-login-container]) {
+    @apply p-0;
   }
 
   [data-login-brand] {
@@ -511,6 +581,21 @@ html[data-iridium-animation-mode="none"] {
       .ir-field-label,
       .ir-field-description {
         @apply opacity-50;
+      }
+    }
+
+    /* A read-only box is filled, so it doesn't look like one to type in. The
+       fill is light enough for its text to be read and copied, and a multiple
+       select's badges take the page's colour to stand out from it. */
+    &[data-readonly] {
+      .ir-input:not([type="checkbox"]),
+      .ir-textarea,
+      .ir-select-trigger {
+        @apply bg-input/30 shadow-none dark:bg-input/70;
+
+        .ir-badge-secondary {
+          @apply bg-background;
+        }
       }
     }
   }
@@ -603,7 +688,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-display-copy {
-    @apply inline-flex items-center gap-1.5 rounded-sm text-start cursor-copy wrap-anywhere focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply inline-flex items-center gap-1.5 rounded-sm text-start cursor-copy wrap-anywhere focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
 
     .ir-display-copy-icon {
       @apply text-muted-foreground opacity-0 transition-opacity;
@@ -679,11 +764,18 @@ html[data-iridium-animation-mode="none"] {
 
     th,
     td {
-      @apply px-3 py-2 text-start align-top border-b border-border;
+      @apply px-3 py-2 text-start align-top border-border;
     }
 
     thead th {
-      @apply bg-muted/50 text-xs font-medium text-muted-foreground;
+      @apply bg-muted/50 text-xs font-medium text-muted-foreground border-b;
+    }
+
+    /* The line between two rows is the lower one's. Taken from the last row
+       instead, it made the browser restyle everything in the page's last
+       element whenever htmx added its helper after it. */
+    tbody tr:not(:first-child) > * {
+      @apply border-t;
     }
 
     tbody th {
@@ -697,10 +789,6 @@ html[data-iridium-animation-mode="none"] {
     }
     td {
       @apply max-w-24;
-    }
-
-    tbody tr:last-child > * {
-      @apply border-b-0;
     }
   }
 
@@ -748,20 +836,27 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Never wider than a phone's screen, less a margin. It waits at the top left
-     until it is placed beside its trigger. */
+     until it is placed beside its trigger. The pointer passes through it: one
+     placed in its trigger, as a menu item's is, would otherwise keep the
+     trigger hovered, and itself open, over what the pointer was making for. */
   .ir-tooltip {
-    @apply absolute top-0 left-0 z-50 w-max rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md;
+    @apply pointer-events-none absolute top-0 left-0 z-50 w-max rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md;
     max-width: min(20rem, calc(100vw - 1rem));
   }
 
-  /* A tooltip opened in <body> stays laid out while it fades in and out, and
-     scrolls when it is taller than the room beside its trigger. */
+  /* A tooltip opened in <body> or in a menu stays laid out while it fades in
+     and out, and scrolls when it is taller than the room beside its trigger. */
   .ir-tooltip[data-state] {
     @apply overflow-y-auto overscroll-contain transition-[opacity,scale] duration-200 ease-out;
   }
 
   .ir-tooltip[data-state="closed"] {
     @apply pointer-events-none scale-95 opacity-0 duration-150 ease-in;
+  }
+
+  /* An info tooltip stays open while the pointer is over it, to be read. */
+  .ir-tooltip[data-tooltip-hoverable][data-state="open"] {
+    @apply pointer-events-auto;
   }
 
   .ir-action-tooltip-wrapper {
@@ -799,11 +894,13 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-validation-badge {
-    @apply border border-validation-error/30 bg-validation-error/10 text-validation-error rounded-full px-1.5 py-0.5 text-[10px] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-validation-error/20 inline-flex items-center justify-center font-medium;
+    @apply border border-validation-error/30 bg-validation-error/10 text-validation-error rounded-full px-1.5 py-0.5 text-[0.625rem] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-validation-error/20 inline-flex items-center justify-center font-medium;
   }
 
+  /* Narrower on a phone or at high zoom, to stay inside the window. */
   .ir-validation-popover {
     @apply w-96 z-50;
+    max-width: calc(100vw - 1rem);
   }
 
   .ir-validation-popover-content {
@@ -815,7 +912,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-validation-popover-title {
-    @apply text-[10px] font-black uppercase tracking-widest text-muted-foreground;
+    @apply text-[0.625rem] font-black uppercase tracking-widest text-muted-foreground;
   }
 
   .ir-validation-popover-body {
@@ -912,7 +1009,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-btn-lg-icon-ghost,
   .ir-btn-lg-icon-link,
   .ir-btn-lg-icon-destructive {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md active:scale-[0.98];
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md active:scale-[0.98];
   }
   .ir-btn,
   .ir-btn-primary,
@@ -1048,6 +1145,9 @@ html[data-iridium-animation-mode="none"] {
 
 /* Badge */
 @layer components {
+  /* A badge used as a button draws the ring Iridium's buttons do, without the
+     base focus outline around it. Forced colours drop the ring, so there a
+     focused one keeps an outline (outline-hidden), as every control here does. */
   .ir-badge,
   .ir-badge-primary,
   .ir-badge-secondary,
@@ -1056,7 +1156,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-badge-success,
   .ir-badge-warning,
   .ir-badge-info {
-    @apply inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden;
+    @apply inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden;
   }
   .ir-badge,
   .ir-badge-primary {
@@ -1072,7 +1172,9 @@ html[data-iridium-animation-mode="none"] {
     @apply text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground;
   }
   .ir-badge-success {
-    @apply border-transparent bg-success text-white [a&]:hover:bg-success/90 dark:bg-success/60;
+    /* Half as strong in the dark theme, where the green is light, for its
+       white text to be read. */
+    @apply border-transparent bg-success text-white [a&]:hover:bg-success/90 dark:bg-success/50;
   }
   /* The warning colour is light in both themes, so its text is dark. */
   .ir-badge-warning {
@@ -1154,10 +1256,20 @@ html[data-iridium-animation-mode="none"] {
   }
 }
 
+/* The line in place of a chart without values, as tall as the chart would be:
+   its card keeps its height when the values come or go. */
+@layer components {
+  .ir-chart-empty {
+    @apply flex items-center justify-center text-center text-muted-foreground text-sm px-4;
+  }
+}
+
 /* Repeater */
 @layer components {
+  /* In a narrow column the padding of a repeater and of its rows shrinks with
+     them, or it would leave the fields no room. */
   .ir-repeater-container {
-    @apply space-y-4 rounded-lg border border-dashed p-4 bg-muted/10;
+    @apply space-y-4 rounded-lg border border-dashed px-[min(1rem,8%)] py-4 bg-muted/10;
   }
 
   .ir-repeater-item {
@@ -1203,7 +1315,7 @@ html[data-iridium-animation-mode="none"] {
        below the toolbar. */
     > [data-repeater-content],
     > [data-repeater-collapse] > [data-repeater-content] {
-      @apply border-t p-6;
+      @apply border-t px-[min(1.5rem,12%)] py-6;
 
       &[class*="grid-cols-"] {
         @apply grid gap-6;
@@ -1240,8 +1352,10 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* A word too long for its column is hyphenated, or cut off, rather than
+     running over the next heading. */
   .ir-key-value-heading {
-    @apply flex-1 min-w-0 px-3 py-2;
+    @apply flex-1 min-w-0 ps-3 pe-1 py-2 overflow-hidden text-ellipsis hyphens-auto;
   }
 
   .ir-key-value-rows {
@@ -1295,7 +1409,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-key-value-row .ir-key-value-cell .ir-input {
     @apply h-10 rounded-none border-0 bg-transparent shadow-none dark:bg-transparent;
-    @apply focus-visible:ring-2 focus-visible:ring-inset;
+    @apply focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset;
     @apply aria-invalid:ring-2 aria-invalid:ring-inset aria-invalid:ring-destructive/50;
   }
 
@@ -1316,10 +1430,16 @@ html[data-iridium-animation-mode="none"] {
     @apply text-destructive hover:bg-muted/50;
   }
 
+  /* In a narrow column the label goes below the icon, and breaks where even
+     a word of it is too long. */
   .ir-key-value-add {
-    @apply flex w-full items-center justify-center gap-2 rounded-b-lg px-3 py-2 text-sm font-medium
-        transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset
+    @apply flex w-full flex-wrap items-center justify-center gap-x-2 rounded-b-lg px-2 py-2 text-sm font-medium
+        transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset
         focus-visible:ring-ring/50;
+
+    > span {
+      @apply min-w-0 hyphens-auto break-words;
+    }
 
     /* Alone in the table, the button rounds every corner. */
     &:first-child {
@@ -1346,22 +1466,21 @@ html[data-iridium-animation-mode="none"] {
     @apply w-full;
   }
 
+  /* The markers share the width. When that leaves less than a circle for
+     each, as with many steps on a phone, they go on to another line. */
   .ir-wizard-steps {
-    @apply flex items-start justify-between gap-2 list-none p-0 m-0 relative;
-
-    /* The connecting line behind the markers — sits at circle-center
-       height and stretches from the first to the last marker.  Drawn
-       with a pseudo-element so we don't need an extra DOM node. */
-    &::before {
-      content: '';
-      @apply absolute top-4 left-0 right-0 h-px bg-border;
-      z-index: 0;
-    }
+    @apply grid items-start gap-y-4 list-none p-0 m-0;
+    grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
   }
 
   .ir-wizard-step-marker {
-    @apply flex flex-col items-center gap-2 flex-1 min-w-0 relative cursor-default select-none;
-    z-index: 1;
+    @apply flex flex-col items-center gap-2 min-w-0 px-1 relative cursor-default select-none;
+
+    /* The marker's part of the line that joins the circles, behind its own. */
+    &::before {
+      content: '';
+      @apply absolute top-4 inset-x-0 h-px bg-border;
+    }
 
     /* A marker that can open its step has a button's hover
        affordance; a locked one (aria-disabled) doesn't. */
@@ -1376,7 +1495,7 @@ html[data-iridium-animation-mode="none"] {
         @apply outline-none;
 
         .ir-wizard-step-circle {
-          @apply ring-2 ring-ring;
+          @apply ring-2 ring-ring outline-hidden;
         }
       }
     }
@@ -1392,7 +1511,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-wizard-step-circle {
-    @apply flex h-8 w-8 items-center justify-center rounded-full border-2 bg-background text-sm font-medium transition-colors shrink-0;
+    @apply relative flex h-8 w-8 items-center justify-center rounded-full border-2 bg-background text-sm font-medium transition-colors shrink-0;
     @apply border-border text-muted-foreground;
 
     /* Icon size when an icon is rendered inside the circle. */
@@ -1477,24 +1596,32 @@ html[data-iridium-animation-mode="none"] {
   .ir-wizard-btn-submit {
     @apply bg-primary text-primary-foreground hover:bg-primary/90;
   }
-
-  /* Hide the form's own footer when a wizard is in the form — the
-     wizard renders its own submit button on the final step.  Without
-     this users see two submit buttons stacked. */
-  .ir-form:has([data-form-hide-footer-when-wizard]) > [data-form-footer] {
-    @apply hidden;
-  }
 }
 
 /* Checkbox */
 @layer components {
   .ir-form input[type="checkbox"]:not([role="switch"]),
   .ir-input[type="checkbox"]:not([role="switch"]) {
-    @apply appearance-none border-input dark:bg-input/30 checked:bg-primary dark:checked:bg-primary checked:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply appearance-none border-input dark:bg-input/30 checked:bg-primary dark:checked:bg-primary checked:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
 
     &:checked:after {
       @apply content-[''] block size-3.5 bg-primary-foreground;
       @apply mask-[image:var(--check-icon)] mask-size-[0.875rem] mask-no-repeat mask-center;
+    }
+  }
+
+  /* A finger needs more than the 16px box: the target grows to 24px without
+     moving anything around it. Radios and switches do the same. */
+  @media (any-pointer: coarse) {
+    .ir-form input[type="checkbox"]:not([role="switch"]),
+    .ir-input[type="checkbox"]:not([role="switch"]) {
+      position: relative;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc(-0.25rem - 1px);
+      }
     }
   }
 }
@@ -1555,6 +1682,10 @@ html[data-iridium-animation-mode="none"] {
 
       > header {
         @apply flex flex-col gap-2 text-center sm:text-start;
+        /* Taller than the screen, the title and message scroll and the
+           buttons stay in view. The padding, which the margin takes back,
+           keeps an accent above a capital inside the scrolling box. */
+        @apply min-h-0 overflow-y-auto py-1 -my-1;
 
         > h2 {
           @apply text-foreground text-lg leading-none font-semibold;
@@ -1593,7 +1724,7 @@ html[data-iridium-animation-mode="none"] {
       [role="menuitem"],
       [role="menuitemcheckbox"],
       [role="menuitemradio"] {
-        @apply aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full truncate;
+        @apply aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm focus-visible:outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full truncate;
 
         &:not([aria-disabled="true"]) {
           @apply focus-visible:bg-accent focus-visible:text-accent-foreground;
@@ -1648,7 +1779,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-input[type="month"],
   .ir-input[type="week"],
   .ir-input[type="time"] {
-    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
     @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
 
@@ -1678,6 +1809,9 @@ html[data-iridium-animation-mode="none"] {
       right: 0.5rem;
       opacity: 0.5;
       cursor: pointer;
+    }
+    &[data-icon-right]::-webkit-calendar-picker-indicator {
+      right: 2.5rem;
     }
   }
 
@@ -1713,7 +1847,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-input-password-visibility {
     @apply absolute inset-y-0 right-0 flex items-center justify-center w-9
-        text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+        text-muted-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
         border-l border-input bg-muted/50 rounded-r-md
         transition-colors cursor-pointer;
 
@@ -1727,7 +1861,7 @@ html[data-iridium-animation-mode="none"] {
      postfix icon / password reveal when one is present. */
   .ir-input-clear {
     @apply absolute inset-y-0 flex shrink-0 items-center justify-center w-9
-        text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+        text-muted-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring
         transition-colors cursor-pointer;
     inset-inline-end: 0;
 
@@ -1741,6 +1875,26 @@ html[data-iridium-animation-mode="none"] {
 
     svg {
       @apply size-4;
+    }
+  }
+
+  /* An inline calendar stands beside its box, or below it where the two don't
+     fit. What is at the box's end follows the box, not the row. */
+  .ir-input-wrapper:has(> .flatpickr-calendar.inline) {
+    @apply flex-wrap items-start;
+
+    > .ir-input {
+      flex: 1 1 10rem;
+    }
+    > .flatpickr-calendar {
+      order: 1;
+    }
+    > :is(.ir-input-icon, .ir-input-clear) {
+      @apply bottom-auto h-9;
+    }
+    > :is(.ir-input-icon[data-icon-right], .ir-input-clear) {
+      position: relative;
+      margin-inline-start: -2.25rem;
     }
   }
 
@@ -1900,7 +2054,7 @@ html[data-iridium-animation-mode="none"] {
 
   /* Radio input base */
   .ir-radio-row input[type="radio"] {
-    @apply shrink-0 appearance-none border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
+    @apply shrink-0 appearance-none border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 rounded-full border shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
   }
 
   /* Readonly Input specific overrides (if needed directly on input) */
@@ -1910,6 +2064,15 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-radio-row input[type="radio"]:checked:before {
     @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 content-[''] rounded-full size-2 bg-primary;
+  }
+
+  /* 24px for a finger, as a checkbox's. */
+  @media (any-pointer: coarse) {
+    .ir-radio-row input[type="radio"]::after {
+      content: "";
+      position: absolute;
+      inset: calc(-0.25rem - 1px);
+    }
   }
 }
 
@@ -1927,7 +2090,7 @@ html[data-iridium-animation-mode="none"] {
      replaced by a rounded swatch inside a frame styled like the inputs. */
   .ir-color-input {
     @apply h-9 w-14 shrink-0 appearance-none rounded-md border border-input bg-background p-1 shadow-xs
-        transition-[border-color,box-shadow] outline-none
+        transition-[border-color,box-shadow] focus-visible:outline-hidden
         focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
         aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30
         disabled:opacity-50;
@@ -1967,7 +2130,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-color-clear {
     @apply inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:text-primary
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer;
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer;
   }
 }
 
@@ -2043,6 +2206,13 @@ html[data-iridium-animation-mode="none"] {
         [&::-ms-fill-lower]:rounded-full;
   }
 
+  /* A read-only slider doesn't move (range.js), so it looks as a read-only
+     radio does. */
+  .ir-form input[type="range"][readonly],
+  .ir-input[type="range"][readonly] {
+    @apply cursor-default opacity-60;
+  }
+
   /* Webkit Shadow Hack for Fill Effect */
   .ir-form input[type="range"]::-webkit-slider-thumb,
   .ir-input[type="range"]::-webkit-slider-thumb {
@@ -2055,7 +2225,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-form select,
   select.ir-select,
   select.select {
-    @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-background dark:bg-input/30 dark:hover:bg-input/50 flex w-fit max-w-full items-center justify-between gap-2 rounded-md border pl-3 pr-9 py-2 text-sm text-ellipsis whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
+    @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-background dark:bg-input/30 dark:hover:bg-input/50 flex w-fit max-w-full items-center justify-between gap-2 rounded-md border pl-3 pr-9 py-2 text-sm text-ellipsis whitespace-nowrap shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
     @apply bg-[image:var(--chevron-down-icon-50)] bg-no-repeat bg-position-[center_right_0.75rem] bg-size-[1rem];
 
     /* A phone's larger text (see the base layer) needs the height. */
@@ -2104,7 +2274,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-select-trigger {
     /* Standard base styles */
-    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground bg-background dark:bg-input/30 border-input flex items-stretch p-0 w-full min-w-0 rounded-md border text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground bg-background dark:bg-input/30 border-input flex items-stretch p-0 w-full min-w-0 rounded-md border text-base shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
     @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
     @apply overflow-hidden;
@@ -2257,15 +2427,25 @@ html[data-iridium-animation-mode="none"] {
     @apply transition-[visibility];
 
     @apply p-1 z-50 min-w-[8rem] mx-2 w-auto overflow-hidden rounded-md border border-border/70 bg-popover text-popover-foreground shadow-md outline-none;
-    max-width: calc(100dvw - 16px);
+    /* As wide as its longest option, up to a line that is easy to read. */
+    max-width: min(32rem, calc(100dvw - 16px));
     max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    /* In a window shorter than the list, the list shrinks to the room left
+       under the search box and scrolls, so its last options can be reached. */
+    @apply flex flex-col;
 
-    &[data-scrollable] [role="listbox"] {
-      @apply max-h-[300px] overflow-y-auto;
+    [role="listbox"] {
+      @apply min-h-0 overflow-y-auto;
     }
 
+    &[data-scrollable] [role="listbox"] {
+      @apply max-h-[300px];
+    }
+
+    /* min-h-8 is a line's height, for a label that draws none of its own (a
+       blank value among a column's). */
     [role="option"] {
-      @apply aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center justify-between gap-2 rounded-sm pl-2 py-1.5 pr-2 text-sm outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full;
+      @apply min-h-8 aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center justify-between gap-2 rounded-sm pl-2 py-1.5 pr-2 text-sm focus-visible:outline-hidden focus-visible:-outline-offset-2 select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full;
 
       &[aria-selected="true"],
       &:hover,
@@ -2284,7 +2464,7 @@ html[data-iridium-animation-mode="none"] {
       @apply border-border -mx-1 my-1;
     }
     > header {
-      @apply flex h-9 items-center gap-2 border-b px-3 -mx-1 -mt-1 mb-1 relative;
+      @apply flex h-9 shrink-0 items-center gap-2 border-b px-3 -mx-1 -mt-1 mb-1 relative;
 
       svg {
         @apply size-4 shrink-0 opacity-50;
@@ -2414,25 +2594,52 @@ html[data-iridium-animation-mode="none"] {
   .ir-nav-header {
     @apply bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 z-50;
   }
-  .ir-nav-header:not([hidden]) {
+  .ir-nav-header:not([hidden], [data-top-bar-collapsed]) {
     @apply border-b;
+  }
+  .ir-nav-header-reveal {
+    @apply w-full min-w-0;
   }
   .ir-nav-header-actions {
     @apply flex min-h-14 w-full items-center gap-2 px-4 py-2;
   }
   /* Three header zones: left (auto), centre (grows + centres its content),
      right (auto). The centre's flex-1 takes up the slack so the left group
-     pins left and the right group pins right with no ml-auto needed. On a
-     phone, actions that don't fit on the right move to a second line rather
-     than push the bell off the screen. */
+     pins left and the right group pins right with no ml-auto needed. */
   .ir-nav-header-left {
     @apply flex items-center gap-2;
   }
   .ir-nav-header-centre {
     @apply flex flex-1 items-center justify-center gap-2 min-w-0;
   }
+  /* The bar keeps one line: controls that don't fit go into its "More" menu
+     (static/js/components/header_more.js). Where even that isn't enough, they
+     take a second line rather than push the bell off the screen. */
   .ir-nav-header-right {
-    @apply flex min-w-0 flex-wrap items-center justify-end gap-2;
+    @apply relative flex min-w-0 flex-wrap items-center justify-end gap-2;
+  }
+  .ir-nav-header-right[data-one-line] {
+    @apply flex-nowrap;
+  }
+  .ir-nav-header-item {
+    display: contents;
+  }
+  /* While everything fits, the menu's button is out of sight, with a width to
+     measure. */
+  .ir-nav-header-more {
+    @apply invisible absolute;
+  }
+  [data-folding] > .ir-nav-header-more {
+    @apply visible relative;
+  }
+}
+
+/* A field whose live request is still running refuses another change
+   (static/js/utils/live_request.js): the pointer over it says that it waits. */
+@layer utilities {
+  [data-iridium-live-pending],
+  [data-iridium-live-pending] * {
+    cursor: progress;
   }
 }
 
@@ -2633,14 +2840,19 @@ html[data-iridium-animation-mode="none"] {
     transition: none; /* default no transition on ctxPage load */
     height: 100%;
     overflow-y: auto;
+    /* The browser scrolls a control that Tab reaches flush with the edge, which
+       would cut its focus ring off. The other areas that scroll do the same. */
+    scroll-padding-block: 0.5rem;
   }
   /* A field scrolled to (one the browser refused, or focused with Shift+Tab)
-     stops below the sticky top bar rather than behind it. No more than the
-     bar's height: with more, typing into a field just below the bar would move
-     the page. On an iOS phone the document is what scrolls. */
+     stops below the sticky top bar rather than behind it, with room for its
+     ring. No more than that: typing into a field just below the bar would move
+     the page. The sidebar measures the bar, which is taller when its actions
+     wrap; the fallback is one line. On an iOS phone the document is what
+     scrolls. */
   [data-main]:has(> .ir-nav-header:not([hidden])),
   html:has([data-main] > .ir-nav-header:not([hidden])) {
-    scroll-padding-top: 3.5rem;
+    scroll-padding-top: calc(var(--ir-nav-header-height, 3.5rem) + 0.5rem);
   }
   /* A refused field shows its label too. */
   .ir-form :is(:user-invalid, [aria-invalid="true"]) {
@@ -2667,12 +2879,8 @@ html[data-iridium-animation-mode="none"] {
       }
       /* Safari leaves a flat strip above its toolbar while any fixed element
          reaches the bottom of the screen, even one slid off it or with
-         nothing to show. So the closed drawer, and the notification centre's
-         layers, are hidden once their closing animation ends. */
-      html .page-loaded [data-sidebar][data-sidebar-state="hidden"] nav {
-        visibility: hidden;
-        transition: width 200ms linear, transform 200ms linear, visibility 0s linear 200ms;
-      }
+         nothing to show. So the notification centre's layers, like the closed
+         drawer, are hidden once their closing animation ends. */
       /* The open drawer is fixed, so a vertical drag on it that has nothing
          to scroll (a short menu, the empty space below it) would scroll the
          page behind. The notification centre does the same with x-trap. */
@@ -2951,19 +3159,9 @@ html[data-iridium-animation-mode="none"] {
     flex-shrink: 0;
   }
 
-  /* An entry without an icon keeps its row, with a dot on the icon column. */
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-item]:not(:has(svg)) {
-    display: block;
-  }
-
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-link]:not(:has(svg))::before {
-    content: "";
-    @apply size-4 shrink-0 opacity-60;
-    background: radial-gradient(circle, currentColor 0 1.5px, transparent 2px);
-  }
-
   /* A group's heading keeps its row: its text fades in and out, and the rail
-     shows a short rule in its place. */
+     shows a short rule in its place, but for the first group, which has nothing
+     above it to be divided from. */
   [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] [data-sidebar-group-label] {
     @apply relative flex overflow-hidden whitespace-nowrap;
     transition: color 120ms ease-out;
@@ -2973,7 +3171,7 @@ html[data-iridium-animation-mode="none"] {
     color: transparent;
   }
 
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-group-label]::before {
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] :not(:first-child) > [data-sidebar-group-label]::before {
     content: "";
     @apply absolute top-1/2 left-2 h-px w-4 bg-sidebar-border;
   }
@@ -3031,7 +3229,7 @@ html[data-iridium-animation-mode="none"] {
     @apply flex h-8 w-full min-w-0 items-center justify-start gap-2 overflow-hidden rounded-md border-0 bg-transparent
       px-2 text-start text-sm font-normal text-inherit shadow-none transition-colors duration-150
       hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
-      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
+      focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring;
   }
 
   [data-sidebar-priority] .ir-sidebar-priority svg {
@@ -3057,7 +3255,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-persisted-notifications-entry-icon .ir-persisted-notifications-badge {
-    @apply -top-1.5 right-auto left-2 h-3.5 min-w-3.5 px-0.5 text-[9px] ring-sidebar;
+    @apply -top-1.5 right-auto left-2 h-3.5 min-w-3.5 px-0.5 text-[0.5625rem] ring-sidebar;
   }
 
   /* Where the open sidebar lies over the content, the content keeps its
@@ -3165,6 +3363,13 @@ html[data-iridium-animation-mode="none"] {
     display: none !important;
   }
 
+  /* Without the pin button (HideCollapser) the collapsed sidebar's row is
+     empty. It keeps its place, unseen: were it gone, the user button would
+     move from under the pointer as the sidebar opens. */
+  [data-sidebar][data-sidebar-state="mini"] [data-sidebar-controls]:not(:has(.ir-sidebar-pin)) {
+    @apply invisible;
+  }
+
   .ir-sidebar-pin,
   .ir-sidebar-controls-more {
     @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground
@@ -3221,8 +3426,25 @@ html[data-iridium-animation-mode="none"] {
     @apply mx-auto size-8 justify-center p-0;
   }
 
-  [data-sidebar][data-sidebar-state="mini"] [data-sidebar-item]:not(:has(svg)) {
-    display: none;
+  /* An entry without an icon shows its name's first letter in the icon's
+     place, and keeps it, as an icon stays, while the sidebar widens. The
+     browser picks the letter out of the label, so an accented letter or a
+     joined emoji stays whole. The label is as wide as the rail's entry, for
+     letters and emoji wider than an icon. */
+  [data-sidebar][data-side="left"]:is([data-sidebar-state="mini"], [data-sidebar-resizing]) [data-sidebar-link]:not(:has(svg)) [data-sidebar-label] {
+    display: block;
+    /* Over a group button's own flex-1 and text-left. */
+    flex: none !important;
+    text-align: center !important;
+    width: 2rem;
+    margin-inline: -0.5rem;
+    overflow: visible;
+    font-size: 0;
+    animation: none;
+  }
+
+  [data-sidebar][data-side="left"]:is([data-sidebar-state="mini"], [data-sidebar-resizing]) [data-sidebar-link]:not(:has(svg)) [data-sidebar-label]::first-letter {
+    @apply text-sm font-medium uppercase;
   }
 
   [data-sidebar][data-sidebar-state="mini"] [data-has-chevron]::after {
@@ -3275,12 +3497,20 @@ html[data-iridium-animation-mode="none"] {
        SIDEBAR STATES - HIDDEN
        ==================== */
 
+  /* The closed sidebar stays in the page, slid out of view. Hidden once it
+     has slid out, its links leave the Tab order, as aria-hidden keeps them
+     from screen readers. */
   [data-sidebar][data-sidebar-state="hidden"] nav {
     margin-right: 0;
     transform: translateX(calc(-100% - 0.375rem));
     border-radius: 0;
     box-shadow: none;
     z-index: 100;
+    visibility: hidden;
+  }
+
+  .page-loaded [data-sidebar][data-sidebar-state="hidden"] nav {
+    transition: width 200ms linear, transform 200ms linear, visibility 0s linear 200ms;
   }
 
   [data-sidebar][data-side="right"][data-sidebar-state="hidden"] nav {
@@ -3313,6 +3543,7 @@ html[data-iridium-animation-mode="none"] {
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
+    scroll-padding-block: 0.5rem;
   }
 
   /* The mini rail still scrolls, but its scrollbar consumes too much of the
@@ -3386,7 +3617,7 @@ html[data-iridium-animation-mode="none"] {
   [data-sidebar-link] {
     @apply flex h-8 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-start text-sm
         transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring
         cursor-pointer select-none;
   }
 
@@ -3412,8 +3643,8 @@ html[data-iridium-animation-mode="none"] {
     z-index: 1;
   }
 
-  [data-sidebar-link][aria-current="page"],
-  [data-sidebar-link]:has(> a[aria-current="page"]) {
+  [data-sidebar-link][aria-current],
+  [data-sidebar-link]:has(> a[aria-current]) {
     @apply font-medium text-sidebar-primary;
     background-color: color-mix(in oklab, var(--sidebar-primary) 10%, var(--sidebar));
   }
@@ -3438,7 +3669,7 @@ html[data-iridium-animation-mode="none"] {
   [data-chevron-toggle] {
     @apply inline-flex shrink-0 items-center justify-center size-6 ml-auto rounded
         text-muted-foreground cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring;
   }
 
   [data-chevron-toggle]::after {
@@ -3450,9 +3681,17 @@ html[data-iridium-animation-mode="none"] {
     mask-position: center;
   }
 
-  /* Collapsed → chevron points right; expanded → points down. */
-  [data-sidebar-collapsible][data-expanded="false"] [data-chevron-toggle]::after {
+  /* Collapsed → chevron points right (left in right-to-left); expanded →
+     points down. Alpine removes data-expanded when it is false, so a group
+     counts as collapsed until it says "true". Only the sidebar's own groups:
+     a flyout turns its chevrons itself, and the top bar's always point down
+     (both rules come later, at the same specificity). */
+  :where([data-sidebar]) [data-sidebar-collapsible]:not([data-expanded="true"]) [data-chevron-toggle]::after {
     @apply -rotate-90;
+  }
+
+  :where(html[dir="rtl"] [data-sidebar]) [data-sidebar-collapsible]:not([data-expanded="true"]) [data-chevron-toggle]::after {
+    @apply rotate-90;
   }
 
   [data-sidebar-sublist] {
@@ -3506,8 +3745,8 @@ html[data-iridium-animation-mode="none"] {
 
   /* Flyout content adjustments. The flyout is the expanded view for a collapsed
      (mini) sidebar, so inside it we always show full text + icons — the mini
-     collapse rules (hidden labels, hidden icon-less items, centered links) must
-     NOT apply to flyout descendants. */
+     collapse rules (hidden labels, centered links) must NOT apply to flyout
+     descendants. */
   [data-flyout][data-sidebar-state="mini"] [data-sidebar-label] {
     display: inline;
     white-space: nowrap;
@@ -3522,12 +3761,6 @@ html[data-iridium-animation-mode="none"] {
     justify-content: flex-start;
     text-align: start;
     gap: 0.5rem;
-  }
-
-  /* Undo the mini rule that hides items without an icon, so every sub-page is
-     listed in the flyout regardless of whether it has an icon. */
-  [data-flyout][data-sidebar-state="mini"] [data-sidebar-item] {
-    display: block;
   }
 
   /* Re-show chevrons/labels for any nested groups rendered inside the flyout. */
@@ -3619,7 +3852,7 @@ html[data-iridium-animation-mode="none"] {
     @apply relative gap-5;
     padding-top: calc(var(--topbar-height) + 1rem);
     /* As below .ir-nav-header: clear of the bar. */
-    scroll-padding-top: var(--topbar-height);
+    scroll-padding-top: calc(var(--topbar-height) + 0.5rem);
     margin-left: 0px;
     transition: none !important;
   }
@@ -3637,6 +3870,7 @@ html[data-iridium-animation-mode="none"] {
     gap: 0.25rem;
     overflow-x: auto;
     overflow-y: hidden;
+    scroll-padding: 0 0.5rem;
     min-width: 0;
     scrollbar-width: none;
     align-content: center;
@@ -3834,7 +4068,7 @@ html[data-iridium-animation-mode="none"] {
     @apply rounded-md opacity-60 hover:opacity-100;
     @apply ring-offset-background transition-[background-color,color,opacity];
     @apply hover:bg-accent hover:text-accent-foreground;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+    @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
   }
 
   /* Content layout - gentle vertical rhythm between header / form /
@@ -3881,7 +4115,9 @@ html[data-iridium-animation-mode="none"] {
     pointer-events: none;
     background-color: transparent;
 
-    &[data-toast-active="false"] {
+    /* Not even an expanded stack while its last toasts leave. Alpine removes
+       data-toast-active when it is false. */
+    &:not([data-toast-active="true"]) {
       pointer-events: none !important;
     }
 
@@ -4001,7 +4237,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-message {
-      @apply text-[13px] font-medium leading-none;
+      @apply text-[0.8125rem] font-medium leading-none;
     }
 
     .ir-toast-content .ir-toast-description {
@@ -4012,7 +4248,7 @@ html[data-iridium-animation-mode="none"] {
        centres on it (a leading-none line box sits ~3px high). The description
        margin shrinks by the added half-leading to keep the same visual gap. */
     .ir-toast-icon ~ .ir-toast-details .ir-toast-message {
-      @apply leading-[18px];
+      @apply leading-[1.125rem];
     }
 
     .ir-toast-content .ir-toast-icon ~ .ir-toast-details .ir-toast-description {
@@ -4026,7 +4262,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-close {
-      @apply absolute end-0 p-1.5 me-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+      @apply absolute end-0 p-1.5 me-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
     }
 
     .ir-toast-close-centered {
@@ -4071,7 +4307,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-persisted-notifications-badge {
-    @apply absolute -right-1.5 -top-1.5 flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-background;
+    @apply absolute -right-1.5 -top-1.5 flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[0.625rem] font-semibold leading-none text-white ring-2 ring-background;
   }
 
   .ir-persisted-notifications-layer {
@@ -4115,7 +4351,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-persisted-notifications-close {
     @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors;
-    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-persisted-notifications-close svg {
@@ -4140,7 +4376,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-persisted-notifications-toolbar button {
     @apply inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-muted-foreground shadow-xs transition-colors;
-    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-persisted-notifications-toolbar button svg {
@@ -4245,7 +4481,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-persisted-notification-actions button {
     @apply inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-[background-color,color,opacity];
-    @apply hover:bg-accent hover:text-accent-foreground hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply hover:bg-accent hover:text-accent-foreground hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-persisted-notification-actions button svg {
@@ -4329,7 +4565,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-button {
-    @apply relative inline-flex w-full justify-between items-center py-2 px-3 h-12 text-sm font-medium bg-card rounded-md border border-border transition-colors text-foreground hover:bg-accent hover:text-accent-foreground active:bg-card focus:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none shadow-xs dark:bg-input/30;
+    @apply relative inline-flex w-full justify-between items-center py-2 px-3 h-12 text-sm font-medium bg-card rounded-md border border-border transition-colors text-foreground hover:bg-accent hover:text-accent-foreground active:bg-card focus:bg-card focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none shadow-xs dark:bg-input/30;
   }
 
   .ir-menu-button-avatar {
@@ -4388,6 +4624,25 @@ html[data-iridium-animation-mode="none"] {
     overscroll-behavior: contain;
   }
 
+  /* The top bar's "More" menu hangs from the end of the bar. Shut, it keeps
+     its place unseen, so the shortcuts of the controls in it still work. */
+  .ir-nav-header-menu {
+    @apply invisible absolute end-0 top-full mt-2 flex flex-col opacity-0;
+    /* As wide as the bar at most, within its padding. */
+    max-width: calc(100dvw - 2rem);
+    max-height: calc(100dvh - var(--ir-nav-header-height, 3.5rem) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    transition: opacity 100ms ease-in, visibility 0s 100ms;
+  }
+
+  .ir-nav-header-menu[data-open] {
+    @apply visible opacity-100;
+    transition: opacity 150ms ease-out;
+  }
+
+  .ir-nav-header-menu .ir-action-tooltip-wrapper {
+    @apply flex w-full;
+  }
+
   .ir-menu-group-title {
     @apply px-2 py-1.5 text-sm font-semibold text-foreground;
   }
@@ -4397,7 +4652,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-item {
-    @apply relative flex w-full cursor-pointer select-none items-center justify-between rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+    @apply relative flex w-full cursor-pointer select-none items-center justify-between rounded px-2 py-1.5 text-sm focus-visible:outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
   }
 
   .ir-menu-item[data-style="destructive"] {
@@ -4406,6 +4661,28 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-menu-item > *:first-child {
     @apply flex items-center gap-2 flex-1 min-w-0;
+  }
+
+  /* The top bar's controls are buttons. In its "More" menu each is a plain
+     item, whatever its style in the bar, and an icon shows its name. */
+  .ir-nav-header-menu .ir-menu-item {
+    @apply h-auto justify-start gap-2 whitespace-normal border-0 bg-transparent px-2 py-1.5 text-start font-normal text-popover-foreground shadow-none hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .ir-nav-header-menu .ir-menu-item[class*="-destructive"] {
+    @apply text-destructive hover:text-destructive;
+  }
+
+  .ir-nav-header-menu .ir-menu-item > *:first-child {
+    @apply min-w-auto flex-none;
+  }
+
+  .ir-nav-header-menu .ir-menu-item[data-shows-name]::after {
+    content: attr(aria-label);
+  }
+
+  .ir-nav-header-menu .ir-menu-item > [data-shortcut-hint] {
+    @apply ms-auto;
   }
 
   .ir-menu-item-icon {
@@ -4423,7 +4700,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-link {
-    @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+    @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm focus-visible:outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
   }
 
   /* Submenu: a trigger row with a chevron, and a fixed panel the
@@ -4478,11 +4755,25 @@ html[data-iridium-animation-mode="none"] {
 @layer components {
   .ir-form input[type="checkbox"][role="switch"],
   .ir-input[type="checkbox"][role="switch"] {
-    @apply appearance-none focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply appearance-none focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
     @apply bg-input dark:bg-input/80 checked:bg-primary dark:checked:bg-primary;
     @apply before:content-[''] before:pointer-events-none before:block before:size-4 before:rounded-full before:ring-0 before:transition-all;
     @apply before:bg-background dark:before:bg-foreground;
     @apply dark:checked:before:bg-primary-foreground checked:before:ms-3.5;
+  }
+
+  /* 24px high for a finger, as a checkbox's. */
+  @media (any-pointer: coarse) {
+    .ir-form input[type="checkbox"][role="switch"],
+    .ir-input[type="checkbox"][role="switch"] {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: calc(-0.175rem - 1px) -1px;
+      }
+    }
   }
 }
 
@@ -4501,17 +4792,21 @@ html[data-iridium-animation-mode="none"] {
   /* The container's rounded corners don't clip what is inside it, so that
      popovers can leave it. Without a title or top bar, the first row that
      paints a background meets the rounded top edge, so it rounds its own
-     corners: the active filters, or else the column header. The header is
-     rounded through the scroll wrapper, which clips it however far the table
-     is scrolled sideways. */
+     corners: the active filters, the selection bar, or else the column header.
+     The header is rounded through the scroll wrapper, which clips it however
+     far the table is scrolled sideways. */
   .ir-table-container[data-no-header-bars] [data-table-bar="header"] > .ir-active-filters-container,
+  .ir-table-container[data-no-header-bars]:not(:has([data-table-bar="header"]:not([hidden], [x-cloak], .ir-table-selection-bar))) .ir-table-selection-bar,
   .ir-table-container[data-no-header-bars]:not(:has([data-table-bar="header"]:not([hidden], [x-cloak]))) .ir-table-scroll-wrapper {
     border-start-start-radius: var(--ir-table-inner-radius);
     border-start-end-radius: var(--ir-table-inner-radius);
   }
 
+  /* Clipped, not hidden, so that the selection bar in it sticks to the page
+     that scrolls. Clipping doesn't let it shrink to a container of a fixed
+     height: min-h-0 does. */
   .ir-table-container-infinite {
-    @apply text-card-foreground flex flex-col overflow-hidden;
+    @apply text-card-foreground flex min-h-0 flex-col overflow-clip;
   }
 
   /* While a filter, search, sort or page change replaces a table's rows, the
@@ -4572,7 +4867,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-table-infinite-resize-handle {
     @apply flex h-full w-full cursor-ns-resize items-center justify-center text-muted-foreground transition-colors hover:text-foreground;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+    @apply focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
     border-end-start-radius: var(--ir-table-inner-radius);
     border-end-end-radius: var(--ir-table-inner-radius);
     touch-action: none;
@@ -4649,12 +4944,12 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-table-infinite-footer-resize-handle {
     @apply size-6 cursor-ns-resize rounded-md border border-border bg-background text-muted-foreground flex items-center justify-center;
-    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
     touch-action: none;
   }
 
   [data-click-to-copy] {
-    @apply cursor-copy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+    @apply cursor-copy focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
   }
 
   .ir-table {
@@ -4709,6 +5004,7 @@ html[data-iridium-animation-mode="none"] {
   }
   .ir-table-scroll-wrapper {
     @apply relative overflow-auto h-full w-full;
+    scroll-padding-inline: 0.5rem;
   }
 
   .ir-table-container-infinite .ir-table-scroll-wrapper {
@@ -4787,6 +5083,16 @@ html[data-iridium-animation-mode="none"] {
     @apply block max-w-full truncate;
   }
 
+  /* A list's badges, on one line that ends as text does where its column is
+     too narrow for them all. */
+  .ir-table-cell-badges {
+    @apply block max-w-full truncate;
+  }
+
+  .ir-table-cell-badges > * + * {
+    @apply ms-1.5;
+  }
+
   /* Numeric columns: right-aligned tabular figures so digits line up. */
   .ir-table [data-numeric] {
     @apply text-end tabular-nums;
@@ -4802,14 +5108,16 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Pinned Filters */
+  /* Equal columns, as a form's fields have, and as many as there is room for.
+     Labelled and unlabelled controls line up on their lower edge. */
   .ir-table-pinned-filters {
-    /* Keep labelled and unlabelled controls aligned on their lower edge. */
-    @apply flex flex-wrap items-end gap-2 mb-3;
+    @apply grid items-end gap-2 mb-3;
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   }
 
-  /* A select is as wide as its value; without one it would be a chevron. */
-  .ir-table-pinned-filters .ir-select-trigger {
-    @apply min-w-[8rem];
+  /* A tab filter is as wide as its tabs, on a row of its own. */
+  .ir-table-pinned-filters > :has(.ir-tabs) {
+    @apply col-span-full justify-self-start;
   }
 
   /* A tab filter's strip scrolls sideways when it is wider than the room it
@@ -4948,7 +5256,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-live-update-toggle {
-    @apply inline-flex size-7 items-center justify-center rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring;
+    @apply inline-flex size-7 items-center justify-center rounded-full focus-visible:outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-table-live-update-dot {
@@ -4959,7 +5267,8 @@ html[data-iridium-animation-mode="none"] {
     @apply border-info/70 bg-info/50;
   }
 
-  .ir-table-live-update-toggle[data-live-enabled="false"] .ir-table-live-update-dot {
+  /* Paused. Alpine removes data-live-enabled when it is false. */
+  .ir-table-live-update-toggle:not([data-live-enabled="true"]) .ir-table-live-update-dot {
     @apply bg-transparent;
   }
 
@@ -5008,9 +5317,12 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* The chip list takes the remaining width and scrolls horizontally when there
-     are more active filters than fit, while the label and "Clear all" stay put. */
+     are more active filters than fit, while the label and "Clear all" stay put.
+     Scrolling clips what is drawn outside the list, so its padding, which the
+     negative margin takes back, leaves room for a focused chip's ring. */
   .ir-active-filters-list {
-    @apply flex items-center gap-2 flex-nowrap overflow-x-auto flex-1 min-w-0;
+    @apply flex items-center gap-2 flex-nowrap overflow-x-auto flex-1 min-w-0 -m-1 p-1;
+    scroll-padding-inline: 0.5rem;
     scrollbar-width: thin;
   }
 
@@ -5024,19 +5336,70 @@ html[data-iridium-animation-mode="none"] {
 
   /* Bulk Actions */
   .ir-table-bulk-actions {
-    @apply flex items-center gap-2 px-4 py-3 border-b flex-wrap;
-  }
-
-  .ir-table-selection-summary {
-    @apply mr-auto flex items-center gap-2 text-sm text-muted-foreground;
-  }
-
-  .ir-table-selection-summary button {
-    @apply text-foreground underline-offset-4 hover:underline;
+    @apply flex items-center justify-end gap-2 px-4 py-3 border-b flex-wrap;
   }
 
   .ir-table-bulk-actions[data-position="footer"] {
     @apply border-b-0 border-t;
+  }
+
+  /* The selection bar, open while rows are selected. Closed, it holds an empty
+     status and has no height. A row can be selected far below the top of its
+     table, so the bar stays in view, under the page's top bar. */
+  .ir-table-selection-bar[data-table-bar] {
+    @apply sticky top-0 z-30 flex flex-wrap items-center gap-x-4 px-4 py-1 border-b text-xs text-muted-foreground;
+    background-color: color-mix(in oklab, var(--color-muted) 40%, var(--color-card));
+  }
+
+  [data-main]:has(> .ir-nav-header:not([hidden])) .ir-table-selection-bar[data-table-bar] {
+    top: var(--ir-nav-header-height, 3.5rem);
+  }
+
+  /* What takes the focus in a row stops below what covers the top of the rows,
+     the bar or an infinite table's column header, with room for its ring. Not
+     scroll-padding on the infinite table: focus on a control in the header,
+     which is in view, would scroll the rows. */
+  .ir-table-selection-bar[data-table-bar] ~ .ir-table-content-wrapper :is(tr, a, button, input),
+  .ir-table-container-infinite tbody :is(tr, a, button, input) {
+    scroll-margin-top: 3rem;
+  }
+
+  .ir-table-selection-count {
+    @apply font-medium text-foreground tabular-nums whitespace-nowrap;
+  }
+
+  .ir-table-selection-actions {
+    @apply ms-auto flex flex-wrap items-center justify-end gap-x-4;
+  }
+
+  /* 24px tall, as a finger needs. */
+  .ir-table-selection-actions button {
+    @apply inline-flex min-h-6 items-center font-medium tabular-nums whitespace-nowrap underline-offset-4 cursor-pointer transition-[color,opacity] hover:text-foreground hover:underline aria-disabled:pointer-events-none aria-disabled:opacity-50;
+  }
+
+  .ir-table-selection-actions button[data-focus-key="selection-all"] {
+    @apply text-primary;
+  }
+
+  /* The icon that says why "Select all" is greyed, right beside it. */
+  .ir-table-selection-actions > span {
+    @apply -ms-2.5 inline-flex;
+  }
+
+  /* A table that fits its page has nothing to scroll. While its bars push the
+     rows down, this makes room past the end of the page, so that the rows can
+     stay where they are (static/js/utils/keep_in_place.js). */
+  [data-page-room] {
+    @apply relative;
+  }
+
+  [data-page-room]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: var(--ir-page-room);
+    pointer-events: none;
   }
 
   /* Table Header */
@@ -5065,8 +5428,17 @@ html[data-iridium-animation-mode="none"] {
     @apply cursor-pointer;
   }
 
+  /* A button, reset to read as the header's label. The header crops what
+     overflows the label, so the focus ring goes round the header cell, as a
+     keyboard-active row's goes round the row. */
   .ir-table-header-sort-icon {
-    @apply flex items-center justify-start gap-1;
+    @apply flex items-center justify-start gap-1 cursor-pointer text-start focus-visible:outline-none;
+    /* Browsers give a button none, so a theme's capitals would stop at it. */
+    text-transform: inherit;
+  }
+
+  .ir-table-header-cell:has(> .ir-table-header-cell-inner > .ir-table-header-sort-icon:focus-visible) {
+    @apply outline-2 -outline-offset-2 outline-ring;
   }
 
   /* Sort indicator: two-way chevrons on an unsorted column, and one chevron
@@ -5188,9 +5560,12 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* The paginator sizes itself to this cell, not to the whole footer: the
-     cell is what it actually gets once the total and the select are placed. */
+     cell is what it actually gets once the total and the select are placed.
+     The cell hides what overflows it, so its padding, which the negative
+     margin takes back, leaves room for a focused control's ring, and for the
+     outline it has in forced colours, 4px out. */
   .ir-table-footer-right {
-    @apply flex flex-1 basis-0 min-w-20 items-center justify-end overflow-hidden;
+    @apply flex flex-1 basis-0 min-w-[calc(5rem+8px)] items-center justify-end overflow-hidden -m-1 p-1;
     container: table-paginator / inline-size;
   }
 
@@ -5227,6 +5602,10 @@ html[data-iridium-animation-mode="none"] {
     .ir-active-filters-container,
     .ir-table-bulk-actions {
       @apply px-3 py-2 gap-2;
+    }
+
+    .ir-table-selection-bar[data-table-bar] {
+      @apply px-3;
     }
 
     .ir-table th {
@@ -5389,6 +5768,23 @@ html[data-iridium-animation-mode="none"] {
     @apply cursor-pointer;
   }
 
+  /* A row a live update added. It starts tinted and fades to its own
+     background, which may be its row colour or a hover, so the reader sees
+     why the rows below it moved. Only its colour changes: an infinite table
+     keeps the reader's row in place by the rows' heights. table.js gives the
+     class only while motion is at its full setting, and takes it off after
+     the fade's 1.5s. */
+  .ir-table tbody tr.ir-table-row-added {
+    animation: ir-table-row-added 1500ms ease-in-out;
+  }
+
+  @keyframes ir-table-row-added {
+    0%,
+    20% {
+      background-color: color-mix(in oklab, var(--color-info) 16%, transparent);
+    }
+  }
+
   .ir-table-row-checkbox-cell {
     @apply w-12 p-0;
   }
@@ -5412,6 +5808,19 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* Link buttons and outline badges have no surface of their own, so on a
+     row that sets its own text colour they use it: the theme's link or text
+     colour could be the row's own colour. */
+  .ir-table-row[data-row-colored] {
+    :is(.ir-btn-link, .ir-btn-sm-link, .ir-btn-lg-link, .ir-btn-icon-link, .ir-btn-sm-icon-link, .ir-btn-lg-icon-link) {
+      color: var(--ir-row-foreground, var(--primary));
+    }
+
+    .ir-badge-outline {
+      color: var(--ir-row-foreground, var(--foreground));
+    }
+  }
+
   .dark .ir-table-row[data-row-colored] {
     .ir-select-trigger,
     input[type="checkbox"]:not([role="switch"]):not(:checked) {
@@ -5425,6 +5834,44 @@ html[data-iridium-animation-mode="none"] {
       background-position: center right 0.75rem, 0 0;
       background-size: 1rem, 100% 100%;
       background-repeat: no-repeat;
+    }
+
+    /* Outline and destructive buttons and the destructive, success and info
+       badges are translucent in the dark theme too, so they get the same
+       opaque base under their usual colour. */
+    :is(.ir-btn-outline, .ir-btn-sm-outline, .ir-btn-lg-outline, .ir-btn-icon-outline, .ir-btn-sm-icon-outline, .ir-btn-lg-icon-outline) {
+      background-color: var(--card);
+      background-image: linear-gradient(var(--ir-row-control-tint) 0 0);
+
+      &:hover,
+      &[aria-pressed="true"] {
+        background-image: linear-gradient(color-mix(in oklab, var(--accent) 50%, transparent) 0 0);
+      }
+    }
+
+    :is(.ir-btn-destructive, .ir-btn-sm-destructive, .ir-btn-lg-destructive, .ir-btn-icon-destructive, .ir-btn-sm-icon-destructive, .ir-btn-lg-icon-destructive) {
+      background-color: var(--card);
+      background-image: linear-gradient(color-mix(in oklab, var(--destructive) 60%, transparent) 0 0);
+
+      &:hover,
+      &[aria-pressed="true"] {
+        background-image: linear-gradient(color-mix(in oklab, var(--destructive) 50%, transparent) 0 0);
+      }
+    }
+
+    .ir-badge-destructive {
+      background-color: var(--card);
+      background-image: linear-gradient(color-mix(in oklab, var(--destructive) 60%, transparent) 0 0);
+    }
+
+    .ir-badge-success {
+      background-color: var(--card);
+      background-image: linear-gradient(color-mix(in oklab, var(--success) 50%, transparent) 0 0);
+    }
+
+    .ir-badge-info {
+      background-color: var(--card);
+      background-image: linear-gradient(color-mix(in oklab, var(--info) 60%, transparent) 0 0);
     }
   }
 
@@ -5490,8 +5937,10 @@ html[data-iridium-animation-mode="none"] {
     @apply flex max-w-full flex-row items-center gap-1;
   }
 
+  /* The pager's controls draw the ring Iridium's buttons do, in place of the
+     base focus outline. */
   .ir-paginator-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none rounded-md gap-2 h-9 px-4 py-2;
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-ring/50 focus-visible:ring-[3px] rounded-md gap-2 h-9 px-4 py-2;
     &:hover:not(:disabled),
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
@@ -5526,11 +5975,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-paginator-page-current {
-    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] shrink-0 outline-none rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
+    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] shrink-0 focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
   }
 
   .ir-paginator-page-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md h-9 min-w-9 px-2;
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-ring/50 focus-visible:ring-[3px] cursor-pointer rounded-md h-9 min-w-9 px-2;
     &:hover,
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
@@ -5578,7 +6027,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-filter-popover-trigger {
     @apply relative flex items-center justify-center rounded-md border border-input bg-background
         hover:bg-accent hover:text-accent-foreground
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
         active:bg-accent/80
         transition-colors
         size-9
@@ -5669,7 +6118,7 @@ html[data-iridium-animation-mode="none"] {
 
     [role="option"] {
       @apply relative flex cursor-default select-none items-center justify-between
-            rounded-sm px-2 py-1.5 text-sm outline-none transition-colors
+            rounded-sm px-2 py-1.5 text-sm focus-visible:outline-hidden focus-visible:-outline-offset-2 transition-colors
             [&_svg]:shrink-0 [&_svg]:size-4 [&_svg]:text-foreground w-full;
 
       &:hover,
@@ -5724,9 +6173,12 @@ html[data-iridium-animation-mode="none"] {
       @apply flex items-center gap-4;
     }
 
+    /* The strip scrolls, so it clips what is drawn outside it. Its border is a
+       line inside its padding, which leaves a focused tab's 3px ring room.
+       Forced colours drop such a line, so there it is a border. */
     [role="tablist"] {
-      @apply bg-muted text-muted-foreground rounded-lg border border-border/60;
-      padding: 2px;
+      @apply bg-muted text-muted-foreground rounded-lg inset-ring inset-ring-border/60 p-[3px]
+          forced-colors:border forced-colors:p-[2px];
 
       /* A segmented pill on one row. w-fit keeps it tight for a handful of
          tabs; a strip wider than its container (a phone, or a page with
@@ -5736,6 +6188,8 @@ html[data-iridium-animation-mode="none"] {
          they don't, as justify-content: center would. tab_strips.js keeps
          the selected tab in view. */
       @apply inline-flex flex-nowrap w-fit max-w-full min-h-8 items-center overflow-x-auto overscroll-x-contain;
+      /* As much as tab_strips.js leaves beside the selected tab. */
+      scroll-padding-inline: 1rem;
       scrollbar-width: none;
 
       &::-webkit-scrollbar {
@@ -5767,14 +6221,15 @@ html[data-iridium-animation-mode="none"] {
       }
 
       .ir-tabs[data-variant="underline"] & {
-        @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
+        @apply bg-transparent p-0 border-0 inset-ring-0 rounded-none h-auto gap-1;
       }
 
       [role="tab"] {
         @apply text-foreground dark:text-muted-foreground inline-flex items-center justify-center gap-1.5
-                border border-transparent rounded-md px-3 py-1.5 text-sm font-medium leading-none no-underline
+                border border-transparent forced-colors:border-[Canvas] rounded-md px-3 py-1.5 text-sm font-medium leading-none no-underline
                 whitespace-nowrap transition-[color,box-shadow,background,border-color]
                 focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
+                forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-0
                 disabled:pointer-events-none disabled:opacity-50
                 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
 
@@ -5786,7 +6241,7 @@ html[data-iridium-animation-mode="none"] {
         }
 
         &[aria-selected="true"] {
-          @apply text-foreground shadow-md  border border-primary;
+          @apply text-foreground shadow-md  border border-primary forced-colors:border-[Highlight];
         }
 
         &:not([aria-selected="true"]):hover {
@@ -5846,7 +6301,7 @@ html[data-iridium-animation-mode="none"] {
         }
 
         > [role="tablist"] {
-          @apply flex flex-col items-stretch gap-1 w-full p-3 border-0 rounded-none;
+          @apply flex flex-col items-stretch gap-1 w-full p-3 border-0 inset-ring-0 rounded-none;
           background: none;
 
           > [role="tab"] {
@@ -5922,6 +6377,12 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-col gap-4 pt-3;
   }
 
+  /* A card in a cell of the widget grid fills it, so the cards in a row end
+     together whatever their headers hold. */
+  .ir-panel-page-widgets-grid > * > [data-widget] > .ir-card {
+    @apply h-full;
+  }
+
   /* Header widgets keep the same gap above the page content as between widgets. */
   .ir-panel-page-widgets[data-has-widgets] + .ir-panel-page-content {
     @apply mt-4;
@@ -5965,11 +6426,81 @@ html[data-iridium-animation-mode="none"] {
   }
 }
 
+/* A custom page's own HTML. The reset makes a heading, a list or a link look
+   like any other text; here each gets a look, in the theme's colours. An
+   element with a class or a style of its own is left as it is, with everything
+   in it, and so is a link that holds one: that covers every component of
+   Iridium's. Any rule of the app's wins over these. */
+@layer base {
+  :where([data-app-content]) :is(h1, h2, h3, h4, h5, h6, p, ul, ol, li, pre, code, a):not(:where(
+    [class],
+    [style],
+    [data-app-content] :is([class], [style], [data-form-card]) *,
+    a:has([class], [style])
+  )) {
+    &:where(h1, h2, h3, h4, h5, h6) {
+      @apply mt-6 mb-2 text-base leading-tight font-semibold;
+    }
+
+    &:where(h1) {
+      @apply text-2xl leading-tight;
+    }
+
+    &:where(h2) {
+      @apply text-xl leading-tight;
+    }
+
+    &:where(h3) {
+      @apply text-lg leading-tight;
+    }
+
+    &:where(p, ul, ol, pre) {
+      @apply my-3;
+    }
+
+    &:where(ul, ol) {
+      @apply list-disc ps-6;
+    }
+
+    &:where(ol) {
+      @apply list-decimal;
+    }
+
+    &:where(li) {
+      @apply my-1;
+    }
+
+    &:where(a) {
+      @apply text-primary underline underline-offset-4;
+    }
+
+    &:where(code) {
+      @apply rounded-sm bg-muted px-1 py-0.5 text-[0.875em];
+    }
+
+    &:where(pre) {
+      @apply overflow-x-auto rounded-md bg-muted p-3 text-sm;
+    }
+
+    &:where(pre code) {
+      @apply bg-transparent p-0 text-[1em];
+    }
+
+    &:where(:first-child) {
+      @apply mt-0;
+    }
+
+    &:where(:last-child) {
+      @apply mb-0;
+    }
+  }
+}
+
 /* Textarea */
 @layer components {
   .ir-form textarea,
   .ir-textarea {
-    @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
   }
 
   /* Autosize only textareas without an explicit row count. Rows(n) should cap
@@ -6282,12 +6813,17 @@ html[data-iridium-animation-mode="none"] {
     @apply rounded-md border border-border px-5 pb-5 pt-3;
   }
 
-  [data-fieldset][data-borderless] {
-    @apply border-none;
-  }
-
   .ir-fieldset-legend {
     @apply px-2 text-xs font-semibold text-muted-foreground tracking-wide;
+  }
+
+  /* Without its border, a fieldset lines up with the fields around it. */
+  [data-fieldset][data-borderless] {
+    @apply border-none p-0;
+
+    > .ir-fieldset-legend {
+      @apply px-0 pb-3;
+    }
   }
 }
 
@@ -6297,8 +6833,9 @@ html[data-iridium-animation-mode="none"] {
     @apply bg-card text-card-foreground flex flex-col rounded-xl border shadow-sm overflow-visible h-full transition-shadow hover:shadow-md;
   }
 
+  /* Its sides match the content's, so the title lines up with the fields. */
   [data-form-card] [data-form-card-header] {
-    @apply relative flex flex-col gap-1 px-4 pt-4 pb-3 break-words;
+    @apply relative flex flex-col gap-1 px-6 pt-4 pb-3 break-words;
   }
 
   /* The title is at least as wide as its longest word. When that leaves the
@@ -6453,7 +6990,31 @@ html[data-iridium-animation-mode="none"] {
   .ir-nav-header,
   .ir-toast-container,
   .ir-persisted-notifications-layer,
-  .ir-table-row-space {
+  .ir-table-row-space,
+  [data-page-room]::after {
     display: none !important;
+  }
+  /* A table that breaks grows by the column header each sheet repeats. In a
+     flex column, the browser places its footer by the height from before that,
+     over the last rows. */
+  .ir-table-content-wrapper {
+    display: block;
+  }
+  /* The browser doesn't repeat what is in a button. Without the button's box,
+     the name of a sortable column is repeated with the header. */
+  .ir-table-header-sort-icon {
+    display: contents;
+  }
+  /* The browser leaves backgrounds out. A tick, a radio's dot, a switch, a
+     slider's knob and a colour are drawn with nothing else. */
+  input:is([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  .ir-display-swatch {
+    print-color-adjust: exact;
+  }
+  /* A page turns light as it prints (dark_mode.js), and at once. */
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
   }
 }

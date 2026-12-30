@@ -2,14 +2,13 @@ package middleware
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"fmt"
 	"net/http"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/report"
+	"github.com/goiridium/iridium/core/security/csp"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -35,7 +34,7 @@ func SecurityHeaders(next http.Handler) http.Handler {
 // policy forbids.
 func SecurityHeadersCSP(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		nonce, err := newNonce()
+		nonce, err := csp.NewNonce()
 		if err != nil {
 			report.Errorf(r, "making the page's nonce failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
@@ -78,12 +77,4 @@ func setSecurityHeaders(cfg *config.IridiumConfig, header http.Header) {
 	if cfg.IsProduction() {
 		header.Set("Strict-Transport-Security", cfg.GetStrictTransportSecurity())
 	}
-}
-
-func newNonce() (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "", fmt.Errorf("could not generate random nonce: %v", err)
-	}
-	return base64.RawURLEncoding.EncodeToString(b), nil
 }

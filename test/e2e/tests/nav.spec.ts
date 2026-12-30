@@ -39,6 +39,75 @@ test.describe('Navigation - active link', () => {
     }
   });
 
+  // Venue's list is its only entry in the sidebar, so on its record pages
+  // nothing there said where the page belongs.
+  test("a resource's only entry stays marked on its record pages", async ({ page }) => {
+    await page.goto('/test/venue');
+    const entry = page.locator('[data-sidebar] a[data-sidebar-link][href="/test/venue"]').first();
+    const background = () => entry.evaluate(link => getComputedStyle(link).backgroundColor);
+    await expect(entry).toHaveAttribute('aria-current', 'page');
+    const marked = await background();
+
+    await page.goto('/test/venue/1/edit');
+    await expect(entry).toHaveAttribute('aria-current', 'true');
+    expect(await background()).toBe(marked);
+
+    await page.goto('/test/city');
+    await expect(entry).toBeVisible();
+    await expect(entry).not.toHaveAttribute('aria-current');
+    expect(await background()).not.toBe(marked);
+  });
+
+  // htmx pushes a boosted link's address before it swaps the answer, and it
+  // pushed one it does not swap as well: after a page the server refused, the
+  // address and the sidebar named that page while the old one stayed on screen.
+  test('a page the server refuses leaves the address and the sidebar as they were', async ({ page }) => {
+    await page.goto('/test/city');
+    const create = page.locator('[data-sidebar] [data-sidebar-sublist] a[data-sidebar-link][href="/test/city/create"]');
+    await expect(create).toBeVisible();
+    const current = () => page.locator('[data-sidebar] [aria-current="page"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
+    const before = await current();
+    expect(before).not.toContain('/test/city/create');
+
+    await page.route('**/test/city/create', route => route.fulfill({ status: 403, contentType: 'text/html', body: '<p>Access denied</p>' }));
+    const swapped = page.evaluate(() => new Promise<void>(resolve => {
+      document.addEventListener('htmx:finally:swap', (event: any) => {
+        if (String(event.detail?.ctx?.request?.action || '').includes('/test/city/create')) resolve();
+      });
+    }));
+    await create.click();
+    await swapped;
+
+    await expect(page.locator('.ir-toast-item')).toHaveCount(1);
+    expect(new URL(page.url()).pathname).toBe('/test/city');
+    expect(await current()).toEqual(before);
+  });
+
+  // htmx announces the swap of an answer it won't swap, and the page left on
+  // screen lost its components: its table no longer filtered, its charts
+  // went blank and its selects no longer opened.
+  test('a page the server refuses leaves the page on screen working', async ({ page }) => {
+    await page.goto('/test/city');
+    const create = page.locator('[data-sidebar] [data-sidebar-sublist] a[data-sidebar-link][href="/test/city/create"]');
+    await expect(create).toBeVisible();
+
+    await page.route('**/test/city/create', route => route.fulfill({ status: 500, contentType: 'text/html', body: '<p>Something went wrong</p>' }));
+    const swapped = page.evaluate(() => new Promise<void>(resolve => {
+      document.addEventListener('htmx:finally:swap', (event: any) => {
+        if (String(event.detail?.ctx?.request?.action || '').includes('/test/city/create')) resolve();
+      });
+    }));
+    await create.click();
+    await swapped;
+    await expect(page.locator('.ir-toast-item')).toHaveCount(1);
+
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await page.locator('input[name="Region"]').fill('Kamloops');
+    await filtered;
+    await expect(page.locator('table tbody')).toContainText('Toronto');
+    await expect(page.locator('table tbody')).not.toContainText('Auckland');
+  });
+
   test('sidebar parent group does not incorrectly highlight on expansion', async ({ page }) => {
     await gotoApp(page);
 
@@ -140,10 +209,10 @@ test.describe('Navigation - active link', () => {
     await page.locator('input[name="Region"]').click();
     await page.keyboard.press('Escape');
     // Closing the page-size select.
-    await page.locator('#pagination-trigger').click();
-    await expect(page.locator('#pagination-trigger')).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('.ir-table-footer [role="combobox"]').click();
+    await expect(page.locator('.ir-table-footer [role="combobox"]')).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
-    await expect(page.locator('#pagination-trigger')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.ir-table-footer [role="combobox"]')).toHaveAttribute('aria-expanded', 'false');
     await page.waitForTimeout(300);
     await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
     expect(await savedLayout()).toBe(layoutBefore);
@@ -465,6 +534,52 @@ test.describe('Navigation - live refresh', () => {
     await expect(page).toHaveURL(/\/test\/city$/);
     await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
   });
+
+  // The closed drawer stays in the page, slid out of view. Tab went through
+  // each of its links, unseen, before reaching the page (at 400% zoom too).
+  test('the closed phone drawer is out of the tab order', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/test/city/paged-actions');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined && (window as any).htmx !== undefined);
+    const sidebar = page.locator('[data-sidebar]');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
+    const focusInDrawer = () => page.evaluate(() => Boolean(document.activeElement?.closest('[data-sidebar]')));
+
+    await page.keyboard.press('Tab');
+    expect(await focusInDrawer()).toBe(false);
+
+    // Open, its links take focus.
+    await page.getByRole('button', { name: 'Collapse or expand the sidebar' }).filter({ visible: true }).first().click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+    const link = sidebar.locator('a[href="/test/city"]').first();
+    await link.focus();
+    await expect(link).toBeFocused();
+
+    // Closed again, once it has slid out they don't.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Tab');
+    expect(await focusInDrawer()).toBe(false);
+  });
+
+  // Escape closed the open drawer only with focus on the page: with focus on
+  // one of its links, the key did nothing.
+  test('Escape closes the open phone drawer from one of its links', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/test/city/paged-actions');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined && (window as any).htmx !== undefined);
+    const sidebar = page.locator('[data-sidebar]');
+    await page.getByRole('button', { name: 'Collapse or expand the sidebar' }).filter({ visible: true }).first().click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+
+    const link = sidebar.locator('a[href="/test/city"]').first();
+    await link.focus();
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
+  });
 });
 
 // -----------------------------------------------------------------------
@@ -683,5 +798,51 @@ test.describe('Navigation - route values in sidebar links', () => {
     await navigate(page, '/test/city');
     await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
     await expect(regionLink(page)).toHaveCount(0);
+  });
+});
+
+test.describe('Navigation - group chevrons', () => {
+  // The turn of a group's chevron, as its ::after draws it.
+  function chevronTurn(page: Page, group: string) {
+    return page.locator(group).first().evaluate(item => {
+      const chevron = item.querySelector(':scope > [data-sidebar-link] > [data-chevron-toggle], :scope > button > [data-chevron-toggle]')!;
+      const style = getComputedStyle(chevron, '::after');
+      return `${style.rotate} ${style.transform}`;
+    });
+  }
+
+  // Alpine removes data-expanded when a group closes, and the rule that
+  // turned a closed group's chevron matched data-expanded="false", so a
+  // closed group's chevron pointed down like an open one's.
+  test("a closed group's chevron points to the side, and an open one's down", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout:/test', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: 'full' }));
+    });
+    await page.goto('/test/city/create');
+    const open = '[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item]';
+    const closed = '[data-sidebar] [data-menu-url="/test/city/flyout-fixture"] > [data-sidebar-item]';
+    await expect(page.locator(open)).toHaveAttribute('data-expanded', 'true');
+    await expect(page.locator(closed)).not.toHaveAttribute('data-expanded', 'true');
+
+    await expect.poll(() => chevronTurn(page, open)).toBe('none none');
+    await expect.poll(() => chevronTurn(page, closed)).toBe('-90deg none');
+
+    await page.locator(closed).locator('> [data-sidebar-link] > [data-chevron-toggle]').click();
+    await expect(page.locator(closed)).toHaveAttribute('data-expanded', 'true');
+    await expect.poll(() => chevronTurn(page, closed)).toBe('none none');
+  });
+
+  // A flyout turns its own chevrons; the sidebar's rule mustn't turn them
+  // a second time.
+  test("a flyout's chevrons turn once", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout:/test', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: 'mini' }));
+    });
+    await page.goto('/test/city');
+    await page.locator('[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item]').hover();
+    const flyout = page.locator('[data-flyout][data-menu-owner="/test/city"]');
+    await expect(flyout).toHaveAttribute('data-flyout-positioned', 'true');
+    const nested = '[data-flyout][data-menu-owner="/test/city"] [data-menu-url="/test/city/flyout-fixture"] > [data-sidebar-item]';
+    await expect.poll(() => chevronTurn(page, nested)).toBe('none matrix(0, -1, 1, 0, 0, 0)');
   });
 });

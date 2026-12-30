@@ -51,8 +51,9 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	// /admin/login and send everyone who is not signed in there;
 	// core/page/example/login.go shows how that page signs users in.
 	// RequireUserAccount also keeps active users signed in: each request
-	// renews the session for the config's SessionMaxAge (8 hours) once half
-	// has passed, up to a day after sign-in. Change that on the guard:
+	// they make renews the session for the config's SessionMaxAge (8 hours)
+	// once half has passed, up to a day after sign-in. Change that on the
+	// guard:
 	// sessionguard.New(users).MaxLifetime(7 * 24 * time.Hour), or NoRefresh().
 	//
 	// p.StandalonePages(example.UserLoginPage())

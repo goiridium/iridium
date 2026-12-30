@@ -481,6 +481,72 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
     expect(view.first!.entry! - 3).toBe(await entryAt(page, metrics.top));
   });
 
+  // The table asks for one thing at a time, and a live refresh asks for every
+  // loaded page again. Sent while the reader scrolled, it held back the rows
+  // they scrolled into for as long as it took to answer.
+  test('rows the reader scrolls into load before a live update, which waits until they stop', async ({ page }) => {
+    await openTable(page, LONG);
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+    });
+    const feid = await page.locator('[data-table-config]').first()
+      .evaluate(el => JSON.parse(el.getAttribute('data-table-config') || '{}').feid as string);
+
+    // Rows take a while to arrive, as across a network.
+    await page.route(url => url.pathname.endsWith('/table/row'), async route => {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      await route.continue();
+    });
+    // Every scroll and every request for rows is noted in the page's own
+    // time: a scroll before the table hears of it, a request as the page
+    // sends it.
+    await scrollArea(page).evaluate(area => {
+      const scrolls: number[] = (window as any).scrolls = [];
+      document.addEventListener('scroll', event => {
+        if (event.target === area) scrolls.push(performance.now());
+      }, { capture: true, passive: true });
+      const sent: { live: boolean; at: number }[] = (window as any).sent = [];
+      const send = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href);
+        if (url.pathname.endsWith('/table/row')) {
+          sent.push({ live: url.searchParams.get('live_refresh') === 'true', at: performance.now() });
+        }
+        return send(input, init);
+      };
+    });
+
+    // The reader scrolls down steadily, and a row is added at the top
+    // meanwhile, as another user's edit would.
+    await scrollArea(page).hover();
+    let editedAt = 0;
+    for (let step = 0; step < 40; step++) {
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(50);
+      if (step === 4) {
+        const added = await page.request.post(`/e2e/entries?insert-after=0&count=1&feid=${encodeURIComponent(feid)}`);
+        expect(added.status()).toBe(204);
+        editedAt = await page.evaluate(() => performance.now());
+      }
+    }
+
+    // The table asked for its rows again once, only after the reader had
+    // stopped for as long as it waits after a scroll (150 ms, less a little
+    // for a coarse clock). Rows went on loading after the edit. A scroll just
+    // before the request came once the table had decided to send it: it doesn't
+    // count, and there is at most one, as the wheel turns every 50 ms.
+    const rowRequests = () => page.evaluate(() => (window as any).sent as { live: boolean; at: number }[]);
+    await expect.poll(async () => (await rowRequests()).filter(request => request.live).length).toBe(1);
+    const requests = await rowRequests();
+    const live = requests.find(request => request.live)!;
+    const lastScroll = await page.evaluate(at => Math.max(...((window as any).scrolls as number[]).filter(scroll => scroll < at - 40)), live.at);
+    expect(Number.isFinite(lastScroll), 'the reader scrolled before the live refresh').toBe(true);
+    expect(live.at - lastScroll, 'the live refresh went while the reader scrolled').toBeGreaterThanOrEqual(145);
+    expect(requests.filter(request => !request.live && request.at > editedAt).length).toBeGreaterThan(2);
+    await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(ENTRIES + 2));
+  });
+
   test('a reader who goes everywhere keeps no more rows than the window', async ({ page }) => {
     const requests = await openTable(page, LONG);
     const elements = await page.evaluate(() => document.getElementsByTagName('*').length);
@@ -591,6 +657,33 @@ test.describe('An infinite table whose scrollbar covers every row, with the rest
     }
   });
 
+  // A reload brings the first rows. A table that shows more of them had an empty
+  // place at its bottom, until the reader scrolled.
+  test('a tall table is full of rows again after a sort', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 2000 });
+    const requests = await openTable(page, LONG_SELECT);
+    const handle = page.locator('.ir-table-infinite-resize-handle, .ir-table-infinite-footer-resize-handle');
+    const box = (await handle.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 1200, { steps: 5 });
+    await page.mouse.up();
+    await settled(page, requests);
+    expect((await rowsInView(page)).last!.gap, 'full before the sort').toBeLessThanOrEqual(0.5);
+
+    for (const direction of ['asc', 'desc']) {
+      const reloaded = page.waitForResponse(response => response.url().includes('/table/data') && response.ok());
+      await page.locator('th[data-col-key="Name"]').click();
+      await reloaded;
+      await settled(page, requests);
+      await expect(page).toHaveURL(new RegExp(`sort%5BName%5D=${direction}`));
+      const view = await rowsInView(page);
+      expect(view.first!.rowIndex).toBe('2');
+      expect(view.last!.gap, `the empty place below the rows, sorted ${direction}`).toBeLessThanOrEqual(0.5);
+    }
+  });
+
   test('a column resized by hand keeps its width while rows load', async ({ page }) => {
     const requests = await openTable(page, LONG_SELECT);
     const name = page.locator('th[data-col-key="Name"]');
@@ -629,6 +722,48 @@ test.describe('An infinite table whose scrollbar covers every row, with the rest
       await expect.poll(active).toBe(entry);
     }
   });
+
+  // The column header covers the top of the rows. Going up, the active row and
+  // a focused control stopped behind it, where the reader can't see them.
+  for (const [state, selecting] of [['', false], [', with rows selected', true]] as const) {
+    test(`going up by the keyboard stops below the column header${state}`, async ({ page }) => {
+      const requests = await openTable(page, LONG_SELECT);
+      const boxes = scrollArea(page).locator('[data-table-select-row]');
+      if (selecting) {
+        await boxes.nth(1).check();
+        await expect(page.locator('[data-table-root]').getByText('1 selected', { exact: true })).toBeVisible();
+        await boxes.nth(1).blur();
+      }
+      const goTo = async (top: number) => {
+        await scrollArea(page).evaluate((area, top) => area.scrollTo({ top, behavior: 'instant' }), top);
+        await settled(page, requests);
+      };
+      const roomAboveFocus = () => scrollArea(page).evaluate(area =>
+        document.activeElement!.getBoundingClientRect().top - area.querySelector('thead th')!.getBoundingClientRect().bottom);
+
+      await goTo(600);
+      await page.keyboard.press('ArrowDown');
+      for (let step = 1; step <= 5; step++) {
+        await page.keyboard.press('ArrowUp');
+        expect(await roomAboveFocus(), `the active row, ${step} up`).toBeGreaterThanOrEqual(0);
+      }
+      await page.keyboard.press('Escape');
+
+      await goTo(620);
+      const covered = await boxes.evaluateAll(inputs => {
+        const line = document.querySelector('.ir-table-scroll-wrapper thead th')!.getBoundingClientRect().bottom;
+        return inputs.filter(input => input.getBoundingClientRect().bottom <= line).length - 1;
+      });
+      await boxes.nth(covered).focus();
+      expect(await roomAboveFocus(), 'a focused control, with room for its ring').toBeGreaterThanOrEqual(3);
+
+      // A control in the header is in view already.
+      if (selecting) return;
+      const before = (await scrollMetrics(page)).top;
+      await page.locator('th[data-col-key="Name"] button').focus();
+      expect((await scrollMetrics(page)).top).toBe(before);
+    });
+  }
 
   test('right to left, the placeholder lines start at the right, and the rows load where the reader stops', async ({ page }) => {
     const requests = await openTable(page, LONG);

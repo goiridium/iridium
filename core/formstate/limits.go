@@ -1,16 +1,26 @@
 package formstate
 
-import "errors"
+import (
+	"errors"
+	"slices"
+)
 
 // Limits are explicit protocol bounds. They protect both token parsing and
 // the form lifecycle from unexpectedly large authenticated input.
 type Limits struct {
 	MaxEncodedTokenBytes int
-	MaxPlaintextBytes    int
-	MaxFields            int
-	MaxValuesPerField    int
-	MaxStringBytes       int
-	MaxPathSegments      int
+	// MaxPlaintextBytes is the most bytes a form's draft may take, 768 KB by
+	// default: the values of all its fields together. A form over it is refused.
+	MaxPlaintextBytes int
+	MaxFields         int
+	MaxValuesPerField int
+	// MaxStringBytes is the most bytes a browser may send of one value, 64 KB by
+	// default. It counts bytes, not characters: an accented letter takes two, a
+	// Chinese character three. A longer value is refused on its field (TooLong),
+	// unless it is the text the field already had: a record's stored text, and
+	// one that a callback sets, may be longer.
+	MaxStringBytes  int
+	MaxPathSegments int
 
 	MaxSubmissionMetaBytes    int
 	MaxSubmissionMetaTouched  int
@@ -39,6 +49,18 @@ func DefaultLimits() Limits {
 		MaxCollections:            256,
 		MaxCollectionItems:        2000,
 	}
+}
+
+// StringBytes is the most bytes a browser may send of one value:
+// MaxStringBytes, or its default when it isn't set.
+func (l Limits) StringBytes() int {
+	return l.withDefaults().MaxStringBytes
+}
+
+// TooLong reports whether one of values is longer than StringBytes.
+func (l Limits) TooLong(values []string) bool {
+	limit := l.StringBytes()
+	return slices.ContainsFunc(values, func(value string) bool { return len(value) > limit })
 }
 
 func (l Limits) withDefaults() Limits {

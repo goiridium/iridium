@@ -1,12 +1,18 @@
 package menu
 
 import (
+	"bytes"
+	"context"
+	"html"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/view/core/field/layout"
 )
 
 func TestGetMenuGroupsOmitsHiddenAndEmptyGroups(t *testing.T) {
@@ -61,5 +67,75 @@ func TestGetMenuGroupsKeepsUngroupedActionsTogether(t *testing.T) {
 	groups := menu.GetMenuGroups()
 	if len(groups) != 1 || groups[0].GetName() != "" || len(groups[0].GetActions()) != 2 {
 		t.Fatalf("expected one unnamed group containing both actions")
+	}
+}
+
+// A menu's items are in the page only while it is open, so their shortcuts
+// did nothing with the menu shut: its trigger answers for them.
+func TestMenuTriggerAnswersForItsItemsShortcuts(t *testing.T) {
+	item := func(shortcut string, change func(*blocks.ButtonConcrete), children ...*actions.MenuActionConcrete) *actions.MenuActionConcrete {
+		button := blocks.NewButton("item")
+		if shortcut != "" {
+			button.ShortcutObj = shortcuts.NewShortcut(shortcut)
+		}
+		if change != nil {
+			change(button)
+		}
+		return &actions.MenuActionConcrete{
+			IActionConcrete: &actions.ActionConcrete{ButtonObj: button},
+			Children:        children,
+		}
+	}
+	hidden := func(b *blocks.ButtonConcrete) { b.HiddenBool = true }
+	disabled := func(b *blocks.ButtonConcrete) { b.DisabledBool = true }
+
+	for _, c := range []struct {
+		name  string
+		items []*actions.MenuActionConcrete
+		want  string
+	}{
+		{"no shortcut", []*actions.MenuActionConcrete{item("", nil), item("Ctrl+", nil)}, ""},
+		{"a shortcut", []*actions.MenuActionConcrete{item("", nil), item("D", nil)}, `[{"key":"D"}]`},
+		{
+			"its modifiers",
+			[]*actions.MenuActionConcrete{item("Cmd+Shift+P", nil), item("Ctrl+Alt+Win+Space", nil)},
+			`[{"key":"P","primary":true,"shift":true},{"key":"SPACE","meta":true,"ctrl":true,"alt":true}]`,
+		},
+		{
+			"items that can't run",
+			[]*actions.MenuActionConcrete{item("H", hidden), item("X", disabled), item("Z", disabled, item("Y", nil))},
+			"",
+		},
+		{
+			"items of a submenu",
+			[]*actions.MenuActionConcrete{item("", nil, item("A", nil), item("", nil, item("B", nil)))},
+			`[{"key":"A"},{"key":"B"}]`,
+		},
+		{
+			"an item with a submenu",
+			[]*actions.MenuActionConcrete{item("S", nil, item("A", nil))},
+			`[{"key":"S"},{"key":"A"}]`,
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var rendered bytes.Buffer
+			menu := &MenuConcrete{Label: "Ada", MenuActions: c.items}
+			if err := layout.NewMenu(menu).UserMenuComponent().Render(context.Background(), &rendered); err != nil {
+				t.Fatalf("render: %v", err)
+			}
+			// The trigger, without the menu it opens.
+			trigger, _, _ := strings.Cut(html.UnescapeString(rendered.String()), "<template")
+			if c.want == "" {
+				if strings.Contains(trigger, "shortcut") {
+					t.Errorf("the trigger answers a shortcut: %s", trigger)
+				}
+				return
+			}
+			for _, want := range []string{`x-shortcut="runItemShortcut"`, `data-shortcuts="` + c.want + `"`} {
+				if !strings.Contains(trigger, want) {
+					t.Errorf("no %s in %s", want, trigger)
+				}
+			}
+		})
 	}
 }

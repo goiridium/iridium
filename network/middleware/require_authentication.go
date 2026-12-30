@@ -12,16 +12,31 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 func redirectToLogin(w http.ResponseWriter, r *http.Request, loginPath string) {
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Redirect", loginPath)
+		w.Header().Set(routes.SignInHeader, "true")
 		w.WriteHeader(http.StatusOK)
 		return
 	}
 
 	http.Redirect(w, r, loginPath, http.StatusSeeOther)
+}
+
+// shownAsPage reports whether the browser loads the answer to r as a page, or
+// htmx acts on it, so that a redirect takes the user to sign in. A script's
+// own request, such as an upload, would follow the redirect and take the login
+// page for its answer. The browser says how a request was made, on a secure
+// origin, and Iridium's scripts ask for no page around the answer (Wrap).
+func shownAsPage(r *http.Request) bool {
+	if r.Header.Get("HX-Request") == "true" {
+		return true
+	}
+	mode := r.Header.Get("Sec-Fetch-Mode")
+	return r.Header.Get("Wrap") != "false" && (mode == "" || mode == "navigate")
 }
 
 // loginRoute reports whether the route that matched r is the panel's login
@@ -43,11 +58,14 @@ func loginRoute(r *http.Request) bool {
 // RequireUserAccount lets through only requests whose user the app's guard
 // (config Guard) names, and sends a guest where the guard says to sign in
 // (with Iridium's own sign-in, the panel's login page), to come back to the
-// page they asked for. The panel's login routes are let through. A guard
+// page they asked for. A guest's request that isn't for a page, such as an
+// upload, is answered with 401. The panel's login routes are let through. A guard
 // that keeps sessions alive (guard.Refresher, as sessionguard does) refreshes
-// the session of each request let through with a user. The user is
-// kept on the request context (ctxkeys.User) for what runs after it. A guard
-// that fails, or an app without a guard, is answered with 500.
+// the session of each request let through with a user, except those a page
+// makes by itself (routes.BackgroundHeader): a table that polls doesn't keep
+// the session of someone who has left. The user is kept on the request
+// context (ctxkeys.User) for what runs after it. A guard that fails, or an
+// app without a guard, is answered with 500.
 func RequireUserAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -80,12 +98,16 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
+		if u == nil && !shownAsPage(r) {
+			i18n.Error(r.Context(), w, "errors.session_ended", http.StatusUnauthorized)
+			return
+		}
 		if u == nil {
 			redirectToLogin(w, r, g.LoginURL(r, panelPath, returnPage(r, panelPath)))
 			return
 		}
 
-		if refresher, ok := g.(guard.Refresher); ok {
+		if refresher, ok := g.(guard.Refresher); ok && r.Header.Get(routes.BackgroundHeader) != "true" {
 			refresher.Refresh(w, r)
 		}
 		ctx := context.WithValue(r.Context(), ctxkeys.User, u)

@@ -4,10 +4,13 @@ import assert from 'node:assert/strict';
 import {
     beginFormStateUpload,
     buildFormMeta,
+    caretAfterChange,
     controlStateKey,
     createFormStateCoordinator,
     hasPendingLocalEdit,
     lockedValues,
+    pendingRowOrder,
+    queueFormStateCommand,
     registerFormStateCoordinator,
     snapshotFormState,
     snapshotsEqual,
@@ -307,6 +310,136 @@ test('controls the server would refuse are not sent', () => {
     assert.equal(body.get('Password'), null);
     assert.equal(body.get('Name'), 'stored');
     coordinator.destroy();
+});
+
+// A text box that moves its caret to the end when its value changes, as
+// browsers do.
+function typedInput(name, value, caret) {
+    let current = value;
+    const box = input(name, value, { selectionStart: caret, selectionEnd: caret, selectionDirection: 'none' });
+    Object.defineProperty(box, 'value', {
+        get: () => current,
+        set: next => {
+            next = String(next);
+            if (next === current) return;
+            current = next;
+            box.selectionStart = next.length;
+            box.selectionEnd = next.length;
+        },
+    });
+    box.setSelectionRange = (start, end) => {
+        box.selectionStart = start;
+        box.selectionEnd = end;
+    };
+    return box;
+}
+
+function withActiveElement(element, run) {
+    const previousDocument = globalThis.document;
+    globalThis.document = { activeElement: element };
+    try {
+        run();
+    } finally {
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
+}
+
+test('a server value written into the field being typed in keeps its caret', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const plate = typedInput('Plate', 'ABc 123', 3);
+    const form = formWith(state, plate);
+    withActiveElement(plate, () => {
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'live');
+        request.accepted = { snapshot: new Map([['Plate', ['ABC 123']]]) };
+        request.pendingSnapshot = new Map();
+        coordinator.finishAccepted(request, { target: form }, false);
+
+        assert.equal(plate.value, 'ABC 123');
+        assert.deepEqual([plate.selectionStart, plate.selectionEnd], [3, 3]);
+        coordinator.destroy();
+    });
+});
+
+test('a newer edit put back over the server value keeps its caret', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const plate = typedInput('Plate', 'ABcd 123', 4);
+    const form = formWith(state, plate);
+    withActiveElement(plate, () => {
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'live');
+        request.accepted = { snapshot: new Map([['Plate', ['ABC 123']]]) };
+        request.pendingSnapshot = new Map([['Plate', ['ABcd 123']]]);
+        coordinator.finishAccepted(request, { target: form }, false);
+
+        assert.equal(plate.value, 'ABcd 123');
+        assert.deepEqual([plate.selectionStart, plate.selectionEnd], [4, 4]);
+        coordinator.destroy();
+    });
+});
+
+// The server keeps a text input's value without the spaces around it. Its
+// answer to "Ada " took the space from the box, and "Lovelace" then made
+// "AdaLovelace".
+test('the space after a word stays in the box being typed in', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = typedInput('Name', 'Ada ', 4);
+    const form = formWith(state, name);
+    const answered = () => {
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'live');
+        request.accepted = { snapshot: new Map([['Name', ['Ada']]]) };
+        request.pendingSnapshot = new Map();
+        coordinator.finishAccepted(request, { target: form }, true);
+        coordinator.restoreAfterSettle();
+        coordinator.destroy();
+    };
+
+    withActiveElement(name, answered);
+    assert.equal(name.value, 'Ada ');
+    assert.deepEqual([name.selectionStart, name.selectionEnd], [4, 4]);
+
+    withActiveElement(null, answered);
+    assert.equal(name.value, 'Ada', 'a box left alone shows what is saved');
+});
+
+// The server holds a whole number as its digits. Its answer to "1e1" put "10"
+// in the box, and the 2 of "1e12" then made "102".
+test('a number stays as it was typed in the box being typed in', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const quantity = input('Quantity', '1e1', { type: 'number' });
+    const form = formWith(state, quantity);
+    const answered = value => {
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'live');
+        request.accepted = { snapshot: new Map([['Quantity', [value]]]) };
+        request.pendingSnapshot = new Map();
+        coordinator.finishAccepted(request, { target: form }, true);
+        coordinator.restoreAfterSettle();
+        coordinator.destroy();
+    };
+
+    withActiveElement(quantity, () => answered('10'));
+    assert.equal(quantity.value, '1e1');
+
+    withActiveElement(null, () => answered('10'));
+    assert.equal(quantity.value, '10', 'a box left alone shows what is saved');
+
+    withActiveElement(quantity, () => answered('12'));
+    assert.equal(quantity.value, '12', 'another number replaces the one typed');
+});
+
+test('a caret follows the text around it when a value is rewritten', () => {
+    // Upper case in the middle: the text after the caret is unchanged.
+    assert.equal(caretAfterChange('ABc 123', 'ABC 123', 3), 3);
+    // Formatting a phone number typed to the end keeps the caret at the end.
+    assert.equal(caretAfterChange('5551234567', '(555) 123-4567', 10), 14);
+    // Before the first change, the offset holds.
+    assert.equal(caretAfterChange('hello world', 'hello-world', 2), 2);
+    // Inside the changed text, the caret goes after it.
+    assert.equal(caretAfterChange('My New  Page!!', 'my-new-page', 5), 11);
+    assert.equal(caretAfterChange('same', 'same', 2), 2);
 });
 
 test('accepted server values restore when no newer edit exists', () => {
@@ -622,6 +755,56 @@ test('a waiting submit also waits for an upload begun while it waits', async () 
     }
 });
 
+// Each press of Submit while a save waited was a save of its own, sent once
+// the first one was over.
+test('pressing Submit again while a save waits for uploads asks for no other save', async () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const form = formWith(state, input('Name', 'value'));
+    form.getAttribute = name => name === 'hx-post' ? '/save' : null;
+    const waits = [];
+    form.dispatchEvent = event => {
+        if (event.type === 'iridium:form-uploads-wait') waits.push(Boolean(form.__iridiumUploadsWaitSince));
+    };
+    const coordinator = createFormStateCoordinator(form);
+    const release = beginFormStateUpload(form);
+    const submit = () => ({
+        detail: {
+            ctx: {
+                sourceElement: form,
+                sourceEvent: { type: 'submit' },
+                request: { body: new FormData(), method: 'POST' },
+                target: form,
+            },
+        },
+        preventDefault() { this.prevented = true; },
+    });
+    let saves = 0;
+    const previousHtmx = globalThis.htmx;
+    globalThis.htmx = {
+        ajax: async () => {
+            saves += 1;
+            const request = submit();
+            coordinator.onBeforeRequest(request);
+            coordinator.onFinallyRequest(request);
+        },
+    };
+    try {
+        const [first, second] = [submit(), submit()];
+        coordinator.onConfigRequest(first);
+        coordinator.onConfigRequest(second);
+        assert.deepEqual([first.prevented, second.prevented, saves], [true, true, 0]);
+        assert.deepEqual(waits, [true]);
+
+        release();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(saves, 1);
+        assert.deepEqual(waits, [true, false]);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        coordinator.destroy();
+    }
+});
+
 test('repeater structural triggers never enter the complete submission', () => {
     const state = input('_iridium_state', 'token', { type: 'hidden' });
     const trigger = input('Items', '', { type: 'hidden', dataset: { iridiumStructuralTrigger: 'repeater' } });
@@ -874,6 +1057,32 @@ test('a structural command repeated during a request is still sent', () => {
     coordinator.destroy();
 });
 
+// A row moved down, up and down again during the first move's request asks for
+// that request's order twice. The one that stays is the last one asked for, not
+// the one in between.
+test('the last order given to a repeater\'s rows is the one kept', () => {
+    const form = formWith(input('_iridium_state', 'token', { type: 'hidden' }));
+    const coordinator = createFormStateCoordinator(form);
+    form.__iridiumFormStateCoordinator = coordinator;
+    const order = (...ids) => ({ type: 'reorder', path: 'Items', order: ids });
+    const ctx = claimCommands(coordinator, form, [order('b', 'a', 'c')]);
+    const request = coordinator.requests.get(ctx);
+    assert.deepEqual(pendingRowOrder(form, 'Items'), ['b', 'a', 'c'], 'an order on its way counts');
+    assert.equal(pendingRowOrder(form, 'Others'), null);
+
+    queueFormStateCommand(form, order('a', 'b', 'c'));
+    assert.deepEqual(pendingRowOrder(form, 'Items'), ['a', 'b', 'c']);
+    queueFormStateCommand(form, order('b', 'a', 'c'));
+    assert.deepEqual(form.__iridiumFormStateCommands, [order('b', 'a', 'c')]);
+
+    request.accepted = { snapshot: new Map() };
+    request.pendingSnapshot = new Map();
+    coordinator.finishAccepted(request, { target: form }, false);
+    assert.equal(form.__iridiumFormStateCommands, undefined, 'the rows are in that order already');
+    assert.equal(pendingRowOrder(form, 'Items'), null);
+    coordinator.destroy();
+});
+
 // htmx dispatches on `document` once the morph has detached the request's
 // source element. A coordinator listening only on the body never finished
 // such a request, so every later request for the form stayed queued.
@@ -1024,10 +1233,22 @@ function formPage(t, ...controls) {
     globalThis.requestAnimationFrame = () => {};
     registerFormStateCoordinator();
     const dispatch = (type, ctx) => body.dispatchEvent(Object.assign(new Event(type), { detail: { ctx } }));
+    let saving = null;
 
     return {
         form,
         events,
+        // htmx starts the page reload as it reads the save's answer, before
+        // the save's own request ends.
+        reload({ holdsForm = true } = {}) {
+            const reload = { request: { method: 'GET' }, target: { contains: element => holdsForm && element === form } };
+            dispatch('htmx:config:request', reload);
+            dispatch('htmx:finally:request', saving);
+            return reload;
+        },
+        finish(ctx) {
+            dispatch('htmx:finally:request', ctx);
+        },
         save({ draft, revision, headers = {} }) {
             const token = input('_iridium_state', 'next-token', { type: 'hidden' });
             const answer = formWith(token);
@@ -1045,13 +1266,16 @@ function formPage(t, ...controls) {
                 response: { status: 200, headers: new Headers(headers) },
                 text: 'the form',
             };
+            saving = ctx;
             dispatch('htmx:before:request', ctx);
             dispatch('htmx:after:request', ctx);
         },
-        swapIn(draft) {
+        // `creates` marks the draft of a create form, as the server does.
+        swapIn(draft, { creates = false } = {}) {
             state.value = 'fresh-token';
             form.dataset.iridiumStateDraft = draft;
             form.dataset.iridiumStateRevision = '1';
+            form.dataset.iridiumStateCreates = String(creates);
             dispatch('htmx:after:swap', { target: form });
         },
     };
@@ -1142,4 +1366,183 @@ test('a fresh form forgets the fields touched before the save', t => {
     page.swapIn('fresh-draft');
 
     assert.deepEqual(touched(), []);
+});
+
+// A morph keeps what a layout remembers, so a wizard stayed on the step that
+// saved, its last, and the next record started there.
+for (const [title, answer] of [['reloaded with its page', reloads], ['answered by the save', freshForm]]) {
+    test(`a fresh create form ${title} tells its layouts to start over`, t => {
+        const name = input('Name', 'Moncton', { defaultValue: '' });
+        const page = formPage(t, name);
+
+        page.save(answer);
+        page.swapIn('fresh-draft', { creates: true });
+
+        assert.deepEqual(page.events.slice(-2), ['iridium:form-saved', 'iridium:form-fresh']);
+        assert.equal(page.events.filter(type => type === 'iridium:form-fresh').length, 1);
+    });
+}
+
+test('an edit form reloaded after its save leaves its layouts where they are', t => {
+    const name = input('Name', 'Moncton', { defaultValue: 'Moncton' });
+    const page = formPage(t, name);
+
+    page.save(reloads);
+    page.swapIn('fresh-draft');
+
+    assert.equal(page.events.at(-1), 'iridium:form-saved');
+    assert.equal(page.events.includes('iridium:form-fresh'), false);
+});
+
+test('a fresh create form typed in after the save leaves its layouts where they are', t => {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const page = formPage(t, name);
+
+    page.save(reloads);
+    name.value = 'Gander';
+    page.form.__iridiumFormStateCoordinator.noteLocalEdit({ target: name, type: 'input' });
+    page.swapIn('fresh-draft', { creates: true });
+
+    assert.equal(name.value, 'Gander');
+    assert.equal(page.events.includes('iridium:form-fresh'), false);
+});
+
+test('a create form given a new draft without a save leaves its layouts where they are', t => {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const page = formPage(t, name);
+    createFormStateCoordinator(page.form);
+
+    page.swapIn('fresh-draft', { creates: true });
+
+    assert.deepEqual(page.events, []);
+});
+
+// The page reload that follows a save brings the fresh draft. A request made
+// before it was in went out for the draft the save used up, and the server
+// refused it: "This form can no longer be continued".
+function whileFreshFormLoads(t) {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const population = input('Population', '79000', { defaultValue: '', dataset: { iridiumLiveField: 'Population' } });
+    const page = formPage(t, name, population);
+    page.save(reloads);
+    const reload = page.reload();
+    const coordinator = page.form.__iridiumFormStateCoordinator;
+    const sent = [];
+    coordinator.dispatchIntent = intent => sent.push(intent);
+    return { ...page, name, population, reload, coordinator, sent };
+}
+
+const settled = () => new Promise(resolve => setImmediate(resolve));
+
+test('a live edit made while the fresh form loads is sent once it is in', async t => {
+    const page = whileFreshFormLoads(t);
+    page.population.value = '9000';
+    page.coordinator.noteLocalEdit({ target: page.population, type: 'input' });
+    const live = requestEvent(liveContext(page.population, page.form));
+    page.coordinator.onConfigRequest(live);
+    assert.equal(live.defaultPrevented, true, 'not sent for the used-up draft');
+
+    page.swapIn('fresh-draft');
+    page.finish(page.reload);
+    assert.deepEqual(page.sent, []);
+    // The settle pass, once Alpine has hydrated the fresh form.
+    createFormStateCoordinator(page.form);
+    await settled();
+
+    assert.deepEqual(page.sent.map(intent => intent.field), ['Population']);
+    assert.deepEqual([page.name.value, page.population.value], ['', '9000']);
+    // The fresh draft has none of it: Population is unsaved and touched.
+    assert.equal(page.coordinator.acceptedSnapshot.has('Population'), false);
+    assert.deepEqual([...page.coordinator.touchedStable], ['Population']);
+});
+
+// A second click on Submit, before the fresh form showed the first had saved.
+test('a submit made while the fresh form loads, with nothing typed, is dropped', async t => {
+    const page = whileFreshFormLoads(t);
+    const again = requestEvent({
+        sourceElement: page.form,
+        sourceEvent: { type: 'submit' },
+        request: { body: new FormData(), method: 'POST', headers: {} },
+        target: page.form,
+    });
+    page.coordinator.onConfigRequest(again);
+    assert.equal(again.defaultPrevented, true);
+
+    page.swapIn('fresh-draft');
+    page.finish(page.reload);
+    createFormStateCoordinator(page.form);
+    await settled();
+
+    assert.deepEqual(page.sent, []);
+    assert.equal(page.form.dataset.iridiumStateSubmitQueued, undefined);
+});
+
+test('a request held for a reload that brings no fresh form is sent', async t => {
+    const page = whileFreshFormLoads(t);
+    page.population.value = '9000';
+    const live = requestEvent(liveContext(page.population, page.form));
+    page.coordinator.onConfigRequest(live);
+    assert.equal(live.defaultPrevented, true);
+
+    // The reload failed: the server answers why the form cannot continue.
+    page.finish(page.reload);
+    await settled();
+
+    assert.deepEqual(page.sent.map(intent => intent.field), ['Population']);
+    assert.equal(page.coordinator.freshDraftWait, null);
+});
+
+test('a form its page reload does not hold sends its requests at once', t => {
+    const population = input('Population', '79000', { defaultValue: '', dataset: { iridiumLiveField: 'Population' } });
+    const page = formPage(t, population);
+    page.save(reloads);
+    page.reload({ holdsForm: false });
+
+    const live = requestEvent(liveContext(population, page.form));
+    page.form.__iridiumFormStateCoordinator.onConfigRequest(live);
+    assert.equal(live.defaultPrevented, false);
+});
+
+test('a form knows whether it holds something that is not saved', () => {
+    const name = input('Name', 'Ada');
+    const secret = input('Password', '', { type: 'password', dataset: { iridiumUnretained: '' } });
+    const form = formWith(input('_iridium_state', 'token', { type: 'hidden' }), name, secret);
+    const coordinator = createFormStateCoordinator(form);
+    assert.equal(coordinator.hasUnsavedEdits(), false, 'as it was opened');
+
+    name.value = 'Ada Lovelace';
+    assert.equal(coordinator.hasUnsavedEdits(), true, 'something typed');
+    coordinator.acceptedSnapshot = snapshotFormState(form);
+    assert.equal(coordinator.hasUnsavedEdits(), false, 'a save took it');
+    coordinator.acceptedServerDirty = true;
+    assert.equal(coordinator.hasUnsavedEdits(), true, 'a live request took it');
+
+    coordinator.acceptedServerDirty = false;
+    secret.value = 'typed';
+    assert.equal(coordinator.hasUnsavedEdits(), true, 'a password, which is in no snapshot');
+    coordinator.destroy();
+});
+
+// An upload field writes its stored files into the form after the form's first
+// snapshot, so a page nobody had touched seemed to hold something unsaved.
+test('the files an upload field came with are not an edit', () => {
+    const photo = id => input('Photos', id, { type: 'hidden', dataset: { iridiumMultiple: 'true' } });
+    const controls = [input('_iridium_state', 'token', { type: 'hidden' })];
+    const form = formWith(...controls);
+    const inputs = form.querySelectorAll;
+    form.querySelectorAll = selector => (selector.includes('[data-current-files]')
+        ? [{ dataset: { name: 'Photos', currentFiles: '["a","b"]' } }, { dataset: { name: 'Cover', currentFiles: '[""]' } }]
+        : inputs(selector));
+    const coordinator = createFormStateCoordinator(form);
+    const holding = (...files) => {
+        form.elements = [...controls, ...files.map(photo), input('Cover', '', { type: 'hidden', dataset: { iridiumMultiple: 'true' } })];
+        return coordinator.hasUnsavedEdits();
+    };
+
+    assert.equal(holding('a', 'b'), false);
+    assert.equal(holding('a', 'b', 'c'), true, 'one added');
+    assert.equal(holding('a'), true, 'one removed');
+    assert.equal(holding('b', 'a'), true, 'moved');
+    assert.equal(holding(''), true, 'all removed');
+    coordinator.destroy();
 });

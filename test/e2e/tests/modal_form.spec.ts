@@ -1,4 +1,4 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, Locator, Page } from '../fixtures';
 
 const MODAL_TABLE_URL = '/test/city/modal';
 
@@ -47,6 +47,191 @@ test.describe('Modal forms', () => {
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press(i < 6 ? 'Tab' : 'Shift+Tab');
       expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.ir-modal-dialog')))).toBe(true);
+    }
+  });
+
+  // htmx sends the events that come with an answer from the form that asked,
+  // or from the document once that form has gone. The sidebar and the bell
+  // listened on the body, so they missed those of a save answered after its
+  // modal was closed.
+  test('a save answered after its modal closed still refreshes the sidebar and the bell', async ({ page }) => {
+    await gotoModalTable(page);
+    await page.locator('table tbody tr').first().click();
+    const modal = page.locator('#global-modal');
+    await expect(modal.locator('input[name="Name"]')).toBeFocused();
+
+    let answer = () => {};
+    const modalClosed = new Promise<void>(resolve => { answer = resolve; });
+    await page.route('**/form/action**', async route => {
+      const response = await route.fetch();
+      await modalClosed;
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), 'hx-trigger': 'iridium-nav-refresh, persisted-notifications-changed' },
+      });
+    });
+    const asks = (path: string) => page.waitForRequest(request => new URL(request.url()).pathname.endsWith(path));
+    await Promise.all([asks('/form/action'), modal.locator('button[type="submit"]').click()]);
+    await modal.locator('.ir-modal-close-btn').click();
+    await expect(modal.locator('form')).toHaveCount(0);
+
+    const refreshes = Promise.all([asks('/ir/nav'), asks('/ir/notifications/count')]);
+    answer();
+    await refreshes;
+  });
+
+  // Back replaced the page under an open modal and left the modal open over
+  // the page Back reached.
+  test('Back closes a modal with the page it was opened on', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.locator('[data-sidebar] a[href="/test/city/modal"]').first().click();
+    await expect(page).toHaveURL(/\/test\/city\/modal$/);
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    await page.locator('table tbody tr').first().click();
+    const modal = page.locator('#global-modal');
+    await expect(modal).toHaveClass(/pointer-events-auto/);
+    await expect(modal.locator('input[name="Name"]')).toBeVisible();
+
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/\/test\/city$/);
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await expect(modal).not.toHaveClass(/pointer-events-auto/);
+    await expect(modal.locator('input[name="Name"]')).toHaveCount(0);
+  });
+
+  // Back closes the modal and shows the previous page; Escape closes only the
+  // modal. A confirmation used to stay open over the page Back reached.
+  test.describe('leaving a page with a modal open', () => {
+    const previous = '/test/city';
+    const shortcuts = '/test/city/shortcuts';
+    const note = (page: Page) => page.locator('#global-modal input[name="Notes"]');
+    const modals = [
+      { kind: "a header action's modal", button: (page: Page) => page.getByRole('button', { name: 'Add note' }), dialog: note },
+      { kind: "a row action's modal", button: (page: Page) => page.locator('tbody tr').first().getByRole('button', { name: 'Note', exact: true }), dialog: note },
+      { kind: 'a confirmation', button: (page: Page) => page.getByRole('button', { name: 'Clear notes' }), dialog: (page: Page) => page.getByRole('dialog').getByText('Clear every note?') },
+    ];
+    // Back fetches a page a link was followed from, and loads one a page load
+    // left.
+    const arrivals = [
+      { by: 'a link', go: (page: Page) => page.locator(`[data-sidebar] a[href="${shortcuts}"]`).first().click() },
+      { by: 'a page load', go: (page: Page) => page.goto(shortcuts) },
+    ];
+
+    async function expectPageAlone(page: Page, path: string, heading: string) {
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      await expect(page.locator('tbody tr').first()).toBeVisible();
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await expect(page.locator('#global-modal')).not.toHaveClass(/pointer-events-auto/);
+      await expect(page.locator('.ir-modal-backdrop')).toBeHidden();
+      // It scrolls, and takes a click and the focus.
+      const scrolled = () => page.evaluate(() => document.scrollingElement!.scrollTop + document.querySelector('main')!.scrollTop);
+      const before = await scrolled();
+      await page.getByRole('heading', { name: heading, exact: true }).hover();
+      await page.mouse.wheel(0, 100);
+      await expect.poll(scrolled).toBeGreaterThan(before);
+      const search = page.getByRole('textbox', { name: 'Search' });
+      await search.click();
+      await expect(search).toBeFocused();
+    }
+
+    test.use({
+      viewport: { width: 1280, height: 420 },
+      // WebKit reports the live stream that a page load cuts off.
+      allowedPageProblems: [/\/ir\/sse due to access control checks/],
+    });
+
+    for (const { kind, button, dialog } of modals) {
+      for (const { by, go } of arrivals) {
+        test(`Back over ${kind}, on a page reached by ${by}`, async ({ page }) => {
+          await page.goto(previous);
+          await go(page);
+          await expect(page).toHaveURL(new RegExp(`${shortcuts}$`));
+          await button(page).click();
+          await expect(dialog(page)).toBeVisible();
+
+          await page.goBack({ waitUntil: 'commit' });
+          await expectPageAlone(page, previous, 'Cities');
+          await page.goForward({ waitUntil: 'commit' });
+          await expectPageAlone(page, shortcuts, 'Keyboard shortcuts');
+          await expect(note(page)).toHaveCount(0);
+          await button(page).click();
+          await expect(dialog(page)).toBeVisible();
+        });
+      }
+
+      test(`Escape over ${kind} stays on the page`, async ({ page }) => {
+        await page.goto(shortcuts);
+        await button(page).click();
+        await expect(dialog(page)).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expectPageAlone(page, shortcuts, 'Keyboard shortcuts');
+      });
+    }
+  });
+
+  // The modal closed with what was open in it, or asked whether to discard
+  // what was typed.
+  test.describe('Escape with something open in a modal', () => {
+    const cities = async (page: Page) => {
+      await page.goto('/test/city/create-in-modal');
+      await page.getByRole('button', { name: 'Add cities' }).click();
+    };
+    const describeCity = async (page: Page) => {
+      await page.goto('/test/city/modal-tooltip');
+      await page.locator('table tbody tr').first().click();
+    };
+    const kinds = [
+      {
+        name: 'a select',
+        form: cities,
+        open: (dialog: Locator) => dialog.getByRole('combobox', { name: 'Tags' }).press('Enter'),
+        popup: (page: Page) => page.getByRole('option', { name: 'Coastal' }),
+        control: (dialog: Locator) => dialog.getByRole('combobox', { name: 'Tags' }),
+      },
+      {
+        name: 'a date picker',
+        form: cities,
+        open: (dialog: Locator) => dialog.locator('input[data-name="Founded"]').click(),
+        popup: (page: Page) => page.locator('.flatpickr-calendar.open'),
+        control: (dialog: Locator) => dialog.locator('input[data-name="Founded"]'),
+      },
+      {
+        name: 'a tooltip',
+        form: describeCity,
+        open: (dialog: Locator) => dialog.locator('[data-tooltip-info]').hover(),
+        popup: (page: Page) => page.locator('.ir-tooltip:visible'),
+        control: (dialog: Locator) => dialog.locator('input[name="Name"]'),
+      },
+      {
+        name: "a field's errors",
+        form: describeCity,
+        open: async (dialog: Locator) => {
+          await dialog.locator('input[name="Notes"]').fill('ab1');
+          await dialog.locator('button[type="submit"]').click();
+          await expect(dialog.locator('input[name="Notes"]')).toBeFocused();
+          await dialog.locator('.ir-validation-badge').focus();
+        },
+        popup: (page: Page) => page.locator('.ir-validation-popover'),
+        control: (dialog: Locator) => dialog.locator('.ir-validation-badge'),
+      },
+    ];
+    for (const { name, form, open, popup, control } of kinds) {
+      test(`closes ${name} first, then the modal`, async ({ page }) => {
+        await form(page);
+        const dialog = page.locator('.ir-modal-dialog');
+        await expect(dialog.locator('input[name="Name"]')).toBeFocused();
+        await open(dialog);
+        await expect(popup(page)).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(popup(page)).toBeHidden();
+        await expect(page.locator('#global-modal')).toHaveClass(/pointer-events-auto/);
+        await expect(control(dialog)).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+      });
     }
   });
 

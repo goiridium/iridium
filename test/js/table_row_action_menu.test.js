@@ -76,6 +76,38 @@ test('three-dot trigger opens the same row action menu in anchored mode', () => 
     assert.equal(menu.menuOffset, 6);
 });
 
+// Safari ends a Mac's Ctrl+click with a click, which closed the menu it opened.
+test("the click that ends a Ctrl+click is dropped, and no other is", t => {
+    const { window } = globalThis;
+    t.after(() => { globalThis.window = window; });
+    const open = event => {
+        globalThis.window = new EventTarget();
+        const menu = createTableRowActionMenu();
+        menu.openRowActionMenu = () => {};
+        menu.openRowContextMenu({ clientX: 10, clientY: 10, currentTarget: {}, ...event });
+        let reached = 0;
+        globalThis.window.addEventListener('click', () => { reached++; });
+        return (type, detail) => {
+            reached = 0;
+            globalThis.window.dispatchEvent(new CustomEvent(type, { detail, cancelable: true }));
+            return reached;
+        };
+    };
+    const [mouse, key] = [1, 0];
+
+    let send = open({ button: 0, ctrlKey: true });
+    assert.equal(send('click', key), 1, 'Enter on an item');
+    assert.equal(send('click', mouse), 0, 'the click that ends it');
+    assert.equal(send('click', mouse), 1, 'the one after');
+
+    send = open({ button: 0, ctrlKey: true });
+    send('pointerdown', 0);
+    assert.equal(send('click', mouse), 1, 'a new press, where the browser sent no click');
+
+    send = open({ button: 2, ctrlKey: false });
+    assert.equal(send('click', mouse), 1, 'after a click of the right button');
+});
+
 test('a stale anchored-menu callback cannot restart pointer monitoring in context mode', async () => {
     const previousWindow = globalThis.window;
     globalThis.window = { dispatchEvent() {} };
@@ -212,4 +244,40 @@ test('a swap whose targets cannot be read still closes the row menu', () => {
     menu.closeWhenSwapReplacesMenu({ detail: {} });
 
     assert.equal(menu.menuOpen, false);
+});
+
+// A shut menu's items aren't in the page, so the key of one did nothing.
+test("an item's shortcut runs it from a shut row menu, which stays unseen until the item is done", () => {
+    for (const [kind, usesHtmx] of [['a request', true], ['a link', false]]) {
+        const menu = createTableRowActionMenu();
+        const callbacks = [];
+        const clicked = [];
+        let removals = 0;
+        const item = (name, dataset, props = {}) => ({
+            dataset, disabled: false, getAttribute: () => null,
+            closest: selector => (usesHtmx && selector.includes('[hx-post]') ? {} : null),
+            click() { clicked.push(name); },
+            ...props,
+        });
+        const items = [
+            item('pin', { shortcutKey: 'P' }),
+            item('disabled', { shortcutKey: 'D' }, { disabled: true }),
+            item('delete', { shortcutKey: 'D' }),
+        ];
+        menu.$nextTick = callback => callbacks.push(callback);
+        menu.$refs = { rowActionMenu: { querySelectorAll: () => items, contains: el => items.includes(el) } };
+        menu.processMenuContent = () => {};
+        menu.scheduleRenderRemoval = () => { removals++; };
+
+        menu.runItemShortcut({ key: 'd' });
+        assert.equal(menu.menuRendered, true, kind);
+        assert.deepEqual(clicked, [], `${kind}: clicked before the menu was in the page`);
+        callbacks.forEach(callback => callback());
+
+        assert.deepEqual(clicked, ['delete'], kind);
+        assert.equal(menu.menuOpen, false, `${kind}: the menu opened`);
+        assert.equal(removals, usesHtmx ? 0 : 1, kind);
+        if (usesHtmx) menu.handleActionRequestFinished({ detail: { ctx: { sourceElement: items[2] } } });
+        assert.equal(removals, 1, `${kind}: the menu stayed in the page`);
+    }
 });

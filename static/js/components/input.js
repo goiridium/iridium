@@ -1,5 +1,22 @@
 export const INPUT_VALUE_SYNC_EVENT = 'iridium:input-value-sync';
 
+// What a page or a spreadsheet writes a minus with, beside the hyphen: dashes
+// and the minus sign itself.
+const MINUS = '\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\uFF0D';
+const LEADING_MINUS = new RegExp(`^([\\s\\p{Sc}(]*)[${MINUS}]`, 'u');
+const EXPONENT_MINUS = new RegExp(`(\\de)[${MINUS}]`, 'iu');
+const IN_BRACKETS = new RegExp(`^\\(([^()\\-${MINUS}]*\\d[^()\\-${MINUS}]*)\\)$`, 'u');
+
+// typedNumber writes the minus of a number as a number box takes it, a hyphen:
+// for a minus sign or a dash, and for the brackets an accountant puts round a
+// negative number. The rest of the text stays as it is.
+export function typedNumber(text) {
+    return text
+        .replace(IN_BRACKETS, '-$1')
+        .replace(LEADING_MINUS, '$1-')
+        .replace(EXPONENT_MINUS, '$1-');
+}
+
 // global_input backs clearable input wrappers. It also owns password reveal
 // state when a clearable password input needs both controls.
 export default () => ({
@@ -48,6 +65,20 @@ export default () => ({
     syncValue(event) {
         const input = this.getInput(event);
         if (input) this.hasValue = input.value.length > 0;
+    },
+
+    // A number box drops what it can't hold from pasted text: a minus sign or
+    // the brackets of "(5)" too, which left 5. Text without either is left to
+    // the browser.
+    pasteNumber(event) {
+        const input = this.getInput(event);
+        const pasted = (event.clipboardData?.getData('text/plain') ?? '').trim();
+        const number = typedNumber(pasted);
+        if (!input || input.disabled || input.readOnly || number === pasted) return;
+
+        // Written as if typed, it takes the place of what is selected, tells
+        // the input's listeners, and can be undone.
+        if (document.execCommand('insertText', false, number)) event.preventDefault();
     },
 
     clear() {

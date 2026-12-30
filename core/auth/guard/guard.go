@@ -68,7 +68,8 @@ type PasswordGuard interface {
 
 // Refresher is a guard that extends a signed-in user's session while they
 // keep working. middleware.RequireUserAccount calls Refresh for every
-// request it lets through with a user, after the guard has named them.
+// request it lets through with a user, after the guard has named them, except
+// those a page makes by itself (a poll, a live refresh).
 type Refresher interface {
 	Refresh(w http.ResponseWriter, r *http.Request)
 }

@@ -137,12 +137,70 @@ test.describe('Select - single line', () => {
     await expect(trigger.locator('[data-select-badge]').last()).toContainText('Border town');
     await expect.poll(() => row.evaluate(el => Math.round(el.scrollWidth - el.clientWidth - el.scrollLeft))).toBeLessThanOrEqual(1);
   });
+
+  // In a window shorter than the list (a phone on its side, 400% zoom) the
+  // dropdown, capped to the window, cut its list off: scrolled to its end,
+  // the list's last options stayed hidden below the dropdown's edge.
+  test('in a short window the list scrolls to its last option', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await page.goto(URL);
+    await page.waitForLoadState('load');
+    await page.locator('#Tags-trigger [data-select-actions] > svg').click();
+    const popover = page.locator('#Tags-popover');
+    await expect(popover).toBeVisible();
+
+    const hiddenBelow = await popover.evaluate(dropdown => {
+      const list = dropdown.querySelector('[role="listbox"]')!;
+      list.scrollTop = list.scrollHeight;
+      const options = list.querySelectorAll('[role="option"]');
+      const last = options[options.length - 1].getBoundingClientRect();
+      return Math.round(last.bottom - dropdown.getBoundingClientRect().bottom);
+    });
+    expect(hiddenBelow).toBeLessThanOrEqual(0);
+  });
+
+  // A column's distinct values can include spaces or a zero-width space, which
+  // draw no line of text to give their option a height.
+  test('an option whose label shows nothing is as tall as the others', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.setContent(`<!doctype html><html><head>
+      <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+      <link rel="stylesheet" href="/static/assets/css/iridium.css">
+      </head><body><div class="ir-select-popover"><div role="listbox">
+        ${['North', '  ', '\u200B', ''].map(label => `<div role="option"><span class="truncate">${label}</span></div>`).join('')}
+      </div></div></body></html>`);
+    const heights = await page.locator('[role="option"]').evaluateAll(options => options.map(o => o.getBoundingClientRect().height));
+    expect(heights).toEqual(heights.map(() => heights[0]));
+  });
 });
 
 // -----------------------------------------------------------------------
 // Keyboard: Region is a searchable select that can't be cleared, with
 // Calgary chosen; Logo has no search box and nothing chosen.
 // -----------------------------------------------------------------------
+
+// One long option made the list as wide as the window.
+test('a long option wraps in a list that is no wider than its text needs', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/test/city/values');
+  await page.waitForLoadState('load');
+  const list = page.locator('.ir-select-popover:visible');
+  await page.locator('#Region-trigger').click();
+  await expect(list).toBeVisible();
+  const { width } = (await list.boundingBox())!;
+  expect(width).toBeLessThanOrEqual(512);
+
+  // Every word of each option can be read, one without spaces too.
+  const options = await list.locator('[role="option"]').evaluateAll(options => options.map(option => {
+    const text = option.querySelector('span')!;
+    const line = parseFloat(getComputedStyle(text).lineHeight);
+    return { cut: text.scrollWidth > text.clientWidth + 1 || option.scrollWidth > option.clientWidth + 1, lines: Math.round(text.getBoundingClientRect().height / line) };
+  }));
+  expect(options.map(option => option.cut)).toEqual([false, false, false]);
+  expect(options[0].lines).toBe(1);
+  expect(options[1].lines).toBeGreaterThan(2);
+  expect(options[2].lines).toBeGreaterThan(1);
+});
 
 test.describe('Select - keyboard', () => {
   const URL = '/test/city/keyboard-select';

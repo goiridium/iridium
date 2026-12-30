@@ -39,6 +39,32 @@ func Register(mux wrapper.IMux, w IWidgetResolvable) {
 		traits.NewActionable().PrefixedSubActionable(w.GetSlug(), aw.GetActionable()).Execute(routes)
 	}
 	w.RegisterRoutes(routes)
+	routes.HandleFunc("GET "+w.GetSlug()+refreshRoute, refresh(w))
+}
+
+// refreshRoute is the route beneath a widget's slug that renders it on its own.
+// Its name leaves the plain ones to the routes a widget type registers itself.
+const refreshRoute = "/iridium-widget"
+
+// refresh renders the widget as its page does, in its place, for a browser
+// that ctx.RefreshWidget asked to render it again. One the page would leave
+// out is refused, and leaves the page (global_widget).
+func refresh(w IWidgetResolvable) func(http.ResponseWriter, *http.Request) {
+	return func(rw http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
+		placed, _, err := ResolveForPage(rw, r, true, []IWidgetResolvable{w}, nil)
+		if err != nil {
+			return // The request ended: nobody is there to answer.
+		}
+		if len(placed) == 0 {
+			i18n.Error(r.Context(), rw, "errors.forbidden", http.StatusForbidden)
+			return
+		}
+		rw.Header().Set("Content-Type", "text/html")
+		if err := placed[0].Component().Render(r.Context(), rw); err != nil {
+			logger.Debug("widget %q was cut short as it rendered: %v", w.GetSlug(), err)
+		}
+	}
 }
 
 // hiddenForRequest is a widget that can tell whether it is hidden for a

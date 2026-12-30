@@ -3,6 +3,7 @@ package form
 import (
 	"context"
 	"errors"
+	"math/big"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -11,12 +12,13 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
@@ -28,7 +30,10 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/count"
 	"github.com/goiridium/iridium/network/helpers"
 )
 
@@ -89,6 +94,7 @@ func finalizeFormState(ctx *ctxform.Erased, lifecycle *formLifecycle, fields *fi
 	// clean against the retained projection.
 	if ctx.StateCleanRequested() {
 		lifecycle.State.SetBaselineFromCurrent(nil)
+		lifecycle.State.ClearTouched()
 	}
 	for _, path := range fields.TouchedFields.ToSlice() {
 		if err := lifecycle.State.Touch(path); err != nil {
@@ -161,20 +167,28 @@ func acknowledgeSubmittedBrowserValues(state *formstate.State, submitted url.Val
 			contract.Fields[index].AcceptedBrowserFingerprint = item.BrowserFingerprint
 			continue
 		}
-		values, present := submitted[item.ControlName]
-		if item.Parameters["switch"] == "true" && present {
-			var err error
-			values, err = normalizeSwitchSubmission(values)
-			if err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
-		}
-		if !present {
-			values = nil
+		values, _, err := submittedValues(item, submitted)
+		if err != nil {
+			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(shownBrowserValues(item, values))
 	}
 	return state.SetSubmissionContract(contract)
+}
+
+// submittedValues returns what a submission holds for a control, and whether
+// it holds anything. Some controls send nothing when they are empty: while
+// one can be edited, nothing is its empty value.
+func submittedValues(item formstate.FieldContract, submitted url.Values) ([]string, bool, error) {
+	values, present := submitted[item.ControlName]
+	if !present && item.Omission == formstate.OmissionAccept && item.Parameters["missing"] == "empty" {
+		values, present = []string{}, true
+	}
+	if !present || item.Parameters["switch"] != "true" {
+		return values, present, nil
+	}
+	values, err := normalizeSwitchSubmission(values)
+	return values, true, err
 }
 
 func formStateCodec(cfg *config.IridiumConfig) (*formstate.Codec, error) {
@@ -261,6 +275,16 @@ func (d formStateDiagnostic) rejection(stage, reason string, err error) {
 	)
 }
 
+// controlRejection is rejection for an input the browser posted, which it
+// names: the input of the app's own markup that the form didn't render.
+func (d formStateDiagnostic) controlRejection(stage, reason, control string, err error) {
+	logger.Debug(
+		"form state rejected request=%s form=%s route=%s operation=%s stage=%s revision=%d commands=%s reason=%s control=%s error=%T",
+		d.requestID, d.formID, d.routeFamily, d.operation, diagnosticFormValue(stage), d.revision,
+		d.commands, diagnosticFormValue(reason), diagnosticFormValue(control), err,
+	)
+}
+
 func (d formStateDiagnostic) fieldRejection(stage, reason string, err error, item formstate.FieldContract) {
 	logger.Debug(
 		"form state rejected request=%s form=%s route=%s operation=%s stage=%s revision=%d commands=%s reason=%s path=%s control=%s omission=%s missing=%s error=%T",
@@ -317,7 +341,8 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		return nil, nil, nil, err
 	}
 	definition := resolveFormDefinitionReadOnly(ctx, v)
-	if err := validateCurrentStateSchema(definition, ctx, restoredState); err != nil {
+	restored := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), restoredState)
+	if err := restored.validateStateSchema(); err != nil {
 		formStateDiagnosticFor(ctx, v, restoredState, data.Meta.Commands).rejection("initial schema", "schema_validation", err)
 		return nil, nil, nil, err
 	}
@@ -333,7 +358,7 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 	diagnostic := formStateDiagnosticFor(ctx, v, candidateState, data.Meta.Commands)
 	var wasEditable func(string) bool
 	if !saves {
-		wasEditable = editableIn(definition, ctx, restoredState)
+		wasEditable = restored.editable
 	}
 	changedPaths, err := prepareCompleteSubmission(definition, ctx, candidateState, data.Values, data.Meta, wasEditable, diagnostic)
 	if err != nil {
@@ -341,28 +366,39 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		return nil, nil, nil, err
 	}
 	definition = resolveFormDefinitionReadOnly(ctx, v)
-	if err := validateCurrentStateSchema(definition, ctx, candidateState); err != nil {
+	candidate := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), candidateState)
+	if err := candidate.validateStateSchema(); err != nil {
 		diagnostic.rejection("updated schema", "schema_validation", err)
 		return nil, nil, nil, err
 	}
-	policyLifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), candidateState)
-	if err := validateCurrentSubmissionPolicy(policyLifecycle, candidateState, changedPaths, wasEditable); err != nil {
+	if err := validateCurrentSubmissionPolicy(candidate, candidateState, changedPaths, wasEditable); err != nil {
 		diagnostic.rejection("submission policy", "submission_policy", err)
 		return nil, nil, nil, err
 	}
-	copies, err := validateCurrentStructuralPolicy(definition, ctx, candidateState, data.Meta.Commands)
+	policy, err := currentStructuralPolicy(candidate, candidateState, data.Meta.Commands)
 	if err != nil {
 		diagnostic.rejection("structural policy", "structural_policy", err)
 		return nil, nil, nil, err
 	}
 	previousCollections := candidateState.Collections()
-	if err := applyStructuralCommands(candidateState, data.Meta.Commands, copies); err != nil {
+	applied, leftOut, err := applyStructuralCommands(candidateState, data.Meta.Commands, policy)
+	if err == nil && saves && len(leftOut) > 0 {
+		// A save stores the rows as the user left them, or nothing.
+		err = formstate.NewFailure(formstate.FailureRefused)
+	}
+	if err != nil {
 		diagnostic.rejection("structural command", "structural_command", err)
 		return nil, nil, nil, err
 	}
+	data.Meta.Commands = applied
+	tellLeftOut(ctx, leftOut)
 	changedPaths = candidateState.RebaseCollectionPaths(changedPaths, previousCollections)
-	data.Meta.Touched = candidateState.RebaseCollectionPaths(data.Meta.Touched, previousCollections)
-	definition = resolveFormDefinitionReadOnly(ctx, v)
+	// The browser names the fields the user edited. The draft also knows those
+	// a refused save marked, and the commands moved the marks with their rows.
+	data.Meta.Touched = candidateState.TouchedPaths()
+	if len(data.Meta.Commands) > 0 {
+		definition = resolveFormDefinitionReadOnly(ctx, v)
+	}
 	return candidateState, definition, changedPaths, nil
 }
 
@@ -472,7 +508,7 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 	}
 	for key := range submitted {
 		if _, ok := byControl[key]; !ok && !isFrameworkSubmissionControl(key) {
-			diagnostic.rejection("complete submission", "undeclared_control", formstate.NewFailure(formstate.FailureInvalid))
+			diagnostic.controlRejection("complete submission", "undeclared_control", key, formstate.NewFailure(formstate.FailureInvalid))
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 	}
@@ -481,25 +517,15 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 		if item.ControlName == "" {
 			continue
 		}
-		values, present := submitted[item.ControlName]
+		values, present, err := submittedValues(item, submitted)
+		if err != nil {
+			diagnostic.fieldRejection("complete submission", "malformed_switch", err, item)
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
 		// A retained or rejected control is intentionally absent from the
 		// browser submission. It must not be converted into a clear operation.
-		// Only an editable control may use its adapter's empty-value rule.
 		if !present && item.Omission != formstate.OmissionAccept {
 			continue
-		}
-		if !present && item.Parameters["missing"] == "empty" {
-			values = []string{}
-			present = true
-		}
-		if item.Parameters["switch"] == "true" && present {
-			var err error
-			values, err = normalizeSwitchSubmission(values)
-			if err != nil {
-				diagnostic.fieldRejection("complete submission", "malformed_switch", err, item)
-				return nil, formstate.NewFailure(formstate.FailureInvalid)
-			}
-			present = true
 		}
 		if present && item.Parameters["multiple"] != "true" && len(values) > 1 {
 			diagnostic.fieldRejection("complete submission", "multiple_values", formstate.NewFailure(formstate.FailureInvalid), item)
@@ -515,9 +541,39 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 			continue
 		}
 		values = shownBrowserValues(item, values)
-		fingerprint := formstate.BrowserFingerprint(values)
-		if fingerprint == item.BrowserFingerprint || fingerprint == item.AcceptedBrowserFingerprint {
+		// Input that is too long is refused on its field each time it is sent,
+		// though the browser was shown it again. The draft itself can hold a
+		// longer text, the record's or one a callback set: sent back as it is,
+		// that is no change.
+		if item.Omission == formstate.OmissionAccept && limits.TooLong(values) {
+			if held, ok := state.Get(item.Path); ok && formstate.BrowserFingerprint(shownBrowserValues(item, held.Values())) == formstate.BrowserFingerprint(values) {
+				continue
+			}
+			if err := state.SetTooLong(item.Path, values); err != nil {
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
+			}
+			changed = append(changed, item.Path)
 			continue
+		}
+		if browserShowed(item, values) {
+			if item.Parameters[heldAsShownParameter] == "true" {
+				if err := holdShown(state, item.Path, values); err != nil {
+					return nil, formstate.NewFailure(formstate.FailureInvalid)
+				}
+			}
+			continue
+		}
+		// A space typed around the value the field already has is no change.
+		if item.Parameters[trimParameter] == "true" {
+			if values = trimmedValues(values); browserShowed(item, values) {
+				continue
+			}
+		}
+		// Nor is the number it has, typed another way.
+		if item.Parameters[wholeNumberParameter] == "true" {
+			if values = wholeNumbers(values); browserShowed(item, values) {
+				continue
+			}
 		}
 		if item.Omission != formstate.OmissionAccept {
 			diagnostic.fieldRejection("complete submission", "changed_non_editable", formstate.NewFailure(formstate.FailureInvalid), item)
@@ -556,6 +612,71 @@ func shownBrowserValues(item formstate.FieldContract, values []string) []string 
 		return values
 	}
 	return normalizeLineBreaks(values)
+}
+
+// browserShowed reports whether the values are the ones the browser sent for
+// the field last, or was given when it hasn't sent any. After a response that
+// left the form on the page, such as a confirmation's, the ones it was given
+// first are a change: the user put them back.
+func browserShowed(item formstate.FieldContract, values []string) bool {
+	fingerprint := formstate.BrowserFingerprint(values)
+	if fingerprint == item.AcceptedBrowserFingerprint {
+		return true
+	}
+	return item.Omission != formstate.OmissionAccept && fingerprint == item.BrowserFingerprint
+}
+
+// heldAsShownParameter marks a switch or a slider of a new record or row. An
+// empty one shows a value all the same, off or the slider's least, and holds
+// that once the form is sent: its rules, callbacks and the save go by what the
+// user saw. One of a stored record stays empty until the user changes it.
+const heldAsShownParameter = "as_shown"
+
+// holdShown gives the field at path the values it shows, if it has none.
+func holdShown(state *formstate.State, path string, values []string) error {
+	if held, ok := state.Get(path); ok && (held.Kind() == formstate.KindInvalid || !noValues(held.Values())) {
+		return nil
+	} else if ok {
+		return state.SetPresent(path, values)
+	}
+	_, err := state.Initialize(path, formstate.PresentValues(values))
+	return err
+}
+
+// trimParameter marks a text input, which holds what is typed without the
+// spaces around it. A value the user leaves alone keeps its own.
+const trimParameter = "trim"
+
+func trimmedValues(values []string) []string {
+	trimmed := make([]string, len(values))
+	for index, value := range values {
+		trimmed[index] = strings.TrimSpace(value)
+	}
+	return trimmed
+}
+
+// wholeNumberParameter marks a number input that holds whole numbers, which it
+// holds as their digits however they are typed.
+const wholeNumberParameter = "whole_number"
+
+// typedNumber matches a decimal number as a browser's number box takes it. An
+// exponent of three digits is past every integer a model can hold.
+var typedNumber = regexp.MustCompile(`^[+-]?\d*\.?\d*(?:[eE][+-]?\d{1,2})?$`)
+
+// wholeNumbers writes the whole numbers among values as their digits, as the
+// browser reads them: "1e3" as "1000", "12.0" as "12". Any other value stays as
+// it was typed, for the field's rules to refuse.
+func wholeNumbers(values []string) []string {
+	written := slices.Clone(values)
+	for index, value := range values {
+		if !typedNumber.MatchString(value) {
+			continue
+		}
+		if number, ok := new(big.Rat).SetString(value); ok && number.IsInt() {
+			written[index] = number.Num().String()
+		}
+	}
+	return written
 }
 
 // severalFilesParameter marks an upload field that holds several files.
@@ -662,16 +783,58 @@ func copiedRowPaths(preflight *formLifecycle, result *field.FormResolutionResult
 	return copied
 }
 
-func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State, commands []formstate.StructuralCommand) (duplicateCopies, error) {
-	if definition == nil || ctx == nil || state == nil || len(commands) == 0 {
-		return nil, nil
+// repeaterPaths returns the paths of the repeaters whose rows the commands
+// change.
+func (flm *formLifecycle) repeaterPaths(commands []formstate.StructuralCommand) []string {
+	var paths []string
+	for path, node := range flm.FlatForm {
+		if node.isRepeater() && slices.ContainsFunc(commands, func(command formstate.StructuralCommand) bool {
+			return command.Path == node.Name
+		}) {
+			paths = append(paths, path)
+		}
 	}
-	preflight := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
-	result := preflight.resolveFormReadOnly()
-	copies := make(duplicateCopies)
-	// Each command is held to the bounds the form has now, counting the rows
-	// the request's earlier commands added or removed.
-	counts := make(map[string]int)
+	return paths
+}
+
+// structuralPolicy is what a form allows now for the rows of the repeaters that
+// a request's commands name.
+type structuralPolicy struct {
+	repeaters map[string]currentRepeater // by path
+	copies    duplicateCopies
+}
+
+// currentRepeater is a repeater as the form resolves it now. A hidden or
+// disabled one is locked.
+type currentRepeater struct {
+	field.IRepeaterStateLayout
+	locked bool
+}
+
+func (repeater currentRepeater) allows(change formstate.StructuralCommandType) bool {
+	switch change {
+	case formstate.StructuralCommandAdd:
+		return repeater.RepeaterStateCanAdd()
+	case formstate.StructuralCommandRemove:
+		return repeater.RepeaterStateCanRemove()
+	case formstate.StructuralCommandDuplicate:
+		return repeater.RepeaterStateCanDuplicate()
+	case formstate.StructuralCommandReorder:
+		return repeater.RepeaterStateCanReorder()
+	default:
+		return false
+	}
+}
+
+// currentStructuralPolicy returns what the form allows now for the rows that
+// commands change. A command without the shape of its type, or for something
+// that isn't a repeater, fails the request: no page sends one.
+func currentStructuralPolicy(preflight *formLifecycle, state *formstate.State, commands []formstate.StructuralCommand) (structuralPolicy, error) {
+	policy := structuralPolicy{repeaters: make(map[string]currentRepeater), copies: make(duplicateCopies)}
+	if preflight == nil || state == nil || len(commands) == 0 {
+		return policy, nil
+	}
+	result := preflight.resolveOnly(preflight.repeaterPaths(commands)...)
 	for _, command := range commands {
 		var concrete field.IField
 		if candidate, exists := result.FieldsMap[command.Path]; exists {
@@ -695,46 +858,25 @@ func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxform
 			}
 		}
 		if !ok || !nodeExists {
-			return nil, formstate.NewFailure(formstate.FailureInvalid)
+			return policy, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
 		if !exists || !structuralCommandWellFormed(command) {
-			return nil, formstate.NewFailure(formstate.FailureInvalid)
+			return policy, formstate.NewFailure(formstate.FailureInvalid)
 		}
-		// A well-formed command the form does not allow now (a repeater that
-		// was hidden or disabled, a capability that is off, a row that is no
-		// longer there) is refused: the page drops it and keeps working.
-		if effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
-			return nil, formstate.NewFailure(formstate.FailureRefused)
-		}
-		count, counted := counts[command.Path]
-		if !counted {
-			count = collection.Len()
-		}
-		maxCount := repeater.RepeaterStateMaxCount()
-		allowed := false
-		switch command.Type {
-		case formstate.StructuralCommandAdd:
-			allowed = repeater.RepeaterStateCanAdd() && (maxCount < 0 || count < maxCount)
-			count++
-		case formstate.StructuralCommandRemove:
-			allowed = repeater.RepeaterStateCanRemove() && count > repeater.RepeaterStateMinCount() && containsItem(collection.IDs(), command.ItemID)
-			count--
-		case formstate.StructuralCommandDuplicate:
-			allowed = repeater.RepeaterStateCanDuplicate() && (maxCount < 0 || count < maxCount) && containsItem(collection.IDs(), command.ItemID)
-			count++
-			if _, known := copies[command.ItemID]; allowed && !known {
-				copies[command.ItemID] = copiedRowPaths(preflight, result, command.Path, slices.Index(collection.IDs(), command.ItemID))
+		if _, known := policy.repeaters[command.Path]; !known {
+			policy.repeaters[command.Path] = currentRepeater{
+				IRepeaterStateLayout: repeater,
+				locked:               effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result),
 			}
-		case formstate.StructuralCommandReorder:
-			allowed = repeater.RepeaterStateCanReorder() && len(command.Order) == collection.Len() && sameItemSet(collection.IDs(), command.Order)
 		}
-		if !allowed {
-			return nil, formstate.NewFailure(formstate.FailureRefused)
+		if command.Type == formstate.StructuralCommandDuplicate && policy.copies[command.ItemID] == nil {
+			if index := slices.Index(collection.IDs(), command.ItemID); index >= 0 {
+				policy.copies[command.ItemID] = copiedRowPaths(preflight, result, command.Path, index)
+			}
 		}
-		counts[command.Path] = count
 	}
-	return copies, nil
+	return policy, nil
 }
 
 // structuralCommandWellFormed reports whether a command has the shape of its
@@ -755,9 +897,66 @@ func structuralCommandWellFormed(command formstate.StructuralCommand) bool {
 	}
 }
 
-func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand, copies duplicateCopies) error {
+// leftOutChange says why a change to a repeater's rows was left out: with the
+// key of a message, and the limit on the number of rows when that's the
+// reason. Without a key there is nothing to say.
+type leftOutChange struct {
+	repeater string // the repeater's label
+	key      string
+	limit    int
+}
+
+const (
+	changeRefusedKey = "errors.form_state.change_refused"
+	maxItemsKey      = "errors.form_state.max_items"
+	minItemsKey      = "errors.form_state.min_items"
+)
+
+// whyLeftOut reports whether a command is to be left out, and why. rows are
+// those the commands before it left. Both the page the command comes from and
+// the form as it is now must allow it.
+func (policy structuralPolicy) whyLeftOut(command formstate.StructuralCommand, page formstate.FieldContract, rows []string, minCount, maxCount int) (leftOutChange, bool) {
+	why := leftOutChange{key: changeRefusedKey}
+	locked := page.Omission != formstate.OmissionAccept
+	allowed := parameterBool(page.Parameters, string(command.Type))
+	if current, known := policy.repeaters[command.Path]; known {
+		why.repeater = current.GetLabel()
+		locked = locked || current.locked
+		allowed = allowed && current.allows(command.Type)
+		minCount = max(minCount, current.RepeaterStateMinCount())
+		if limit := current.RepeaterStateMaxCount(); limit >= 0 && (maxCount < 0 || limit < maxCount) {
+			maxCount = limit
+		}
+	}
+	if locked {
+		return why, true
+	}
+	switch command.Type {
+	case formstate.StructuralCommandAdd, formstate.StructuralCommandDuplicate:
+		if maxCount >= 0 && len(rows) >= maxCount {
+			why.key, why.limit = maxItemsKey, maxCount
+			return why, true
+		}
+		allowed = allowed && (command.ItemID == "" || containsItem(rows, command.ItemID))
+	case formstate.StructuralCommandRemove:
+		if !containsItem(rows, command.ItemID) {
+			return leftOutChange{}, true // The row is gone, as asked.
+		}
+		if len(rows) <= minCount {
+			why.key, why.limit = minItemsKey, minCount
+			return why, true
+		}
+	}
+	return why, !allowed
+}
+
+// applyStructuralCommands changes the rows of a draft's repeaters, one command
+// after the other. It returns the commands it applied, and why it left out the
+// others: those that the page or the form as it is now doesn't allow (a row
+// past the maximum, a repeater disabled meanwhile, a row that is gone).
+func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand, policy structuralPolicy) (applied []formstate.StructuralCommand, leftOut []leftOutChange, err error) {
 	if len(commands) == 0 {
-		return nil
+		return nil, nil, nil
 	}
 	contract := state.SubmissionContract()
 	byPath := make(map[string]formstate.FieldContract, len(contract.Fields))
@@ -769,53 +968,60 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 	for _, command := range commands {
 		item, ok := byPath[command.Path]
 		if !ok || !structuralCommandWellFormed(command) {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
 		if !exists {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		minCount, maxCount, ok := repeaterBounds(item.Parameters)
 		if !ok {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
-		// A well-formed command the rendered repeater did not allow (locked,
-		// capability off, a count limit, a row that is no longer there) is
-		// refused: the page drops it and keeps working.
-		if item.Omission != formstate.OmissionAccept {
-			return formstate.NewFailure(formstate.FailureRefused)
+		if why, left := policy.whyLeftOut(command, item, collection.IDs(), minCount, maxCount); left {
+			leftOut = append(leftOut, why)
+			continue
 		}
 		var err error
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			if !parameterBool(item.Parameters, "add") || (maxCount >= 0 && collection.Len() >= maxCount) {
-				return formstate.NewFailure(formstate.FailureRefused)
-			}
 			_, err = state.AddCollectionItem(command.Path)
 		case formstate.StructuralCommandRemove:
-			if !parameterBool(item.Parameters, "remove") || collection.Len() <= minCount || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureRefused)
-			}
 			err = state.RemoveCollectionItem(command.Path, command.ItemID)
 		case formstate.StructuralCommandDuplicate:
-			if !parameterBool(item.Parameters, "duplicate") || (maxCount >= 0 && collection.Len() >= maxCount) || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureRefused)
-			}
-			_, err = state.DuplicateCollectionItemCopying(command.Path, command.ItemID, copies.of(command.ItemID))
+			_, err = state.DuplicateCollectionItemCopying(command.Path, command.ItemID, policy.copies.of(command.ItemID))
 		case formstate.StructuralCommandReorder:
-			if !parameterBool(item.Parameters, "reorder") || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
-				return formstate.NewFailure(formstate.FailureRefused)
-			}
 			err = state.ReorderCollection(command.Path, command.Order)
 		}
 		if err != nil {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		if err := state.Touch(command.Path); err != nil {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
+		applied = append(applied, command)
 	}
-	return nil
+	return applied, leftOut, nil
+}
+
+// tellLeftOut tells the user why changes to a repeater's rows were left out.
+func tellLeftOut(ctx *ctxform.Erased, leftOut []leftOutChange) {
+	told := make(map[leftOutChange]bool)
+	for _, why := range leftOut {
+		if why.key == "" || told[why] {
+			continue
+		}
+		told[why] = true
+		reason := i18n.T(ctx.Custom, why.key)
+		if why.key != changeRefusedKey {
+			reason = i18n.T(ctx.Custom, why.key, count.Arg(ctxbase.RequestContext(ctx.Custom), int64(why.limit)))
+		}
+		if why.repeater == "" {
+			notification.New(reason).Warning().Send(ctx.Custom)
+			continue
+		}
+		notification.New(why.repeater).Description(reason).Warning().Send(ctx.Custom)
+	}
 }
 
 func repeaterBounds(parameters map[string]string) (int, int, bool) {
@@ -842,22 +1048,6 @@ func containsItem(itemIDs []string, target string) bool {
 		}
 	}
 	return false
-}
-
-func sameItemSet(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	seen := make(map[string]struct{}, len(left))
-	for _, itemID := range left {
-		seen[itemID] = struct{}{}
-	}
-	for _, itemID := range right {
-		if _, ok := seen[itemID]; !ok {
-			return false
-		}
-	}
-	return true
 }
 
 func statePathForControl(state *formstate.State, control string) (string, bool) {
@@ -918,24 +1108,60 @@ func contractContainsPath(state *formstate.State, path string) bool {
 	return false
 }
 
-func validateCurrentStateSchema(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State) error {
-	if definition == nil || ctx == nil || state == nil {
+// validateStateSchema checks that the form, as the request defines it now,
+// still has the fields the draft was sealed for, each with the codec that
+// wrote its state. The form's tree tells, so no field is resolved for it.
+func (flm *formLifecycle) validateStateSchema() error {
+	if operation := flm.State.Identity().Operation; operation != "" && flm.definition.OperationStr != operation {
 		return formstate.NewFailure(formstate.FailureInvalid)
 	}
-	if operation := state.Identity().Operation; operation != "" && definition.OperationStr != operation {
-		return formstate.NewFailure(formstate.FailureInvalid)
-	}
-	previous := state.SubmissionContract()
-	// Contract construction may initialise repeater identities. Build it on an
-	// isolated candidate so schema validation cannot mutate the accepted draft.
-	preflightState := state.Clone()
-	lifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), preflightState)
-	result := lifecycle.resolveFormReadOnly()
-	current, err := lifecycle.buildStateContract(result)
+	current, err := flm.declaredContract()
 	if err != nil {
 		return err
 	}
-	return validateStateSchemaCompatibilityWithDormant(previous, current, lifecycle.dormantStatePaths)
+	return validateStateSchemaCompatibilityWithDormant(flm.State.SubmissionContract(), current, flm.dormantStatePaths)
+}
+
+// declaredContract is the part of the state contract that does not depend on
+// how the fields resolve: the paths that hold state, and the codec of each.
+func (flm *formLifecycle) declaredContract() (formstate.SubmissionContract, error) {
+	contract := formstate.SubmissionContract{
+		SchemaVersion:            formstate.SubmissionContractVersion,
+		ApplicationSchemaVersion: flm.stateSchemaVersion,
+	}
+	for path, node := range flm.FlatForm {
+		if node.isRepeater() {
+			// The repeater has a card for each row, and maybe more to reach
+			// its minimum.
+			if rows, exists := flm.State.Collection(node.Name); exists && rows.Len() != node.SubFields.Len() {
+				return contract, formstate.NewFailure(formstate.FailureInvalid)
+			}
+			contract.Fields = append(contract.Fields, formstate.FieldContract{Path: node.Name, Codec: "repeater/v1", CodecVersion: "1"})
+			continue
+		}
+		if node.ResolvableField.Node().IsLayout() {
+			continue
+		}
+		codec, version, err := stateCodecName(node)
+		if err != nil {
+			return contract, err
+		}
+		contract.Fields = append(contract.Fields, formstate.FieldContract{Path: path, Codec: codec, CodecVersion: version})
+	}
+	return contract, nil
+}
+
+// stateCodecName returns the name and version of the codec that writes the
+// state of the field at node.
+func stateCodecName(node *FormNode) (name, version string, err error) {
+	name, version = "string", "1"
+	if descriptor, ok := node.ResolvableField.Typed().(field.IFieldStateDescriptor); ok {
+		name, version = descriptor.StateCodecID(), descriptor.StateCodecVersion()
+	}
+	if name == "" || version == "" {
+		return "", "", formstate.NewFailure(formstate.FailureConfiguration)
+	}
+	return name, version, nil
 }
 
 func validateStateSchemaCompatibility(previous, current formstate.SubmissionContract) error {
@@ -1097,7 +1323,7 @@ func validateCurrentSubmissionPolicy(lifecycle *formLifecycle, state *formstate.
 	if lifecycle == nil || state == nil || len(paths) == 0 {
 		return nil
 	}
-	result := lifecycle.resolveFormReadOnly()
+	result := lifecycle.resolveOnly(paths...)
 	for _, path := range paths {
 		if !contractContainsPath(state, path) {
 			return formstate.NewFailure(formstate.FailureInvalid)
@@ -1113,19 +1339,10 @@ func validateCurrentSubmissionPolicy(lifecycle *formLifecycle, state *formstate.
 	return nil
 }
 
-// editableIn returns a function that reports whether the user may change the
-// field at a path while the form holds state. The form is resolved on the
-// first call, which most requests never make.
-func editableIn(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State) func(string) bool {
-	resolve := sync.OnceValues(func() (*formLifecycle, *field.FormResolutionResult) {
-		lifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
-		return lifecycle, lifecycle.resolveFormReadOnly()
-	})
-	return func(path string) bool {
-		lifecycle, result := resolve()
-		node := lifecycle.FlatForm[path]
-		return node != nil && result.FieldsMap[path] != nil && !fieldLocked(lifecycle, node, result)
-	}
+// editable reports whether the user may change the field at path.
+func (flm *formLifecycle) editable(path string) bool {
+	result := flm.resolveOnly(path)
+	return result.FieldsMap[path] != nil && !fieldLocked(flm, flm.FlatForm[path], result)
 }
 
 // fieldLocked reports whether the field, or a layout around it, is disabled
@@ -1194,6 +1411,21 @@ func effectiveFieldDisabled(lifecycle *formLifecycle, node *FormNode, result *fi
 
 func effectiveFieldReadOnly(lifecycle *formLifecycle, node *FormNode, result *field.FormResolutionResult) bool {
 	return effectiveFieldConcrete(lifecycle, node, result, func(concrete field.IField) bool { return concrete.IsReadOnly() })
+}
+
+// checkedFields returns the fields a save checks: those the form shows. A save
+// that is refused marks them as touched, so every request after it checks them
+// too and an error stays until it is fixed. A field shown later, or in a row
+// added later, starts untouched.
+func checkedFields(lifecycle *formLifecycle, result *field.FormResolutionResult) collections.Set[string] {
+	checked := collections.SetOf[string]()
+	for path, concrete := range result.FieldsMap {
+		if _, isLayout := concrete.(field.IFormLayout); isLayout || effectiveFieldHidden(lifecycle, lifecycle.FlatForm[path], result) {
+			continue
+		}
+		checked.Add(path)
+	}
+	return checked
 }
 
 // SetStateContract stores only the metadata needed to validate the next
@@ -1274,6 +1506,7 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
+	creates := flm.createsRecord()
 	contracts := make([]formstate.FieldContract, 0, len(paths))
 	for _, path := range paths {
 		node := flm.FlatForm[path]
@@ -1335,14 +1568,9 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 		case effectiveHidden:
 			omission = formstate.OmissionRetain
 		}
-		codecName := "string"
-		codecVersion := "1"
-		if descriptor, ok := node.ResolvableField.Typed().(field.IFieldStateDescriptor); ok {
-			codecName = descriptor.StateCodecID()
-			codecVersion = descriptor.StateCodecVersion()
-		}
-		if codecName == "" || codecVersion == "" {
-			return formstate.SubmissionContract{}, formstate.NewFailure(formstate.FailureConfiguration)
+		codecName, codecVersion, err := stateCodecName(node)
+		if err != nil {
+			return formstate.SubmissionContract{}, err
 		}
 		parameters := map[string]string{}
 		if fieldParameters, ok := node.ResolvableField.StateCodecParameters(func() any { return flm.createFieldLevelContext(node) }); ok {
@@ -1381,6 +1609,13 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 			}
 		case *fields.TextAreaConcrete:
 			parameters[lineBreaksParameter] = "lf"
+		case *fields.InputConcrete:
+			if !typed.KeepsSpaces() {
+				parameters[trimParameter] = "true"
+			}
+			if typed.TakesWholeNumbers() {
+				parameters[wholeNumberParameter] = "true"
+			}
 		case *fields.ColorConcrete:
 			// An empty colour's input has no name (a colour input always
 			// holds a colour), so it sends nothing: an empty submission.
@@ -1394,6 +1629,13 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 			if typed.ClearsWhenOmittedBool {
 				parameters["missing"] = "empty"
 			}
+		}
+		if omission == formstate.OmissionAccept && showsUnheldValue(concrete, flm.FormCtx.ModelType, path) &&
+			(creates || flm.inAddedRow(path)) {
+			parameters[heldAsShownParameter] = "true"
+		}
+		if answer := flm.uniqueAnswers[path]; answer != "" {
+			parameters[uniqueParameter] = answer
 		}
 		retainsState := true
 		if retention, ok := concrete.(field.IFieldStateRetention); ok {
@@ -1449,6 +1691,20 @@ func pruneNonRetainedState(state *formstate.State, contract formstate.Submission
 		}
 	}
 	return state.Replace(values)
+}
+
+// showsUnheldValue reports whether the field shows a value when it is empty: a
+// slider, and a switch unless the model holds something other than a bool there,
+// which can't hold "false".
+func showsUnheldValue(concrete field.IField, model reflect.Type, path string) bool {
+	switch concrete.(type) {
+	case *fields.RangeConcrete:
+		return true
+	case *fields.SwitchConcrete:
+		_, held := fieldutil.ModelFieldType(model, path)
+		return !held || fieldutil.HoldsBool(model, path)
+	}
+	return false
 }
 
 func (flm *formLifecycle) browserValuesForContract(path string, node *FormNode, concrete field.IField) ([]string, error) {
@@ -1561,17 +1817,10 @@ func nativeSelectBrowserValues(selectField *fields.SelectNativeConcrete, values 
 		return firstBrowserValue(values)
 	}
 	current := firstNonEmptyBrowserValue(values)
-	// A read-only select shows the option's text and posts its key from a
-	// hidden input, even when the key is no longer an option.
-	if selectField.IsReadOnly() {
-		return []string{current}
-	}
-	// A value that is not an option selects the empty option.
-	if !selectField.HasOption(current) {
-		current = ""
-	}
-	// A selected disabled option is not submitted.
-	if selectField.IsOptionDisabled(current) {
+	// A selected disabled option is not submitted. A read-only select posts
+	// its key from a hidden input, and one that is no longer an option has
+	// an enabled option of its own.
+	if !selectField.IsReadOnly() && selectField.HasOption(current) && selectField.IsOptionDisabled(current) {
 		return nil
 	}
 	return []string{current}
@@ -1634,7 +1883,7 @@ func (flm *formLifecycle) setRepeaterStateMetadata(result *field.FormResolutionR
 		repeater.SetRepeaterStateItemIDs(ids)
 	}
 	// The first render gives rows their item IDs only now.
-	flm.lockStoredRowKeys(result)
+	flm.lockStoredKeys(result)
 	return nil
 }
 
@@ -1645,8 +1894,10 @@ func addStateToken(concrete *FormConcrete, token string, state *formstate.State)
 	concrete.StateTokenStr = token
 	if state != nil {
 		concrete.StateRevision = state.Metadata().Revision
-		concrete.StateDraftIDStr = state.Identity().DraftID
+		identity := state.Identity()
+		concrete.StateDraftIDStr = identity.DraftID
 		concrete.StateDirtyBool = state.IsDirty()
+		concrete.StateCreatesBool = identity.Operation == enum.FormOperationCreate.String() && identity.RecordID == ""
 	}
 	return concrete
 }
@@ -1688,11 +1939,19 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 	if lifecycle == nil || result == nil {
 		return nil, errors.New("form state lifecycle is unavailable")
 	}
-	// Hooks are allowed to derive state after the first resolution. Ensure the
-	// final HTML and the sealed contract describe that same generation.
-	if lifecycle.State.Generation() != lifecycle.resolvedGeneration {
+	// Hooks are allowed to derive state after result was resolved, and one that
+	// then reads the model (FormModel) has had the form resolved again. Ensure
+	// the final HTML and the sealed contract describe the draft as it is now. A
+	// response that keeps the form as it is renders no fields, and keeps the
+	// contract.
+	if !preserveContract && (lifecycle.State.Generation() != lifecycle.resolvedGeneration || result != lifecycle.currentResults) {
+		touched := result.TouchedFields
 		result = lifecycle.resolveForm()
+		result.TouchedFields = touched
 		if concrete != nil {
+			for _, resolved := range result.Fields {
+				fieldutil.ConstrainColumnSpans(concrete.GridColumnsMap, resolved)
+			}
 			concrete.FieldsArr = result.Fields
 		}
 		if !result.AllValidationPassed {
@@ -1707,8 +1966,8 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 	if err != nil {
 		return nil, err
 	}
-	// A response that keeps the form as it is renders no fields.
 	if !preserveContract {
+		concrete.TouchedFields = lifecycle.State.TouchedPaths()
 		if err := describePendingUploads(ctx, lifecycle, result); err != nil {
 			return nil, err
 		}

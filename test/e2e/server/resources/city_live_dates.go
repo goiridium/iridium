@@ -5,10 +5,15 @@ import (
 
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
+	"gorm.io/gorm"
 )
 
 // newLiveDatesPage is a form of date pickers beside live fields, for the
@@ -86,13 +91,51 @@ func getLiveDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 		})
 }
 
-// newTypedDatesPage is a form of live date pickers that take typed dates, and
-// newPhoneDatesPage one of pickers that use the phone's own. Both show what
-// the server heard last in "Description".
+// newTypedDatesPage is a form of live date pickers that take typed dates, one
+// with a 12-hour clock and one with a 24-hour one, and newPhoneDatesPage one of
+// pickers that use the phone's own. Both show what the server heard last in
+// "Description".
 func newTypedDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelFormPage[City]("typed-dates", "typed-dates", getTypedDatesForm(driver)).
 		Title("Typed dates").
 		Description("Date pickers that take typed dates").
+		NavHidden()
+}
+
+// newDayFirstDatesPage is a form of date pickers that take typed dates shown
+// day first: one between limits, one whose first day is another's date, one
+// with a time on a 12-hour clock, a range, and a time of day between limits.
+func newDayFirstDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("day-first-dates", "day-first-dates", getDayFirstDatesForm(driver)).
+		Title("Day first dates").
+		Description("Date pickers that show the day first").
+		NavHidden()
+}
+
+// newDateFilterPage is a table with a date filter that takes typed dates, for
+// the cities founded since the one it is given. Its Filters popup holds a
+// select and another date.
+func newDateFilterPage(source *gormdriver.GormDriver[City]) pages.IPanelPage {
+	for name, column := range map[string]string{"Founded": "founded", "Inspected": "inspected"} {
+		source.WithFilter(name, func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			since, err := time.Parse("02/01/2006", filter.Get())
+			if err != nil {
+				return query
+			}
+			return query.Where(column+" >= ?", since)
+		})
+	}
+	return pages.NewPanelTablePage[City]("date-filter", "date-filter", table.New[City](source).
+		Columns(columns.NewText[City]("Name")).
+		Filters(
+			filters.NewTime[City]("Founded").DisplayFormat("d/m/Y").AllowInput().AboveTable(),
+			filters.NewSelect[City]("Region").Options([]collections.Pair[string, string]{
+				{Key: "Edmonton", Value: "Edmonton"},
+				{Key: "Kamloops", Value: "Kamloops"},
+			}),
+			filters.NewTime[City]("Inspected").DisplayFormat("d/m/Y"),
+		)).
+		Title("Date filter").
 		NavHidden()
 }
 
@@ -128,6 +171,59 @@ func getTypedDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinition
 				DefaultValue(quarterPastTwo).
 				Live().
 				AfterStateUpdated(heard("15:04")),
+			fields.NewTime[City]("Opening").
+				HideCalendar().
+				Time24Hr().
+				AllowInput().
+				Live().
+				AfterStateUpdated(heard("15:04")),
+			fields.NewInput[City]("Description"),
+		).
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
+			return nil
+		})
+}
+
+func getDayFirstDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	june := func(day int) time.Time { return time.Date(2026, time.June, day, 0, 0, 0, 0, time.UTC) }
+	return form.New[City](driver).
+		Schema(
+			fields.NewTime[City]("Founded").
+				DisplayFormat("d/m/Y").
+				AllowInput().
+				DefaultValue(june(15)).
+				MinDate(june(10)).
+				MaxDate(june(20)).
+				Live().
+				AfterStateUpdated(heard(time.DateOnly)),
+			fields.NewTime[City]("Inspected").
+				DisplayFormat("d/m/Y").
+				AllowInput().
+				DefaultValue(june(15)),
+			fields.NewTime[City]("Closing").
+				ShowTime().
+				DisplayFormat("d/m/Y h:i K").
+				AllowInput(),
+			fields.NewTime[City]("Reopened").
+				DisplayFormat("d/m/Y").
+				AllowInput().
+				MinDateFn(func(ctx *ctxform.Field[City]) (*time.Time, error) {
+					founded, err := ctx.GetRawAs[time.Time]("Founded")
+					if err != nil || founded.IsZero() {
+						return nil, err
+					}
+					return &founded, nil
+				}),
+			fields.NewTime[City]("Period").
+				Range().
+				DisplayFormat("d/m/Y").
+				AllowInput(),
+			fields.NewTime[City]("Opening").
+				HideCalendar().
+				Time24Hr().
+				AllowInput().
+				MinDate(time.Date(0, time.January, 1, 9, 0, 0, 0, time.UTC)).
+				MaxDate(time.Date(0, time.January, 1, 17, 30, 0, 0, time.UTC)),
 			fields.NewInput[City]("Description"),
 		).
 		Action(func(ctx *ctxform.FormSubmit[City]) error {

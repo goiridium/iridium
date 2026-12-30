@@ -2,7 +2,9 @@ package gate
 
 import (
 	stdcontext "context"
+	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
@@ -15,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 type gateTestUser struct{ ID string }
@@ -161,6 +164,39 @@ func TestAGateThatPanicsIsLogged(t *testing.T) {
 	defer recorder.mu.Unlock()
 	if logged := strings.Join(recorder.errors, "\n"); !strings.Contains(logged, "gate-test-panic-log") || !strings.Contains(logged, "context type mismatch") {
 		t.Fatalf("the panicking gate wasn't logged: %q", logged)
+	}
+}
+
+// A gate's panic was only logged, so the app's ErrorReporter never heard why
+// its users were refused. It gets the panic, with the request it denied and
+// none for a check outside a request.
+func TestAGateThatPanicsIsReported(t *testing.T) {
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	var requests []*http.Request
+	var reported []error
+	apptest.Config().ErrorReporter = func(r *http.Request, err error) {
+		requests, reported = append(requests, r), append(reported, err)
+	}
+	cause := errors.New("ledger unavailable")
+	DefineGate("gate-test-panic-report", func(ctxbase.CustomContext, ...any) bool { panic(cause) })
+	t.Cleanup(func() {
+		gatesMu.Lock()
+		delete(gates, "gate-test-panic-report")
+		gatesMu.Unlock()
+	})
+	request := httptest.NewRequest("GET", "/orders", nil)
+	ctx := ctxbase.NewContext(request, httptest.NewRecorder())
+
+	if Can(&ctx, "gate-test-panic-report") || Can(nil, "gate-test-panic-report") {
+		t.Fatal("a panicking gate allowed the ability")
+	}
+	if len(reported) != 2 || !errors.Is(reported[0], cause) || !strings.Contains(reported[0].Error(), "gate-test-panic-report") {
+		t.Fatalf("reported %v, want both of the gate's panics", reported)
+	}
+	if requests[0] != request || requests[1] != nil {
+		t.Errorf("reported with the requests %v, want the one that was denied, then none", requests)
 	}
 }
 

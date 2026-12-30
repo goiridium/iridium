@@ -189,6 +189,50 @@ func TestNewTableRequest_Search(t *testing.T) {
 		}
 	})
 
+	// Text pasted into the search box often carries spaces around it, and
+	// " Ada " found nothing where "Ada" matched; a search of only spaces
+	// emptied the table.
+	t.Run("search matched without the spaces around it", func(t *testing.T) {
+		t.Parallel()
+		for raw, want := range map[string]string{"+Ada+": "Ada", "%09Ada+Lovelace%20": "Ada Lovelace", "+++": ""} {
+			r := httptest.NewRequest("GET", "/table?search="+raw, nil)
+			if got := request.NewTableRequest(r).Search; got != want {
+				t.Errorf("search=%s: got %q, want %q", raw, got, want)
+			}
+		}
+		if got := request.NormalizeTableRequest(request.TableRequest{Search: " Ada "}).Search; got != "Ada" {
+			t.Errorf("a saved state's search: got %q, want %q", got, "Ada")
+		}
+	})
+
+	// Postgres refuses a NUL and text that isn't UTF-8. A link can carry either,
+	// in a search, a filter or a sort.
+	t.Run("text every database takes", func(t *testing.T) {
+		t.Parallel()
+		want := request.TableRequest{
+			Page: 1, PerPage: 10, Search: "ab",
+			Filters:       []request.TableFilter{{Name: "tags", Values: []string{"x", "\uFFFD"}, Multiple: true}},
+			Sort:          []request.TableSort{{Column: "name", Direction: enum.SortDirectionAscending}},
+			HiddenColumns: []string{"a"}, HiddenColumnsSet: true,
+			ColumnOrder: []string{"\uFFFDb"},
+		}
+		r := httptest.NewRequest("GET", "/table?search=a%00b&filter[ta%00gs]=[%22x%5Cu0000%22,%22%5Cu0000%22,%22%FF%22]&sort[na%00me]=asc"+
+			"&hidden_cols=a%00&col_order=%FF%FEb", nil)
+		if got := request.NewTableRequest(r); !reflect.DeepEqual(got, want) {
+			t.Errorf("a link's state: got %#v, want %#v", got, want)
+		}
+		stored := request.NormalizeTableRequest(request.TableRequest{
+			Page: 1, PerPage: 10, Search: "a\x00b",
+			Filters:       []request.TableFilter{{Name: "ta\x00gs", Values: []string{"x\x00", "\xFF"}, Multiple: true}},
+			Sort:          []request.TableSort{{Column: "na\x00me", Direction: enum.SortDirectionAscending}},
+			HiddenColumns: []string{"a\x00"}, HiddenColumnsSet: true,
+			ColumnOrder: []string{"\xFF\xFEb"},
+		})
+		if !reflect.DeepEqual(stored, want) {
+			t.Errorf("a stored state: got %#v, want %#v", stored, want)
+		}
+	})
+
 	t.Run("search clamped at MaxLength", func(t *testing.T) {
 		t.Parallel()
 		long := strings.Repeat("a", request.MaxLength+50)

@@ -185,6 +185,10 @@ export function createLiveRequestCoordinator(documentRef = globalThis.document) 
     function onInteraction(event) {
         const source = interactionSource(event.target);
         if (!source || !isPending(source)) return;
+        // Files chosen in the browser's dialog are not an edit the lock can
+        // refuse: the dialog may have opened before the request began, and
+        // the files were lost without a word. Their upload waits its turn.
+        if ((event.type === 'change' || event.type === 'input') && event.target?.type === 'file') return;
 
         event.preventDefault?.();
         event.stopPropagation?.();

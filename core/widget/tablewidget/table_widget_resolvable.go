@@ -6,7 +6,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxwidget"
@@ -15,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -55,7 +55,7 @@ func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Req
 		return templ.NopComponent
 	}
 	return registry.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxwidget.Widget](
-		w, r, resolvers.TableWidgetResolver, views.TableWidget, rw,
+		w, r, resolvers.TableWidgetResolver, viewname.TableWidget, rw,
 	)
 }
 

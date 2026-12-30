@@ -5,8 +5,17 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/words"
 )
+
+// HeaderLabelID is the id of a column's label in its table's header. A
+// control in the column's cells, which shows no label of its own, is named by
+// it.
+func HeaderLabelID(tableFEID, key string) string {
+	return fieldutil.SanitizeNameToID("table-header-" + tableFEID + "-" + key)
+}
 
 type ColumnConcrete[T core.Model] struct {
 	ColumnCellResolvable[T]
@@ -29,7 +38,7 @@ type ColumnConcrete[T core.Model] struct {
 func NewColumn[T core.Model](key string) *ColumnConcrete[T] {
 	return &ColumnConcrete[T]{
 		Key:      key,
-		LabelStr: key,
+		LabelStr: words.Label(key),
 	}
 }
 

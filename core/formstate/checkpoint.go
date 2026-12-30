@@ -9,6 +9,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -40,10 +41,11 @@ const (
 	FailureExpired
 	FailureTooLarge
 	FailureConfiguration
-	// FailureRefused answers a structural change (adding, removing,
-	// duplicating or moving a repeater row) that the form no longer allows,
-	// such as removing a row another tab already removed. Only that change is
-	// dropped: the checkpoint is still valid and the form can continue.
+	// FailureRefused answers a save with a structural change (adding,
+	// removing, duplicating or moving a repeater row) that the form no longer
+	// allows, such as a row past the maximum. Only that change is dropped:
+	// the checkpoint is still valid and the form can continue. Another
+	// request leaves such a change out and goes on.
 	FailureRefused
 )
 
@@ -82,7 +84,7 @@ func (e *Failure) Error() string {
 	case FailureExpired:
 		return "This form can no longer be continued. Reload it to continue."
 	case FailureTooLarge:
-		return "Form state is too large. Reload it to continue."
+		return "This form holds too much. Shorten or remove some of it and try again."
 	case FailureConfiguration:
 		return "Form state is unavailable. Contact an administrator."
 	case FailureRefused:
@@ -392,12 +394,9 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	candidate.metadata.IssuedAt = now.Unix()
 	candidate.metadata.ExpiresAt = expires.Unix()
 
-	payload, err := c.encodeState(candidate)
+	payload, err := c.encodeState(candidate.sealable())
 	if err != nil {
 		return "", err
-	}
-	if len(payload) > c.config.Limits.MaxPlaintextBytes {
-		return "", &Failure{kind: FailureTooLarge}
 	}
 
 	nonce := make([]byte, chacha20poly1305.NonceSizeX)
@@ -408,6 +407,9 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	if err != nil {
 		return "", &Failure{kind: FailureConfiguration}
 	}
+	if err := c.checkTokenSize(header, payload); err != nil {
+		return "", err
+	}
 
 	aead, err := c.aeadFor(c.config.Active.ID)
 	if err != nil {
@@ -416,11 +418,14 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	sealed := aead.Seal(nil, nonce, payload, authenticatedData(header, binding))
 	tokenBytes := append(header, sealed...)
 	token := base64.RawURLEncoding.EncodeToString(tokenBytes)
-	if len(token) > c.config.Limits.MaxEncodedTokenBytes {
-		return "", &Failure{kind: FailureTooLarge}
-	}
 	*state = *candidate
 	return token, nil
+}
+
+// draftTooLarge is the failure of a draft over one of the Limits. It names the
+// limit for the log; the user is told only that the form is too large.
+func draftTooLarge(size int, name string, limit int) error {
+	return fmt.Errorf("the form's draft takes up %d bytes, and FormStateLimits.%s is %d: %w", size, name, limit, NewFailure(FailureTooLarge))
 }
 
 func (c *Codec) Open(token string, binding Binding) (*State, error) {
@@ -555,7 +560,41 @@ func (c *Codec) encodeState(state *State) ([]byte, error) {
 	if err := state.validate(c.config.Limits); err != nil {
 		return nil, err
 	}
-	return encodeCheckpointPayload(state)
+	payload, err := encodeCheckpointPayload(state)
+	if err != nil {
+		return nil, err
+	}
+	if limit := c.config.Limits.MaxPlaintextBytes; len(payload) > limit {
+		return nil, draftTooLarge(len(payload), "MaxPlaintextBytes", limit)
+	}
+	return payload, nil
+}
+
+// checkTokenSize refuses a payload whose token would be over the limit.
+func (c *Codec) checkTokenSize(header, payload []byte) error {
+	size := base64.RawURLEncoding.EncodedLen(len(header) + len(payload) + chacha20poly1305.Overhead)
+	if limit := c.config.Limits.MaxEncodedTokenBytes; size > limit {
+		return draftTooLarge(size, "MaxEncodedTokenBytes", limit)
+	}
+	return nil
+}
+
+// CheckSize returns the error that Seal has for a draft over a limit. A save
+// asks before it stores the record, as its answer is sealed after.
+func (c *Codec) CheckSize(state *State) error {
+	if c == nil || state == nil {
+		return &Failure{kind: FailureConfiguration}
+	}
+	payload, err := c.encodeState(state.sealable())
+	if err != nil {
+		return err
+	}
+	nonce := make([]byte, chacha20poly1305.NonceSizeX)
+	header, err := makeCheckpointHeader(c.config.Active.ID, state.identity.Operation, state.identity.FEID, nonce)
+	if err != nil {
+		return &Failure{kind: FailureConfiguration}
+	}
+	return c.checkTokenSize(header, payload)
 }
 
 func (s *State) validate(limits Limits) error {
@@ -593,11 +632,9 @@ func (s *State) validate(limits Limits) error {
 		if len(value.values) > limits.MaxValuesPerField || len(value.raw) > limits.MaxValuesPerField {
 			return &Failure{kind: FailureTooLarge}
 		}
-		for _, item := range append(cloneStrings(value.values), value.raw...) {
-			if err := validateString(item, limits.MaxStringBytes); err != nil {
-				return &Failure{kind: FailureTooLarge}
-			}
-		}
+		// What each may hold is decided when a browser sends it
+		// (ValidateSubmittedValues, Limits.TooLong). A value from the record or
+		// a callback has only the draft's own limit.
 		if err := validateString(value.message, limits.MaxStringBytes); err != nil {
 			return &Failure{kind: FailureTooLarge}
 		}

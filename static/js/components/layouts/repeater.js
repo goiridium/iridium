@@ -1,6 +1,8 @@
 // Repeater Alpine component.
 //
-import { queueFormStateCommand } from '../form_state.js';
+import { formatCount, t } from '../../utils/i18n.js';
+import { arrangeRows } from '../../utils/repeater_rows.js';
+import { pendingRowOrder, queueFormStateCommand } from '../form_state.js';
 
 // Structural changes are submitted as commands. The server remains
 // authoritative for item identities, capabilities and the resulting model
@@ -57,12 +59,44 @@ export const repeater = () => ({
             .map(card => card.dataset.repeaterItemId || '')
             .filter(Boolean);
         if (order.length === 0) return;
+        this.refreshDisplayIndexes();
         this.queueCommand({
             type: 'reorder',
             path: this.host.dataset.repeaterName || '',
             order,
         });
         this.dispatchUpdate();
+    },
+
+    // moveItem moves a row one place with the up or down arrow on its drag
+    // handle, which keeps the focus, and says where the row is now.
+    moveItem(event) {
+        const step = { ArrowUp: -1, ArrowDown: 1 }[event?.key];
+        if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        const handle = event.currentTarget;
+        const rows = this.rowsAsOrdered();
+        const from = rows.indexOf(handle.closest('[data-repeater-card]'));
+        const to = from + step;
+        if (from < 0 || to < 0 || to >= rows.length) return;
+        rows.splice(to, 0, ...rows.splice(from, 1));
+        arrangeRows(rows);
+        this.syncOrder();
+        handle.scrollIntoView({ block: 'nearest' });
+        const status = this.host.querySelector('[data-repeater-status]');
+        if (status) status.textContent = t('ui.repeater.moved', formatCount(to + 1), formatCount(rows.length));
+    },
+
+    // rowsAsOrdered returns the rows in the order the user last gave them. On a
+    // slow server the page can show an earlier one, from the answer to an
+    // earlier change. The rows that order names take the places they hold, as on
+    // the server, and any other stays where it is.
+    rowsAsOrdered() {
+        const rows = Array.from(this.host.querySelectorAll('[data-repeater-card]'));
+        const order = pendingRowOrder(this.host.closest('form'), this.host.dataset.repeaterName) || [];
+        const ordered = order.map(id => rows.find(row => row.dataset.repeaterItemId === id)).filter(Boolean);
+        const named = new Set(ordered);
+        return rows.map(row => named.has(row) ? ordered.shift() : row);
     },
 
     refreshDisplayIndexes() {

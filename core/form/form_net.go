@@ -3,23 +3,28 @@ package form
 import (
 	"errors"
 	"net/http"
+	"reflect"
 
 	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/formstate"
 	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
 func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
+	checkFields(fp, mux)
 	if fp.FillViewOverride != "" {
 		// Generally used for say a form inside a modal, where the override is the
 		// modal content wrapping the normal fill content of a form
@@ -39,6 +44,7 @@ func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
 }
 
 func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMux, viewName string) {
+	checkFields(fp, mux)
 	mux.Handle(http.MethodGet+" "+fp.FormRoute, RunRoute(fp, viewName))
 	mux.Handle(http.MethodPost+" "+fp.FormRoute, RunRoute(fp))
 	mux.Handle(http.MethodPost+" "+fp.LiveRoute, RunLiveCallback(fp, viewName))
@@ -47,6 +53,24 @@ func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMu
 	mux.Handle(http.MethodGet+" "+fp.FileUploadRoute, fileHandler)
 	mux.Handle(http.MethodPost+" "+fp.FileUploadRoute, fileHandler)
 	mux.Handle(http.MethodPost+" "+fp.FormRoute+"/search", RunSelectSearchCallback(fp))
+}
+
+// checkFields checks what the form's fields ask for that can't work, as the app
+// starts.
+func checkFields[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
+	fd := fp.FormDefinition
+	if fd == nil {
+		return
+	}
+	nodes := make([]*field.FieldNode, len(fd.schemaFields))
+	for i, f := range fd.schemaFields {
+		nodes[i] = f.FieldNode()
+	}
+	columns, _ := fd.ModelDriver.StaticValue.(driver.IColumnChecker)
+	refuseUncheckable(nodes, reflect.TypeFor[T](), fd.ModelDriver.IsSet(), columns, false)
+	cfg := config.From(wrapper.ContextOf(mux))
+	refuseLongerThan(cfg.FormStateLimits.StringBytes(), nodes)
+	warnOfUploadLimits(nodes, cfg, fp.FormRoute)
 }
 
 func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerFunc {
@@ -94,7 +118,7 @@ func formViewName(view []string) string {
 	if len(view) > 0 {
 		return view[0]
 	}
-	return views.FormViewBase
+	return viewname.FormViewBase
 }
 
 // serveFormFill renders a form for its fill and refresh routes. The routes'

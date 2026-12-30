@@ -3,9 +3,9 @@ package blocks
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type TabButtonsConcrete struct {
@@ -39,5 +39,5 @@ func (tc *TabButtonsConcrete) OptionAttributes(attributes map[string]templ.Attri
 }
 
 func (tc *TabButtonsConcrete) Component() templ.Component {
-	return registry.MustResolveTypedView(views.TabButtons, tc)
+	return registry.MustResolveTypedView(viewname.TabButtons, tc)
 }

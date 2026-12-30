@@ -5,10 +5,10 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ITimeBlock interface {
@@ -73,16 +73,21 @@ func (dtb *TimeBlock) pickerDay(t time.Time) string {
 // and time is an instant, so the picker gets its wall clock in the field's
 // location, in the picker's format, rounded inward to the minute (the second
 // when the picker shows seconds): the picker then offers no time on the
-// bound's day that the server refuses. Other bounds are a day (pickerDay).
+// bound's day that the server refuses. A time without a date is the clock it
+// is written with, rounded the same way. Other bounds are a day (pickerDay).
 func (dtb *TimeBlock) pickerBound(t time.Time, min bool) string {
-	if !dtb.HasTimeBool || dtb.HideCalendarBool {
+	if !dtb.HasTimeBool && !dtb.HideCalendarBool {
 		return dtb.pickerDay(t)
 	}
-	step, layout := time.Minute, "2006-01-02 15:04"
+	step, layout := time.Minute, "15:04"
 	if dtb.HasSecondsBool {
-		step, layout = time.Second, "2006-01-02 15:04:05"
+		step, layout = time.Second, "15:04:05"
 	}
-	t = t.In(dtb.location())
+	if dtb.HideCalendarBool {
+		t = time.Date(0, time.January, 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
+	} else {
+		t, layout = t.In(dtb.location()), "2006-01-02 "+layout
+	}
 	if rounded := t.Truncate(step); min && !rounded.Equal(t) {
 		t = rounded.Add(step)
 	} else {
@@ -117,36 +122,28 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 		configMap["mode"] = "single"
 	}
 
-	// Set date format. Hiding the calendar makes this a time-only picker even
-	// when the caller did not also opt into the date-and-time mode.
-	if dtb.HasTimeBool || dtb.HideCalendarBool {
+	// Hiding the calendar makes this a time-only picker even when the caller
+	// did not also opt into the date-and-time mode.
+	hasTime := dtb.HasTimeBool || dtb.HideCalendarBool
+	if hasTime {
 		configMap["enableTime"] = true
 		if dtb.Time24HrBool {
 			configMap["time_24hr"] = true
 		}
-
-		if dtb.HideCalendarBool {
-			if dtb.HasSecondsBool {
-				configMap["enableSeconds"] = true
-				configMap["dateFormat"] = "H:i:S"
-			} else {
-				configMap["dateFormat"] = "H:i"
-			}
-		} else {
-			if dtb.HasSecondsBool {
-				configMap["enableSeconds"] = true
-				configMap["dateFormat"] = "Y-m-d H:i:S"
-			} else {
-				configMap["dateFormat"] = "Y-m-d H:i"
-			}
+		if dtb.HasSecondsBool {
+			configMap["enableSeconds"] = true
 		}
 	}
 
+	minBound, maxBound := "minDate", "maxDate"
+	if dtb.HideCalendarBool {
+		minBound, maxBound = "minTime", "maxTime"
+	}
 	if dtb.MaxDateT != nil {
-		configMap["maxDate"] = dtb.pickerBound(*dtb.MaxDateT, false)
+		configMap[maxBound] = dtb.pickerBound(*dtb.MaxDateT, false)
 	}
 	if dtb.MinDateT != nil {
-		configMap["minDate"] = dtb.pickerBound(*dtb.MinDateT, true)
+		configMap[minBound] = dtb.pickerBound(*dtb.MinDateT, true)
 	}
 	if len(dtb.WhitelistDatesT) > 0 {
 		allowedDates := make([]string, 0, len(dtb.WhitelistDatesT))
@@ -200,9 +197,39 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	// Final override if user specified their own display format
 	if dtb.DisplayFormatStr != "" {
 		configMap["dateFormat"] = dtb.DisplayFormatStr
+	} else if _, own := dtb.CustomConfigMap["dateFormat"]; hasTime && !own {
+		dtb.setTimeFormat(configMap)
 	}
 
 	return configMap
+}
+
+// setTimeFormat sets what the box of a picker with a time shows: the time as
+// the picker's own clock has it, with AM or PM unless that is a 24-hour one,
+// which the raw options can choose too. A table filter and a broadcast send
+// the box's text, and theirs keeps the 24-hour clock: valueFormat, an option
+// of Iridium's date picker rather than flatpickr's.
+func (dtb *TimeBlock) setTimeFormat(configMap map[string]any) {
+	shown, sent := "h:i K", "H:i"
+	if dtb.HasSecondsBool {
+		shown, sent = "h:i:S K", "H:i:S"
+	}
+	if !dtb.HideCalendarBool {
+		shown, sent = "Y-m-d "+shown, "Y-m-d "+sent
+	}
+	if configMap["time_24hr"] == true {
+		configMap["dateFormat"] = sent
+		return
+	}
+	configMap["dateFormat"] = shown
+	configMap["valueFormat"] = sent
+}
+
+// ShowsAMPM reports whether the box shows its time with AM and PM although a
+// table filter sends it as 14:30 (see setTimeFormat).
+func (dtb *TimeBlock) ShowsAMPM() bool {
+	_, differs := dtb.GetCustomConfig()["valueFormat"]
+	return differs
 }
 
 func (dtb *TimeBlock) GetPrefixIcon() *icon.Icon {
@@ -214,5 +241,5 @@ func (dtb *TimeBlock) GetPostfixIcon() *icon.Icon {
 }
 
 func (dtb *TimeBlock) BlockComponent(block ITimeBlock) templ.Component {
-	return registry.MustResolveTypedView(views.TimePickerBlock, block)
+	return registry.MustResolveTypedView(viewname.TimePickerBlock, block)
 }

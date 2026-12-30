@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 import createSse, { RESYNC_EVENT } from '../../static/js/components/sse.js';
@@ -217,6 +217,53 @@ test('a hidden tab closes its stream and reconnects at once when shown', () => {
     });
 });
 
+// "Leave site?", then Stay: the page carries on. Its stream had been closed
+// when the browser asked, and nothing opened it again.
+test('a page that stays at "Leave site?" keeps its stream', () => {
+    const env = sseEnvironment();
+    withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        env.windowListeners.get('beforeunload')?.({});
+        assert.equal(env.sources[0].closed, false, 'the stream is still open');
+        assert.equal(component.connected, true);
+    });
+});
+
+// Back to a page the browser kept: it was hidden as it left, and is shown
+// again as it was. Its stream comes back and catches up.
+test('a page shown again from the page cache reconnects and catches up', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        env.windowListeners.get('beforeunload')?.({});
+        env.windowListeners.get('pagehide')?.({ persisted: true });
+        env.documentRef.visibilityState = 'hidden';
+        env.documentListeners.get('visibilitychange')();
+        assert.equal(env.sources[0].closed, true, 'a page that leaves closes its stream');
+
+        env.documentRef.visibilityState = 'visible';
+        env.documentListeners.get('visibilitychange')();
+        env.windowListeners.get('pageshow')?.({ persisted: true });
+        assert.equal(env.sources.length, 2, 'one new stream');
+        env.sources[1].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
+    });
+});
+
+test('a page that leaves without being hidden still closes its stream, and reconnects when shown again', () => {
+    const env = sseEnvironment();
+    withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        env.windowListeners.get('pagehide')?.({ persisted: true });
+        assert.equal(env.sources[0].closed, true);
+        env.windowListeners.get('pageshow')?.({ persisted: true });
+        assert.equal(env.sources.length, 2);
+    });
+});
+
 test('a tab opened in the background connects when it is first shown', () => {
     const env = sseEnvironment({ visibility: 'hidden' });
     withSseEnvironment(env, component => {
@@ -270,6 +317,39 @@ test('a reconnect message opens a new stream quietly and catches up', () => {
         assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
         assert.equal(env.toasts.length, 0, 'no connection toasts');
     });
+});
+
+// Two pages whose panels have different users, open side by side, asked each
+// other to reconnect without end: the requests one caught up with changed the
+// browser's user, which ends the other's stream.
+test('a page asked to reconnect again and again waits between two times', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    const reconnect = { data: JSON.stringify({ type: 'iridium-reconnect', payload: null }) };
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+    try {
+        withSseEnvironment(env, component => {
+            component.init();
+            env.sources[0].onopen();
+            env.sources[0].onmessage(reconnect);
+            env.sources[1].onopen();
+            env.sources[1].onmessage(reconnect);
+            assert.equal(env.sources[1].closed, true, 'the ended stream is closed, so it is no lost connection');
+            assert.equal(env.sources.length, 2, 'the second new stream waits');
+            mock.timers.tick(9_999);
+            assert.equal(env.sources.length, 2);
+            mock.timers.tick(1);
+            assert.equal(env.sources.length, 3, 'and opens');
+            env.sources[2].onopen();
+            assert.deepEqual(env.dispatched, ['sync-table-cities', 'sync-table-cities']);
+
+            mock.timers.tick(60_000);
+            env.sources[2].onmessage(reconnect);
+            assert.equal(env.sources.length, 4, 'asked much later, it opens one at once');
+            assert.equal(env.toasts.length, 0);
+        });
+    } finally {
+        mock.timers.reset();
+    }
 });
 
 // The "connection lost" toast asks for no close button (dismissable: false,

@@ -4,12 +4,17 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/words"
 )
 
 // fieldOptions are a field's settings and state hooks. They are keyed by the
 // field's context type C, *ctxform.Field[T]: C is a pointer, so Go compiles
 // the code that reads them once for every model, where keyed by the model
 // it would compile it again for each.
+//
+// MutateStateBeforeValidateFn, MutateStateBeforeFillFn and AfterStateUpdatedFn
+// are nil until the app sets them: a request resolves a field for its hook, and
+// the form again after it, only where there is one.
 type fieldOptions[C ctxbase.CustomContext] struct {
 	HiddenBool                  tools.Resolvable[C, bool]
 	RequiredBool                tools.Resolvable[C, bool]
@@ -33,21 +38,17 @@ type fieldOptions[C ctxbase.CustomContext] struct {
 }
 
 func newFieldOptions[C ctxbase.CustomContext](name string) fieldOptions[C] {
-	keep := func(state []string, ctx C) ([]string, error) { return state, nil }
 	return fieldOptions[C]{
-		HiddenBool:                  tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
-		HideRequiredBool:            tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
-		LabelStr:                    tools.Resolvable[C, string]{StaticValue: name, IsStatic: true},
-		ColumnSpanMap:               tools.Resolvable[C, map[string]int]{StaticValue: nil, IsStatic: true},
-		DefaultValueArr:             tools.Resolvable[C, []string]{StaticValue: []string{}, IsStatic: true},
-		StateRetainedBool:           tools.Resolvable[C, bool]{StaticValue: true, IsStatic: true},
-		DehydratedBool:              tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
-		BroadcastBool:               tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
-		AttributesMap:               tools.Resolvable[C, templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
-		FormatStateUsingFn:          keep,
-		MutateStateBeforeValidateFn: keep,
-		MutateStateBeforeFillFn:     keep,
-		AfterStateUpdatedFn:         keep,
+		HiddenBool:         tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
+		HideRequiredBool:   tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
+		LabelStr:           tools.Resolvable[C, string]{StaticValue: words.Label(name), IsStatic: true},
+		ColumnSpanMap:      tools.Resolvable[C, map[string]int]{StaticValue: nil, IsStatic: true},
+		DefaultValueArr:    tools.Resolvable[C, []string]{StaticValue: []string{}, IsStatic: true},
+		StateRetainedBool:  tools.Resolvable[C, bool]{StaticValue: true, IsStatic: true},
+		DehydratedBool:     tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
+		BroadcastBool:      tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
+		AttributesMap:      tools.Resolvable[C, templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
+		FormatStateUsingFn: func(state []string, ctx C) ([]string, error) { return state, nil },
 	}
 }
 

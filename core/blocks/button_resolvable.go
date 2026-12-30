@@ -8,29 +8,30 @@ import (
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ButtonResolvable[Context ctxbase.CustomContext] struct {
-	NameStr                  string
-	LabelStr                 tools.Resolvable[Context, string]
-	TooltipStr               tools.Resolvable[Context, string]
-	IconObj                  tools.Resolvable[Context, *icon.Icon]
-	StyleStr                 tools.Resolvable[Context, config.ButtonStyle]
-	SizeStr                  tools.Resolvable[Context, config.ButtonSize]
-	DisabledBool             tools.Resolvable[Context, bool]
-	HiddenBool               tools.Resolvable[Context, bool]
-	ShortcutObj              tools.Resolvable[Context, *shortcuts.Shortcut]
-	HideShortcutBool         tools.Resolvable[Context, bool]
-	RequiresConfirmationBool tools.Resolvable[Context, bool]
-	ConfirmationMessageStr   tools.Resolvable[Context, string]
-	ConfirmationTitleStr     tools.Resolvable[Context, string]
-	IsHTMLLinkBool           tools.Resolvable[Context, bool]
-	AttributesMap            tools.Resolvable[Context, map[string]any]
+	NameStr                    string
+	LabelStr                   tools.Resolvable[Context, string]
+	TooltipStr                 tools.Resolvable[Context, string]
+	IconObj                    tools.Resolvable[Context, *icon.Icon]
+	StyleStr                   tools.Resolvable[Context, config.ButtonStyle]
+	SizeStr                    tools.Resolvable[Context, config.ButtonSize]
+	DisabledBool               tools.Resolvable[Context, bool]
+	HiddenBool                 tools.Resolvable[Context, bool]
+	ShortcutObj                tools.Resolvable[Context, *shortcuts.Shortcut]
+	HideShortcutBool           tools.Resolvable[Context, bool]
+	RequiresConfirmationBool   tools.Resolvable[Context, bool]
+	ConfirmationMessageStr     tools.Resolvable[Context, string]
+	ConfirmationTitleStr       tools.Resolvable[Context, string]
+	ConfirmationButtonLabelStr tools.Resolvable[Context, string]
+	IsHTMLLinkBool             tools.Resolvable[Context, bool]
+	AttributesMap              tools.Resolvable[Context, map[string]any]
 }
 
 func NewButtonResolvable[Context ctxbase.CustomContext](name string) *ButtonResolvable[Context] {
@@ -176,6 +177,19 @@ func (mar *ButtonResolvable[Context]) ConfirmationTitleFn(title func(ctx Context
 	return mar
 }
 
+// ConfirmationButtonLabel sets the label of the button that confirms. Without
+// one, it is the button's own label.
+func (mar *ButtonResolvable[Context]) ConfirmationButtonLabel(label string) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&mar.ConfirmationButtonLabelStr, label)
+	return mar
+}
+
+// ConfirmationButtonLabelFn is the callback variant of ConfirmationButtonLabel.
+func (mar *ButtonResolvable[Context]) ConfirmationButtonLabelFn(label func(ctx Context) (string, error)) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&mar.ConfirmationButtonLabelStr, label)
+	return mar
+}
+
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
 	return registry.MustResolveConcreteWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
 		ctx, resolvers.ButtonResolver, br,
@@ -184,7 +198,7 @@ func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcr
 
 func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
 	return registry.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
-		ctx, resolvers.ButtonResolver, views.Button, br,
+		ctx, resolvers.ButtonResolver, viewname.Button, br,
 	)
 }
 
@@ -203,20 +217,21 @@ func (br *ButtonResolvable[Context]) Copy() *ButtonResolvable[Context] {
 	}
 
 	return &ButtonResolvable[Context]{
-		NameStr:                  br.NameStr,
-		LabelStr:                 br.LabelStr,
-		TooltipStr:               br.TooltipStr,
-		IconObj:                  br.IconObj,
-		StyleStr:                 br.StyleStr,
-		SizeStr:                  br.SizeStr,
-		DisabledBool:             br.DisabledBool,
-		HiddenBool:               br.HiddenBool,
-		ShortcutObj:              br.ShortcutObj,
-		HideShortcutBool:         br.HideShortcutBool,
-		RequiresConfirmationBool: br.RequiresConfirmationBool,
-		ConfirmationMessageStr:   br.ConfirmationMessageStr,
-		ConfirmationTitleStr:     br.ConfirmationTitleStr,
-		IsHTMLLinkBool:           br.IsHTMLLinkBool,
+		NameStr:                    br.NameStr,
+		LabelStr:                   br.LabelStr,
+		TooltipStr:                 br.TooltipStr,
+		IconObj:                    br.IconObj,
+		StyleStr:                   br.StyleStr,
+		SizeStr:                    br.SizeStr,
+		DisabledBool:               br.DisabledBool,
+		HiddenBool:                 br.HiddenBool,
+		ShortcutObj:                br.ShortcutObj,
+		HideShortcutBool:           br.HideShortcutBool,
+		RequiresConfirmationBool:   br.RequiresConfirmationBool,
+		ConfirmationMessageStr:     br.ConfirmationMessageStr,
+		ConfirmationTitleStr:       br.ConfirmationTitleStr,
+		ConfirmationButtonLabelStr: br.ConfirmationButtonLabelStr,
+		IsHTMLLinkBool:             br.IsHTMLLinkBool,
 		AttributesMap: tools.Resolvable[Context, map[string]any]{
 			StaticValue: copiedAttrs,
 			IsStatic:    br.AttributesMap.IsStatic,

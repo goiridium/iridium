@@ -66,12 +66,18 @@ test.describe('Colour', () => {
   // black. An empty field posts nothing and shows no colour; a picked colour
   // can be cleared again, which a live field sends at once.
   test('an empty colour stays empty, and a picked one can be cleared', async ({ page }) => {
+    // The browser complained in its console of a value that is no colour.
+    const complaints: string[] = [];
+    page.on('console', message => {
+      if (message.text().includes('#rrggbb')) complaints.push(message.text());
+    });
     await gotoColour(page);
     const notes = swatch(page, 'Notes');
     const field = colourField(page, 'Notes');
     await expect(notes).not.toHaveAttribute('name');
     await expect(field).toHaveAttribute('data-empty', '');
     await expect(label(page, 'Notes')).toHaveText('');
+    expect(complaints).toEqual([]);
 
     const picked = page.waitForResponse(response => response.url().includes('/form/live'));
     await notes.evaluate((input: HTMLInputElement) => {

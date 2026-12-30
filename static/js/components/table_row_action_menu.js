@@ -1,8 +1,31 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover, swapReplacesAny } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
+import { focusMenuItem, handleMenuKeydown, menuTrigger, openingKey } from '../utils/menu_keys.js';
+import { shortcutItem } from '../utils/shortcut.js';
 
 const ROW_MENU_LEAVE_DURATION = 100;
+
+// A Mac's Ctrl+click is a right click, but Safari still sends the click that
+// ends it to a page with a menu of its own. That click would close the menu and
+// open the row, so nothing here gets it. Other browsers send none: the wait
+// for it ends when the mouse is next pressed.
+function dropClickOfContextMenu(event) {
+    if (event.button !== 0 || !event.ctrlKey) return;
+    const stop = () => {
+        window.removeEventListener('click', drop, { capture: true });
+        window.removeEventListener('pointerdown', stop, { capture: true });
+    };
+    const drop = click => {
+        // A click made by a key or a script has no count.
+        if (!click.detail) return;
+        stop();
+        click.preventDefault();
+        click.stopImmediatePropagation();
+    };
+    window.addEventListener('click', drop, { capture: true });
+    window.addEventListener('pointerdown', stop, { capture: true });
+}
 
 export default () => ({
     menuId: Math.random().toString(36).slice(2),
@@ -14,6 +37,7 @@ export default () => ({
     pointerX: 0,
     pointerY: 0,
     menuAnchor: null,
+    contextRow: null,
     menuPlacement: 'bottom',
     menuOffset: 0,
     pointerDistanceCloser: null,
@@ -21,21 +45,60 @@ export default () => ({
     openRequestId: 0,
     renderTimer: null,
 
+    // The id of the row's trigger, which names a menu without a title.
+    get menuTriggerId() {
+        return `menu-trigger-${this.menuId}`;
+    },
+
+    // A click from the keyboard (Enter or Space on the trigger) opens the
+    // menu at its first item.
     toggleAnchoredRowMenu(event) {
         const anchor = event.currentTarget;
-        if (this.menuOpen && this.menuMode === 'anchored' && this.menuAnchor === anchor) {
+        if (this.anchoredMenuOpen() && this.menuAnchor === anchor) {
             this.closeRowActionMenu();
             return;
         }
+        this.openAnchoredRowMenu(anchor, event.detail === 0 ? 'first' : '');
+    },
 
+    openAnchoredRowMenu(anchor, focusItem = '') {
         this.menuAnchor = anchor;
         this.menuPlacement = this.normalizedPlacement(anchor.dataset.menuPosition);
         this.menuOffset = Number.parseInt(anchor.dataset.menuOffset, 10) || 0;
-        this.openRowActionMenu('anchored');
+        const requestId = this.openRowActionMenu('anchored');
+        if (focusItem) {
+            this.$nextTick(() => focusMenuItem(() => this.$refs.rowActionMenu, focusItem,
+                () => this.isCurrentOpenRequest(requestId, 'anchored')));
+        }
+    },
+
+    // Whether the menu is open from its trigger, which says so.
+    anchoredMenuOpen() {
+        return this.menuOpen && this.menuMode === 'anchored';
+    },
+
+    // The arrow keys on the trigger open the menu at its first or last item.
+    onRowMenuTriggerKeydown(event) {
+        const item = openingKey(event);
+        if (!item) return;
+        event.preventDefault();
+        const anchor = event.currentTarget;
+        if (this.anchoredMenuOpen() && this.menuAnchor === anchor) {
+            focusMenuItem(() => this.$refs.rowActionMenu, item, () => this.anchoredMenuOpen());
+        } else {
+            this.openAnchoredRowMenu(anchor, item);
+        }
+    },
+
+    onRowMenuKeydown(event) {
+        handleMenuKeydown(event, this.$refs.rowActionMenu, menuTrigger(this.menuAnchor),
+            () => this.closeRowActionMenu(false));
     },
 
     openRowContextMenu(event) {
+        dropClickOfContextMenu(event);
         this.menuAnchor = null;
+        this.contextRow = event.currentTarget;
         // Not clamped yet: Alpine remembers $refs from their first use, so they
         // are left alone until the menu is in the page.
         this.menuX = this.pointerX = event.clientX + 2;
@@ -71,17 +134,23 @@ export default () => ({
             else this.startContextPositioning();
             this.watchPointerForMenuClose();
         });
+        return requestId;
     },
 
     isCurrentOpenRequest(requestId, mode) {
         return requestId === this.openRequestId && this.menuOpen && this.menuMode === mode;
     },
 
-    closeRowActionMenu() {
+    // A menu that closes with focus inside it gives focus back to its
+    // trigger, unless the focus is about to go elsewhere.
+    closeRowActionMenu(returnFocus = true) {
+        const hadFocus = Boolean(this.$refs?.rowActionMenu?.contains?.(globalThis.document?.activeElement));
+        const trigger = menuTrigger(this.menuAnchor);
         this.openRequestId++;
         this.menuOpen = false;
         this.menuMode = '';
         this.menuAnchor = null;
+        if (hadFocus && returnFocus) trigger?.focus();
         this.stopWatchingPointerForMenuClose();
         this.stopPositioning?.();
         this.stopPositioning = null;
@@ -146,7 +215,10 @@ export default () => ({
             middleware: [
                 offset(this.menuOffset),
                 flip({ padding: 8 }),
-                shift({ padding: 8 }),
+                // A menu taller than the room on either side of its trigger
+                // moves up or down to fit whole, over the trigger if it must,
+                // as one opened at the pointer does.
+                shift({ padding: 8, crossAxis: true }),
             ],
         });
         if (!this.menuOpen || this.menuMode !== 'anchored') return;
@@ -187,6 +259,26 @@ export default () => ({
         }, 0);
     },
 
+    // Runs the item whose shortcut was pressed, which the trigger answers for
+    // with the menu open or shut. A shut menu opens to show an item's submenu.
+    // For any other item it is rendered unseen, and stays until the item is
+    // done, as an open one does.
+    runItemShortcut(event) {
+        const trigger = this.$el;
+        this.clearRenderTimer();
+        this.menuRendered = true;
+        this.$nextTick(() => {
+            this.processMenuContent();
+            const item = shortcutItem(this.$refs.rowActionMenu, event);
+            if (item?.closest('[data-submenu-trigger]') && !this.menuOpen) {
+                this.openAnchoredRowMenu(trigger, item);
+                return;
+            }
+            item?.click();
+            if (!this.menuOpen && !this.actionUsesHtmx(item)) this.scheduleRenderRemoval();
+        });
+    },
+
     handleActionRequestFinished(event) {
         const action = event.detail?.ctx?.sourceElement;
         if (!action || !this.$refs.rowActionMenu?.contains(action)) return;
@@ -217,21 +309,17 @@ export default () => ({
         if (!this.menuOpen) return;
         if (isDifferentPopover(event, this.menuId)) {
             this.closeRowActionMenu();
+            event.preventDefault();
         }
     },
 
     watchPointerForMenuClose() {
         if (!this.pointerDistanceCloser) {
             this.pointerDistanceCloser = createPopoverPointerDistanceCloser({
-                getAnchor: () => this.menuMode === 'anchored' ? this.menuAnchor : this.$el,
+                getAnchor: () => this.menuAnchor ?? this.contextRow,
                 getPopover: () => this.$refs.rowActionMenu,
                 isOpen: () => this.menuOpen,
                 close: () => this.closeRowActionMenu(),
-                closeImmediately: event => {
-                    if (this.menuMode !== 'context') return false;
-                    const targetRow = event.target?.closest?.('tr[data-row-id]');
-                    return Boolean(targetRow && targetRow !== this.$el);
-                },
             });
         }
         this.pointerDistanceCloser.start();

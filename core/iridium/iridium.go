@@ -16,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/asset"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/version"
 	"github.com/goiridium/iridium/network"
@@ -77,7 +78,7 @@ func InitRoutes(mux wrapper.Registrar, registry *IridiumApp) {
 		return
 	}
 	// They render documents of their own, as a panel's StandalonePages do.
-	standalone := pageMux.WithMiddleware(page.MarkStandalone)
+	standalone := pageMux.WithMiddleware(page.MarkStandalone, notification.InResponse)
 	for _, p := range registry.GetStandalonePages() {
 		p.RegisterRoutes(standalone)
 	}

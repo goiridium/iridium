@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 
 import createTable from '../../static/js/components/table.js';
 
-function mountTable({ defaultPerPage, perPage, search = '', historyState = null }) {
+function mountTable({ defaultPerPage, perPage, search = '', historyState = null, stored = null }) {
     const previousWindow = globalThis.window;
+    const previousStorage = globalThis.localStorage;
+    globalThis.localStorage = { getItem: () => JSON.stringify(stored && { version: 1, state: stored }), setItem() {} };
     const urls = [];
     const states = [];
     globalThis.window = {
@@ -24,6 +26,8 @@ function mountTable({ defaultPerPage, perPage, search = '', historyState = null 
                 feid: 'events',
                 basePath: '/events',
                 defaultPerPage,
+                perPageSizes: [25, 10, 50],
+                persistLocal: stored !== null,
                 initialState: { page: 1, perPage, filters: {}, sorts: {} },
             }),
         },
@@ -39,7 +43,10 @@ function mountTable({ defaultPerPage, perPage, search = '', historyState = null 
         urls,
         states,
         dispatch(name, detail) { rootListeners.get(name)({ detail }); },
-        restore() { globalThis.window = previousWindow; },
+        restore() {
+            globalThis.window = previousWindow;
+            globalThis.localStorage = previousStorage;
+        },
     };
 }
 
@@ -64,6 +71,21 @@ test('a page size other than the table default is always sent and kept in the UR
         assert.doesNotMatch(mounted.urls.at(-1), /per_page/);
     } finally {
         mounted.restore();
+    }
+});
+
+// The server shows its default instead of a size the table doesn't offer. The
+// page does the same with a saved one, or its pager would count pages of the
+// wrong size.
+test('a saved page size the table no longer offers gives way to the default', () => {
+    for (const [saved, shown] of [[7, 25], [50, 50]]) {
+        const mounted = mountTable({ defaultPerPage: 25, perPage: 25, stored: { page: 1, perPage: saved } });
+        try {
+            assert.equal(mounted.table.perPage, shown);
+            assert.equal(mounted.table.getServerParams().per_page, shown);
+        } finally {
+            mounted.restore();
+        }
     }
 });
 

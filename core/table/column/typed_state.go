@@ -1,6 +1,8 @@
 package column
 
 import (
+	"reflect"
+
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/tools"
@@ -12,11 +14,15 @@ import (
 type StateValue = types.Value
 
 // TypedState returns a cell state callback that reads the cell's value as an
-// S for fn. A value that doesn't read as an S is shown as it is, without
-// calling fn.
+// S for fn, and each item of a list when S is a slice. A value that doesn't
+// read as an S is shown as it is, without calling fn.
 func TypedState[T core.Model, S StateValue](fn func(value S, ctx *ctxdriver.TableCell[T]) (string, error)) func(val string, ctx *ctxdriver.TableCell[T]) (string, error) {
 	return func(val string, ctx *ctxdriver.TableCell[T]) (string, error) {
-		typed, err := types.Parse[S]([]string{val})
+		values := []string{val}
+		if reflect.TypeFor[S]().Kind() == reflect.Slice && ctx != nil && len(ctx.Values) > 0 {
+			values = ctx.Values
+		}
+		typed, err := types.Parse[S](values)
 		if err != nil {
 			return val, nil
 		}

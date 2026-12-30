@@ -3,6 +3,7 @@ package repeater
 import (
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -16,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	"golang.org/x/text/unicode/norm"
 )
 
 // The names of a row's fields, which are those of collections.Pair.
@@ -251,8 +253,8 @@ func (kv *KeyValueResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		ReorderableBool:               kv.ReorderableBool,
 		MaxRowCount:                   kv.MaxRowCount,
 		MinRowCount:                   kv.MinRowCount,
-		keyField:                      kv.keyField,
-		valueField:                    kv.valueField,
+		keyField:                      kv.keyField.Copy().(*fields.InputResolvable[T]),
+		valueField:                    kv.valueField.Copy().(*fields.InputResolvable[T]),
 	}
 	// Bind row generation to the request-scoped copy, as a repeater's Copy does.
 	copied.setRows()
@@ -307,7 +309,7 @@ func (kv *KeyValueResolvable[T]) buildRow(i int, itemID string) *RepeaterCardRes
 }
 
 // distinctKey refuses the key of the row at index when an earlier row of the
-// field at path uses it. Keys are compared without surrounding space.
+// field at path uses it, or one that looks the same.
 func distinctKey[T core.Model](path string, index int) rules.CustomValidationCallback[T] {
 	return func(ctx *ctxform.Field[T]) error {
 		state := ctx.State()
@@ -324,6 +326,10 @@ func distinctKey[T core.Model](path string, index int) rules.CustomValidationCal
 	}
 }
 
+// stateKey returns the key of the row at index as keys are compared: without
+// the space around it and characters that don't show, such as a zero-width
+// space, and with each accented letter in one form, whether it was typed as one
+// character or as a letter and its accent.
 func stateKey(state formstate.View, path string, index int) string {
 	value, ok := state.Get(fmt.Sprintf("%s[%d].%s", path, index, keyValueKeyName))
 	if !ok {
@@ -333,7 +339,13 @@ func stateKey(state formstate.View, path string, index int) string {
 	if len(values) == 0 {
 		return ""
 	}
-	return strings.TrimSpace(values[0])
+	shown := strings.Map(func(char rune) rune {
+		if unicode.Is(unicode.Cf, char) {
+			return -1
+		}
+		return char
+	}, values[0])
+	return norm.NFC.String(strings.TrimSpace(shown))
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

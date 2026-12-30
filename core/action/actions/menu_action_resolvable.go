@@ -97,6 +97,10 @@ func (mar *MenuActionResolvable[Context, T]) IconFn(icon func(ctx Context) (*ico
 	return mar
 }
 
+// Shortcut binds a key to this item, as an action's Shortcut does. It answers
+// with the menu open or shut: a row menu's on the row that has focus, the user
+// menu's anywhere in the panel. On an item with a Submenu the key opens the
+// submenu, and the menu first if it is shut.
 func (mar *MenuActionResolvable[Context, T]) Shortcut(shortcut string) *MenuActionResolvable[Context, T] {
 	s := shortcuts.NewShortcut(shortcut)
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
@@ -282,7 +286,8 @@ func (mar *MenuActionResolvable[Context, T]) ConfirmationMessageFn(message func(
 	return mar
 }
 
-// ConfirmationTitle defines the title of a confirmation modal when using RequiresConfirmation
+// ConfirmationTitle defines the title of a confirmation modal when using RequiresConfirmation.
+// Without one, it asks the action's label: "Delete?".
 func (mar *MenuActionResolvable[Context, T]) ConfirmationTitle(title string) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
@@ -291,6 +296,19 @@ func (mar *MenuActionResolvable[Context, T]) ConfirmationTitle(title string) *Me
 // ConfirmationTitleFn is a callback alias for ConfirmationTitle
 func (mar *MenuActionResolvable[Context, T]) ConfirmationTitleFn(title func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	return mar
+}
+
+// ConfirmationButtonLabel sets the label of a confirmation modal's confirm button when using RequiresConfirmation.
+// Without one, it is the action's label.
+func (mar *MenuActionResolvable[Context, T]) ConfirmationButtonLabel(label string) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationButtonLabelStr, label)
+	return mar
+}
+
+// ConfirmationButtonLabelFn is a callback alias for ConfirmationButtonLabel
+func (mar *MenuActionResolvable[Context, T]) ConfirmationButtonLabelFn(label func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationButtonLabelStr, label)
 	return mar
 }
 

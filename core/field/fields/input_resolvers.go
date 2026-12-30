@@ -31,7 +31,7 @@ func registerInputResolver[T core.Model]() {
 		resolvers.InputResolver,
 		func(ctx *ctxform.Field[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			return resolveInput(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.InputBlockResolvable,
-				i.UserDefinedRules.GetRules(), i.patternRule, i.integerBool, reflect.TypeFor[T]())
+				i.UserDefinedRules.GetRules(), i.patternRule, i.integerBool, i.KeepSpacesBool.Get(ctx), reflect.TypeFor[T]())
 		},
 	)
 }
@@ -41,17 +41,26 @@ func registerInputResolver[T core.Model]() {
 type fieldContext interface {
 	ctxrules.ICtxRule
 	ctxbase.CustomContext
+	CanMutateState() bool
+}
+
+// onlyChecked reports whether a field resolves for a check of the form, which
+// asks whether it is shown and can be changed, and neither renders it nor
+// validates it. It then leaves out what it would look up to be shown: its
+// options, a select's first search, its stored files.
+func onlyChecked(ctx fieldContext) bool {
+	return !ctx.CanMutateState() && !ctx.WillValidate()
 }
 
 func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block *bfield.InputBlockResolvable[C],
-	rules []rules.IRule, patternRule *rules.Rule, integer bool, model reflect.Type) (*InputConcrete, error) {
+	rules []rules.IRule, patternRule *rules.Rule, integer, keepSpaces bool, model reflect.Type) (*InputConcrete, error) {
 	inputConcrete := &InputConcrete{
 		BaseFormFieldConcrete: base,
 		TextInputBlock: &bfield.TextInputBlock{
 			TypeStr:            block.TypeStr.Get(ctx),
 			ModeStr:            block.ModeStr.Get(ctx),
 			NumericStepFlt:     block.NumericStepFlt.Get(ctx),
-			AutocompleteBool:   block.AutocompleteBool.Get(ctx),
+			AutocompleteStr:    block.AutocompleteStr.Get(ctx),
 			VisualPasswordBool: block.VisualPasswordBool.Get(ctx),
 			ClearableBool:      block.ClearableBool.Get(ctx),
 			PlaceholderStr:     block.PlaceholderStr.Get(ctx),
@@ -65,7 +74,8 @@ func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 			MinLengthInt:       block.MinLengthInt.Get(ctx),
 			PatternStr:         block.PatternStr.Get(ctx),
 		},
-		IntegerBool: integer,
+		IntegerBool:    integer,
+		KeepSpacesBool: keepSpaces,
 	}
 	if patternRule != nil {
 		inputConcrete.PatternRule = patternRule
@@ -92,13 +102,20 @@ func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 	return inputConcrete, nil
 }
 
-// integerModelFields caches integerModelField by model type and data path.
+// integerModelFields caches integerModelField by modelField.
 var integerModelFields sync.Map
+
+// modelField names a field of a model by the model's type and the field's data
+// path. Two packages may each have a models.Item, so the type's name won't do.
+type modelField struct {
+	model reflect.Type
+	path  string
+}
 
 // integerModelField reports whether the model field at a form data path holds
 // an integer.
 func integerModelField(modelType reflect.Type, path string) bool {
-	key := modelType.String() + "\x00" + path
+	key := modelField{model: modelType, path: path}
 	if cached, ok := integerModelFields.Load(key); ok {
 		return cached.(bool)
 	}

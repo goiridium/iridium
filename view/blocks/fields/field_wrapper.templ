@@ -1,9 +1,9 @@
 package fields
 
 import (
-	"fmt"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/count"
 	"github.com/goiridium/iridium/view/blocks"
 )
 
@@ -21,13 +21,14 @@ type ViewFormField interface {
 
 templ Label(field ViewFormField) {
     {{
-        // A label has nothing to show when there is no text, no tooltip, and the
-        // field isn't required. In that case we render no label markup at all —
-        // an empty <label> still occupies vertical space and pushes the input
-        // down / off-center (e.g. the table row-select checkbox and the
-        // page-size select, which intentionally have no label).
-        showRequired := field.IsRequired() && !field.ShouldHideRequired()
-        hasLabelContent := field.GetLabel() != "" || field.GetTooltip() != "" || showRequired
+        // A label has nothing to show when there is no text and no tooltip. In
+        // that case we render no label markup at all — an empty <label> still
+        // occupies vertical space and pushes the input down / off-center (e.g.
+        // the table row-select checkbox and the page-size select, which
+        // intentionally have no label).
+        // The required mark belongs to the label's text: alone, it marks nothing.
+        showRequired := field.GetLabel() != "" && field.IsRequired() && !field.ShouldHideRequired()
+        hasLabelContent := field.GetLabel() != "" || field.GetTooltip() != ""
         target := labelTarget(field)
     }}
     if field.IsInline() {
@@ -133,6 +134,7 @@ templ ValidationMessages(fieldID string, errors []string) {
                 </p>
 		    }
 			if len(errors) > 1 {
+				{{ total := count.Text(ctx, int64(len(errors))) }}
 				// The list below opens on demand, so assistive technology
 				// reads the messages from this copy.
 				<ul id={ ValidationMessageID(fieldID) } class="sr-only">
@@ -145,6 +147,7 @@ templ ValidationMessages(fieldID string, errors []string) {
 					x-data="global_validation_popover"
 					@mouseenter="show"
 					@mouseleave="hide"
+					@iridium:popover-close-all.window="closeForEscape($event)"
 				>
 					<p class="ir-validation-message-primary">
 						{ i18n.T(ctx, "validation.multiple_errors") }
@@ -156,14 +159,13 @@ templ ValidationMessages(fieldID string, errors []string) {
 						type="button"
 						class="ir-validation-badge"
 						x-ref="trigger"
-						aria-label={ fmt.Sprintf("%s (%d)", i18n.T(ctx, "validation.all_errors"), len(errors)) }
+						aria-label={ i18n.T(ctx, "validation.all_errors") + " (" + total + ")" }
 						:aria-expanded="open"
 						@click="show"
 						@focus="show"
 						@blur="hide"
-						@keydown.escape="hide"
 					>
-						{ fmt.Sprint(len(errors)) }
+						{ total }
 					</button>
 					<div
 						x-anchor.top.flip.shift.offset.8="$refs.trigger"
@@ -180,7 +182,7 @@ templ ValidationMessages(fieldID string, errors []string) {
 						<div class="ir-validation-popover-content">
 							<div class="ir-validation-popover-header">
 								<span class="ir-validation-popover-title">
-									{ i18n.T(ctx, "validation.all_errors") } ({ fmt.Sprint(len(errors)) })
+									{ i18n.T(ctx, "validation.all_errors") } ({ total })
 								</span>
 							</div>
 							<div class="ir-validation-popover-body">

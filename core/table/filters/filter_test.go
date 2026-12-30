@@ -322,11 +322,11 @@ func TestTextFilter(t *testing.T) {
 	t.Run("HideFromActiveFilters stays fluent on shared concrete filters", func(t *testing.T) {
 		tf := filters.NewTextFilterConcrete[FilterModel]("name").
 			HideFromActiveFilters().
-			Label("Name")
+			Label("Full name")
 		if !tf.IsHiddenFromActiveFilters() {
 			t.Error("expected text filter to hide from active filters")
 		}
-		if tf.GetLabel() != "Name" {
+		if tf.GetLabel() != "Full name" {
 			t.Errorf("expected fluent label to survive, got %q", tf.GetLabel())
 		}
 	})
@@ -358,10 +358,10 @@ func TestTextFilter(t *testing.T) {
 
 	t.Run("Label / Description / Tooltip / Placeholder propagate", func(t *testing.T) {
 		tf := filters.NewTextFilterConcrete[FilterModel]("name").
-			Label("Name").
+			Label("Full name").
 			Description("Filter by name").
 			Tooltip("Type to filter")
-		if tf.GetLabel() != "Name" {
+		if tf.GetLabel() != "Full name" {
 			t.Errorf("Label: %q", tf.GetLabel())
 		}
 		if tf.GetDescription() != "Filter by name" {

@@ -148,6 +148,26 @@ func TestNewShortcut(t *testing.T) {
 			wantCtrl: true,
 			wantKey:  "ARROWDOWN",
 		},
+		// The plus key can't be written after a "+" it would split on, so a
+		// trailing "++" names it.
+		{
+			name:     "Plus written as itself",
+			input:    "Ctrl++",
+			wantCtrl: true,
+			wantKey:  "+",
+		},
+		{
+			name:      "Plus written as itself, with two modifiers",
+			input:     "Ctrl+Shift++",
+			wantCtrl:  true,
+			wantShift: true,
+			wantKey:   "+",
+		},
+		{
+			name:    "Plus alone",
+			input:   "+",
+			wantKey: "+",
+		},
 	}
 
 	for _, tt := range tests {
@@ -226,7 +246,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Alt:  true,
 				Key:  "DELETE",
 			},
-			want: "Ctrl+Alt+DELETE",
+			want: "Ctrl+Alt+Delete",
 		},
 		{
 			name: "all explicit modifiers on Apple",
@@ -258,14 +278,14 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Key: "TAB",
 			},
 			platform: PlatformApple,
-			want:     "⌥TAB",
+			want:     "⌥Tab",
 		},
 		{
 			name: "Just a key",
 			shortcut: &Shortcut{
 				Key: "ESCAPE",
 			},
-			want: "ESCAPE",
+			want: "Esc",
 		},
 		{
 			name: "Ctrl and Shift on Apple",
@@ -286,6 +306,35 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				t.Errorf("ToDisplayString() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+// A key the browser names in words was printed in capitals: "⌃SPACE",
+// "Ctrl+ARROWUP", "⌘ENTER".
+func TestShortcut_ToDisplayStringNamesKeysAsAKeyboardDoes(t *testing.T) {
+	tests := []struct {
+		shortcut string
+		platform Platform
+		want     string
+	}{
+		{"Ctrl+Space", PlatformOther, "Ctrl+Space"},
+		{"Ctrl+Space", PlatformApple, "⌃Space"},
+		{"Ctrl+ArrowUp", PlatformOther, "Ctrl+↑"},
+		{"Alt+ArrowLeft", PlatformApple, "⌥←"},
+		{"Cmd+Enter", PlatformApple, "⌘Enter"},
+		{"Ctrl+Plus", PlatformOther, "Ctrl++"},
+		{"Ctrl++", PlatformOther, "Ctrl++"},
+		{"PageDown", PlatformOther, "Page Down"},
+		{"Delete", PlatformOther, "Delete"},
+		{"Shift+F5", PlatformOther, "Shift+F5"},
+		{"Pause", PlatformOther, "Pause"},
+		{"Shift+?", PlatformApple, "⇧?"},
+		{"g", PlatformOther, "G"},
+	}
+	for _, tt := range tests {
+		if got := NewShortcut(tt.shortcut).ToDisplayString(tt.platform); got != tt.want {
+			t.Errorf("%q on %s = %q, want %q", tt.shortcut, tt.platform, got, tt.want)
+		}
 	}
 }
 
@@ -433,5 +482,24 @@ func BenchmarkToAlpineDirective(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		s.ToAlpineDirective()
+	}
+}
+
+// The modifiers take several names each, but a key matched only by the name
+// the browser gives it, so "Esc" and "Ctrl+Up" printed a hint and did nothing.
+func TestNewShortcutReadsTheShortNamesOfKeys(t *testing.T) {
+	for short, name := range map[string]string{
+		"Esc": "Escape", "Up": "ArrowUp", "Down": "ArrowDown", "Left": "ArrowLeft", "Right": "ArrowRight",
+		"Del": "Delete", "Ins": "Insert", "Return": "Enter", "PgUp": "PageUp", "PgDn": "PageDown",
+	} {
+		for _, prefix := range []string{"", "Ctrl+", "Ctrl+Shift+ "} {
+			got, want := NewShortcut(prefix+short), NewShortcut(prefix+name)
+			if *got != *want {
+				t.Errorf("NewShortcut(%q) = %+v, want %+v as for %q", prefix+short, *got, *want, prefix+name)
+			}
+			if hint := got.ToDisplayString(PlatformOther); hint != want.ToDisplayString(PlatformOther) {
+				t.Errorf("%q shows the hint %q", prefix+short, hint)
+			}
+		}
 	}
 }

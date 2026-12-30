@@ -7,9 +7,9 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 
 	"net/http"
@@ -59,7 +59,7 @@ func (rsw *StatsWidgetResolvable) Component(w http.ResponseWriter, r *http.Reque
 		return templ.NopComponent
 	}
 	return registry.MustResolveComponentFromResolvableWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxwidget.Widget](
-		w, r, resolvers.StatsWidgetResolver, views.StatWidget, rsw,
+		w, r, resolvers.StatsWidgetResolver, viewname.StatWidget, rsw,
 	)
 }
 

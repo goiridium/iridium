@@ -541,6 +541,19 @@ test('SSE table syncs are accepted only by live tables', () => {
     assert.equal(refreshes, 2);
 });
 
+test('a refresh that names a table is for that table alone', () => {
+    const table = createTable();
+    table.feId = 'people';
+    let refreshes = 0;
+    table.refreshInBackground = () => { refreshes++; };
+
+    table.handleRefreshTable({ detail: { table: 'orders' } });
+    assert.equal(refreshes, 0);
+
+    table.handleRefreshTable({ detail: { table: 'people' } });
+    assert.equal(refreshes, 1);
+});
+
 test('destroy removes stale window listeners before a table is mounted again', () => {
     const previousWindow = globalThis.window;
     const listeners = new Map();
@@ -716,12 +729,18 @@ test('restoring persisted state that differs from the server render refetches ro
 // page p holds rows (p-1)*perPage+1 to p*perPage. The table is set up by
 // init() and the scroll area's x-init, as on a page; the test drives it with:
 //   scroll(top): the reader scrolls there, and a scroll event follows;
-//   answer(request, rows, {total, status, settled}): htmx's answer to a
+//   answer(request, rows, {total, status, settled, morph}): htmx's answer to a
 //     request, with the swap and its events in one task, which ends with
-//     settled();
+//     settled(). With morph, the rows already there show the new ones in
+//     turn, as htmx's morph matches rows by their tag;
 //   advance(ms), tick(): run the timers due, or what waits for the next tick.
+// A row's classList and getAnimations() stand in for the browser's: while
+// the row has the class of a row a live update added, it has the animation
+// that fades it, which keeps its currentTime.
 const HEADER = 40;
 const VIEW = 440;
+// The class of a row a live update added, and the name of its animation.
+const ADDED = 'ir-table-row-added';
 const AREA_TOP = 100;
 
 function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = () => 40 } = {}) {
@@ -746,9 +765,18 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
     };
 
     const row = (id, page) => {
+        const classes = new Set();
+        const fade = { animationName: ADDED, currentTime: 0 };
         const element = {
             dataset: { rowId: String(id), infinitePage: String(page) },
             hasAttribute: name => name === 'data-row-id' || name === 'data-infinite-page',
+            classes,
+            classList: {
+                contains: name => classes.has(name),
+                add: name => { classes.add(name); },
+                remove: name => { classes.delete(name); },
+            },
+            getAnimations: () => (classes.has(ADDED) ? [fade] : []),
             getBoundingClientRect() {
                 let offset = HEADER + spaceHeight(above);
                 for (const other of body.children) {
@@ -904,6 +932,10 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
             clock.now += 16;
             table.handleInfiniteScroll({ currentTarget: wrapper });
         },
+        // The reader stops: the pause the table waits for after a scroll passes.
+        rest() {
+            fake.advance(table.infiniteRestMs);
+        },
         advance(ms) {
             const until = clock.now + ms;
             for (;;) {
@@ -938,7 +970,7 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
             emit('htmx:before:request', { detail: { ctx } });
             return { fetch: () => ctx.fetch(request.url, {}), release };
         },
-        async answer(request, rows, { total: newTotal = Number(content.dataset.totalRecords), status = 200, settled } = {}) {
+        async answer(request, rows, { total: newTotal = Number(content.dataset.totalRecords), status = 200, settled, morph = false } = {}) {
             const { options } = request;
             const target = typeof options.target === 'string' ? body : options.target;
             if (status >= 200 && status < 300) {
@@ -958,9 +990,21 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
                 if (!prevented) {
                     if (options.swap === 'beforeend') body.children.push(...rows);
                     else if (options.swap === 'afterbegin') body.children.unshift(...rows);
-                    else body.children.splice(0, body.children.length, ...rows);
+                    else if (morph) {
+                        // Each row there takes the next one's attributes,
+                        // its classes among them.
+                        rows.forEach((next, index) => {
+                            const kept = body.children[index];
+                            if (!kept) return body.children.push(next);
+                            Object.assign(kept.dataset, next.dataset);
+                            kept.classes.clear();
+                        });
+                        body.children.splice(rows.length);
+                    } else body.children.splice(0, body.children.length, ...rows);
                     emit('htmx:after:settle', { target });
                     settled?.();
+                    // htmx 4 sends after:swap once the swap has settled.
+                    emit('htmx:after:swap', { detail: { ctx } });
                 }
             }
             request.resolve();
@@ -1212,6 +1256,21 @@ test('a reload cancels rows on their way and goes once they are gone', withInfin
     assert.equal(fake.requests[1].options.target, '#table-content-events');
 }));
 
+// A reload brings the first page. In a table that shows more rows than that,
+// the place below them stayed empty until the reader scrolled.
+test('a reload asks for the rows in view beyond those that came with it', withInfiniteTable({}, async fake => {
+    fake.table.triggerTableUpdate();
+    fake.tick();
+    assert.equal(fake.requests[0].url, '/events/table/data');
+
+    await fake.answer(fake.requests[0], fake.rowsOf(1, 1));
+    fake.tick();
+    assert.equal(fake.table.tableReloadInFlight, false);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].url, '/events/table/row');
+    assert.equal(fake.requests[1].values.loaded_from_page, 2);
+}));
+
 test('rows wait while a live refresh owns the table, and load once it is done', withInfiniteTable({}, async fake => {
     fake.table.handleLiveSync();
     fake.tick();
@@ -1228,9 +1287,45 @@ test('rows wait while a live refresh owns the table, and load once it is done', 
 }));
 
 // Live refreshes //
+//
+// A live update waits while the reader scrolls, so these send it once they
+// have stopped, and scroll while it is on its way.
+
+// The table asks for one thing at a time, and a live refresh asks for every
+// loaded page again: sent while the reader scrolls, it held back the rows they
+// scrolled into, for as long as it took to answer.
+test('a live update waits while the reader scrolls, and the rows they scroll into load first', withInfiniteTable({}, async fake => {
+    // Pages 1 and 2 are loaded. Page 3 loads as the reader scrolls towards
+    // it, and a live update arrives meanwhile.
+    fake.scroll(300);
+    assert.equal(fake.requests.length, 1);
+    fake.table.handleLiveSync();
+    await fake.answer(fake.requests[0], fake.rowsOf(3, 3));
+    fake.tick();
+
+    // The reader scrolls on: page 4 loads, and the refresh waits.
+    fake.scroll(700);
+    fake.tick();
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].values.live_refresh, undefined);
+    assert.equal(fake.requests[1].values.loaded_from_page, 4);
+    await fake.answer(fake.requests[1], fake.rowsOf(4, 4));
+    fake.tick();
+    assert.equal(fake.requests.length, 2);
+
+    // Once they stop, it goes, for every page loaded.
+    fake.rest();
+    fake.tick();
+    fake.tick();
+    assert.equal(fake.requests.length, 3);
+    assert.equal(fake.requests[2].values.live_refresh, 'true');
+    assert.equal(fake.requests[2].values.loaded_from_page, 1);
+    assert.equal(fake.requests[2].values.loaded_through_page, 4);
+}));
 
 test('a live refresh asks for every loaded page again', withInfiniteTable({ pages: [1, 4] }, fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
 
@@ -1254,6 +1349,7 @@ test('a live refresh keeps the place the reader scrolled to while it was on its 
     for (const scrolledTo of [530, 90]) {
         await withInfiniteTable({ pages: [1, 4] }, async fake => {
             fake.scroll(200);
+            fake.rest();
             fake.table.handleLiveSync();
             fake.tick();
             fake.scroll(scrolledTo);
@@ -1272,6 +1368,7 @@ test('a live refresh keeps the place the reader scrolled to while it was on its 
 
 test('a live refresh puts the reader back in the task that swaps its rows', withInfiniteTable({ pages: [1, 4] }, async fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
     fake.scroll(530);
@@ -1286,6 +1383,7 @@ test('a live refresh puts the reader back in the task that swaps its rows', with
 
 test('a reader who reaches the top while a live refresh is on its way stays there', withInfiniteTable({ pages: [1, 4] }, async fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
     fake.scroll(0);
@@ -1301,6 +1399,7 @@ test('a reader who reaches the top while a live refresh is on its way stays ther
 // reader started, such as Home's.
 test('a live refresh that moves no rows leaves the scroll position alone', withInfiniteTable({ pages: [1, 4] }, async fake => {
     fake.scroll(530);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
 
@@ -1312,8 +1411,30 @@ test('a live refresh that moves no rows leaves the scroll position alone', withI
     assert.equal(fake.wrapper.scrollTop, 530);
 }));
 
+// Safari moves the view before it sends the scroll event. A table that settled
+// in between took the difference for rows that had moved, and scrolled back.
+test('a scroll whose event is still to come is not undone when the table settles', withInfiniteTable({ pages: [1, 4] }, fake => {
+    fake.scroll(530);
+    fake.wrapper.scrollTop = 650;
+    fake.rest();
+    assert.deepEqual(fake.writes, []);
+    assert.equal(fake.wrapper.scrollTop, 650);
+
+    // It is a scroll like any other, so the table settles a pause later.
+    let settled = 0;
+    const place = fake.table.placeInfiniteRows;
+    fake.table.placeInfiniteRows = function (options) {
+        settled += 1;
+        return place.call(this, options);
+    };
+    fake.rest();
+    assert.equal(settled, 1);
+    assert.equal(fake.wrapper.scrollTop, 650);
+}));
+
 test('only the swap of the table itself notes the place again', withInfiniteTable({ pages: [1, 4] }, fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
     const noted = fake.state().place;
@@ -1329,6 +1450,7 @@ test('only the swap of the table itself notes the place again', withInfiniteTabl
 
 test('a live refresh answered with an error leaves the table loading rows and refreshing', withInfiniteTable({ pages: [1, 3] }, async fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
 
@@ -1342,11 +1464,232 @@ test('a live refresh answered with an error leaves the table loading rows and re
     await fake.answer(fake.requests[1], fake.rowsOf(4, 5));
 
     fake.table.liveRefreshThrottleMs = 0;
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
     assert.equal(fake.requests.length, 3);
     assert.equal(fake.requests[2].values.live_refresh, 'true');
 }));
+
+// Rows a live update adds //
+//
+// A live update highlights the rows it adds for a moment, so the reader sees
+// why the rows below them moved. A row keeps its fade through the next
+// update, even when the morph shows it in another element.
+
+const highlighted = rows => rows.filter(row => row.classList.contains(ADDED)).map(row => row.dataset.rowId);
+const fadedFor = (rows, id) => rows.find(row => row.dataset.rowId === id)?.getAnimations()[0]?.currentTime;
+
+test('a live update highlights the rows it adds, and not the rows the reader scrolls into', withInfiniteTable({ pages: [1, 4] }, async fake => {
+    // The table finds its rows through its root, as on a page.
+    fake.table.tableRoot.querySelectorAll = selector => (selector.includes('tr[data-row-id]') ? [...fake.body.children] : []);
+    fake.scroll(200);
+    fake.rest();
+    fake.table.handleLiveSync();
+    fake.tick();
+
+    // A row is added at the top, above the reader.
+    assert.equal(fake.requests.length, 1);
+    await fake.answer(fake.requests[0], [fake.row('new', 1), ...fake.rowsOf(1, 4)], { morph: true });
+    assert.deepEqual(highlighted(fake.body.children), ['new']);
+    assert.equal(fadedFor(fake.body.children, 'new'), 0);
+
+    // The reader scrolls on, into rows that load.
+    fake.advance(200);
+    fake.scroll(1300);
+    const load = fake.requests.find(request => request.values.live_refresh === undefined && request.values.loaded_from_page === 5);
+    assert.ok(load, 'the rows below load');
+    await fake.answer(load, fake.rowsOf(5, 5));
+    assert.equal(fake.body.children.length, 51);
+    assert.deepEqual(highlighted(fake.body.children), ['new']);
+
+    // The fade is over.
+    fake.advance(1300);
+    assert.deepEqual(highlighted(fake.body.children), []);
+}));
+
+// A paginated live table: its rows are in its body, which a live refresh
+// morphs, and a reload puts new rows in its place.
+function pagedLiveTable(ids) {
+    const clock = { now: 1000 };
+    const timers = new Map();
+    let nextTimer = 1;
+    const requests = [];
+    const row = id => {
+        const classes = new Set();
+        const fade = { animationName: ADDED, currentTime: 0 };
+        return {
+            dataset: { rowId: String(id) },
+            classes,
+            classList: {
+                contains: name => classes.has(name),
+                add: name => { classes.add(name); },
+                remove: name => { classes.delete(name); },
+            },
+            getAnimations: () => (classes.has(ADDED) ? [fade] : []),
+        };
+    };
+    const body = { id: 'table-body-records', children: ids.map(row) };
+    const previous = {
+        htmx: globalThis.htmx,
+        window: globalThis.window,
+        performance: Object.getOwnPropertyDescriptor(globalThis, 'performance'),
+    };
+    globalThis.htmx = {
+        ajax(method, url, options) {
+            let resolve;
+            const done = new Promise(settle => { resolve = settle; });
+            requests.push({ url, options, resolve });
+            return done;
+        },
+    };
+    globalThis.window = {
+        location: { pathname: '/records', search: '' },
+        history: { replaceState() {} },
+        setTimeout(callback, delay = 0) {
+            const id = nextTimer++;
+            timers.set(id, { callback, at: clock.now + delay });
+            return id;
+        },
+        clearTimeout(id) { timers.delete(id); },
+    };
+    Object.defineProperty(globalThis, 'performance', { value: { now: () => clock.now }, configurable: true, writable: true });
+
+    const table = createTable();
+    table.feId = 'records';
+    table.basePath = '/records/';
+    table.isLive = true;
+    table.liveRefreshThrottleMs = 0;
+    table.$nextTick = run => run();
+    table.getServerParams = () => ({});
+    table.freezeLiveColumnLayout = () => {};
+    table.applyColumnWidths = () => {};
+    table.reconcileTable = () => {};
+    table.tableRoot = { querySelectorAll: selector => (selector.includes('tr[data-row-id]') ? [...body.children] : []) };
+
+    return {
+        table, body, requests, row,
+        // A live update, answered with these rows.
+        async liveUpdate(next) {
+            table.handleLiveSync();
+            const request = requests[requests.length - 1];
+            assert.equal(request.options.values.live_refresh, 'true');
+            next.forEach((id, index) => {
+                const kept = body.children[index];
+                if (!kept) return body.children.push(row(id));
+                kept.dataset.rowId = String(id);
+                kept.classes.clear();
+            });
+            body.children.splice(next.length);
+            table.handleTableAfterSwap({ detail: { ctx: { target: body } } });
+            request.resolve();
+            await new Promise(resolve => setImmediate(resolve));
+        },
+        // The reader sorts, and the table's content is replaced.
+        reload(next) {
+            body.children = next.map(row);
+            table.handleTableAfterSwap({ detail: { ctx: { target: { id: 'table-content-records' } } } });
+        },
+        advance(ms) {
+            const until = clock.now + ms;
+            for (;;) {
+                const due = [...timers.entries()].filter(([, timer]) => timer.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+                if (!due) break;
+                timers.delete(due[0]);
+                clock.now = Math.max(clock.now, due[1].at);
+                due[1].callback();
+            }
+            clock.now = until;
+        },
+        restore() {
+            globalThis.htmx = previous.htmx;
+            globalThis.window = previous.window;
+            Object.defineProperty(globalThis, 'performance', previous.performance);
+        },
+    };
+}
+
+test('a live update highlights the rows it adds to a page, and a sort forgets them', async () => {
+    const paged = pagedLiveTable([1, 2, 3, 4, 5]);
+    try {
+        // A row is added among the first page's, and one leaves for the next.
+        await paged.liveUpdate([1, 2, 'new', 3, 4]);
+        assert.deepEqual(highlighted(paged.body.children), ['new']);
+        assert.equal(fadedFor(paged.body.children, 'new'), 0);
+
+        // Another is added at the top while the first still fades. The morph
+        // shows every row in the element below, and each row's fade goes on
+        // from where it was.
+        paged.advance(600);
+        await paged.liveUpdate(['newer', 1, 2, 'new', 3]);
+        assert.deepEqual(highlighted(paged.body.children), ['newer', 'new']);
+        assert.equal(fadedFor(paged.body.children, 'newer'), 0);
+        assert.equal(fadedFor(paged.body.children, 'new'), 600);
+
+        // A live update that adds nothing leaves the fading rows as they are.
+        paged.advance(100);
+        await paged.liveUpdate(['newer', 1, 2, 'new', 3]);
+        assert.deepEqual(highlighted(paged.body.children), ['newer', 'new']);
+        assert.equal(fadedFor(paged.body.children, 'new'), 700);
+
+        // The reader sorts: the rows it brings are not highlighted, and an
+        // update that follows highlights only what it adds.
+        paged.reload(['new', 'newer', 1, 2, 3]);
+        assert.deepEqual(highlighted(paged.body.children), []);
+        await paged.liveUpdate(['new', 'newer', 1, 'newest', 2]);
+        assert.deepEqual(highlighted(paged.body.children), ['newest']);
+
+        // Each fade ends after a second and a half.
+        paged.advance(1499);
+        assert.deepEqual(highlighted(paged.body.children), ['newest']);
+        paged.advance(1);
+        assert.deepEqual(highlighted(paged.body.children), []);
+    } finally {
+        paged.restore();
+    }
+});
+
+test('a row that moves up from the next page is not highlighted as added', async () => {
+    const paged = pagedLiveTable([1, 2, 3, 4, 5]);
+    try {
+        // Row 2 is deleted, and row 6 fills the page.
+        await paged.liveUpdate([1, 3, 4, 5, 6]);
+        assert.deepEqual(highlighted(paged.body.children), []);
+
+        // Row 3 is deleted as another is added: only that one is highlighted.
+        await paged.liveUpdate([1, 'new', 4, 5, 6]);
+        assert.deepEqual(highlighted(paged.body.children), ['new']);
+        paged.advance(200);
+        await paged.liveUpdate([1, 'new', 5, 6, 7]);
+        assert.deepEqual(highlighted(paged.body.children), ['new']);
+        assert.equal(fadedFor(paged.body.children, 'new'), 200);
+
+        // None of the rows shown before is left, so nothing says which are new.
+        await paged.liveUpdate([20, 21, 22]);
+        assert.deepEqual(highlighted(paged.body.children), []);
+    } finally {
+        paged.restore();
+    }
+});
+
+test('a live update highlights nothing while the app turns motion down', async () => {
+    const paged = pagedLiveTable([1, 2, 3]);
+    const previousDocument = globalThis.document;
+    globalThis.document = { documentElement: { dataset: { iridiumAnimationMode: 'reduced' } } };
+    try {
+        await paged.liveUpdate([1, 'calm', 2]);
+        assert.deepEqual(highlighted(paged.body.children), []);
+
+        // At its full setting, the next row added is highlighted.
+        globalThis.document.documentElement.dataset.iridiumAnimationMode = 'full';
+        paged.advance(500);
+        await paged.liveUpdate([1, 'calm', 'new', 2]);
+        assert.deepEqual(highlighted(paged.body.children), ['new']);
+    } finally {
+        globalThis.document = previousDocument;
+        paged.restore();
+    }
+});
 
 // Keys //
 
@@ -1390,13 +1733,15 @@ test('home goes straight to the first row, and loads it at once when it is not l
 
 test('home keeps going when a live refresh moves the rows on its way', withInfiniteTable({ pages: [1, 4] }, async fake => {
     fake.scroll(600);
-    assert.equal(fake.table.scrollInfiniteTableToEdge('top'), true);
-    assert.deepEqual(fake.writes, [{ to: 0, behavior: 'smooth' }]);
-    // Part way there, a live refresh brings a row above the ones in view.
-    fake.scroll(400);
+    fake.rest();
+    // A live refresh is on its way when the reader presses Home.
     fake.table.handleLiveSync();
     fake.tick();
     assert.equal(fake.requests.length, 1);
+    assert.equal(fake.table.scrollInfiniteTableToEdge('top'), true);
+    assert.deepEqual(fake.writes, [{ to: 0, behavior: 'smooth' }]);
+    // Part way there, it brings a row above the ones in view.
+    fake.scroll(400);
     await fake.answer(fake.requests[0], [fake.row('new', 1), ...fake.rowsOf(1, 4)]);
 
     // Moving the rows back ended the smooth scroll, so it starts again.

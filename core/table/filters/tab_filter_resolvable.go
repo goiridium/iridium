@@ -25,7 +25,7 @@ type TabFilterResolvable[T core.Model] struct {
 	RequiredBool     bool
 	MultipleBool     tools.Resolvable[*ctxdriver.Column, bool]
 	// labelShown marks a label set with Label or LabelFn: shown above the
-	// tabs. The default label, the filter's name, only labels its chip.
+	// tabs. The default label, the filter's name in words, only labels its chip.
 	labelShown bool
 }
 

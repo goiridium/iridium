@@ -30,6 +30,10 @@ type FieldHooks struct {
 	SerializeTargetFn func(path string, value any) ([]string, bool, error)
 	FailFn            func(msg string)
 	PendingFailuresFn func() []string
+	TakenFn           func(value string, holders HoldersFunc) (bool, error)
+	// RefusalFn words why the form can't hold what was submitted in the field
+	// (Refusal). Nil when it can.
+	RefusalFn func(ctx any) string
 
 	WillValidateBool         bool
 	ValidateLockedFieldsBool bool
@@ -60,10 +64,12 @@ type Erased struct {
 	CreatesRecord *bool
 	HaltFn        *func(msg string) error
 
+	// HasDriver reports whether the form has a driver to save through.
+	HasDriver               func() bool
 	Record                  func() (any, error)
 	RefreshRecord           func() (any, error)
 	SetRecordResolver       func(fn func() (any, error))
-	SetFormModelResolver    func(fn func() (any, error))
+	SetFormModelResolver    func(fn func() (model any, zeros []any, err error))
 	SetSavedStateReconciler func(fn func(model any) error)
 	FormModel               func() (any, error)
 	// CloneForState erases the FormSubmit's CloneForState.
@@ -91,6 +97,7 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 		CreatesRecord:       &fs.createsRecord,
 		RecordInstanceIDStr: &fs.RecordInstanceIDStr,
 		HaltFn:              &fs.HaltFn,
+		HasDriver:           func() bool { return fs.Driver != nil },
 		Record: func() (any, error) {
 			record, err := fs.Record()
 			return modelOrNil(record), err
@@ -106,11 +113,11 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 				return typed, err
 			})
 		},
-		SetFormModelResolver: func(fn func() (any, error)) {
-			fs.SetFormModelResolver(func() (*M, error) {
-				model, err := fn()
+		SetFormModelResolver: func(fn func() (any, []any, error)) {
+			fs.SetFormModelResolver(func() (*M, []any, error) {
+				model, zeros, err := fn()
 				typed, _ := model.(*M)
-				return typed, err
+				return typed, zeros, err
 			})
 		},
 		SetSavedStateReconciler: func(fn func(model any) error) {
@@ -145,7 +152,8 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 				FormatStateBool:          hooks.FormatStateBool,
 				FailFn:                   hooks.FailFn,
 				PendingFailuresFn:        hooks.PendingFailuresFn,
-				fieldExtras:              fieldExtras{path: hooks.Path},
+				TakenFn:                  hooks.TakenFn,
+				fieldExtras:              fieldExtras{path: hooks.Path, refusal: hooks.RefusalFn},
 			}
 		},
 	}

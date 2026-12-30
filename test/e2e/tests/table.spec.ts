@@ -1,4 +1,5 @@
 import { test, expect, Locator, Page } from '../fixtures';
+import { ringCutBy } from '../support/focus_ring';
 
 /**
  * Table E2E tests - verifies rendering, sorting, searching, and navigation
@@ -144,6 +145,55 @@ test.describe('Table - text filter', () => {
     await page.waitForTimeout(600);
     expect(errors).toEqual([]);
   });
+
+  // The chip list scrolls sideways, so it clips what is drawn outside it, and
+  // it was as tall as its chips: a focused chip's ring was cut off above, below
+  // and at the list's start.
+  test("a focused filter chip's ring has room to be seen", async ({ page }) => {
+    await gotoTable(page);
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await page.locator('input[name="Region"]').fill('Kamloops');
+    await filtered;
+    const chip = page.locator('.ir-active-filter-badge[data-filter-key="Region"]');
+    await expect(chip).toBeVisible();
+    // A focused chip draws its 3px ring and, around it, the base focus
+    // outline, 2px wide and 2px out. The bar clips the chips while it opens.
+    await expect.poll(() => ringCutBy(chip, 4)).toEqual([]);
+  });
+
+  // A chip drew Iridium's base focus outline around its own ring: two
+  // indicators, where a button draws only the ring.
+  test('a focused filter chip draws one focus ring, as a button does', async ({ page }) => {
+    await gotoTable(page);
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await page.locator('input[name="Region"]').fill('Kamloops');
+    await filtered;
+    const chip = page.locator('.ir-active-filter-badge[data-filter-key="Region"]');
+    await chip.focus();
+    const look = await chip.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { focusVisible: element.matches(':focus-visible'), outline: style.outlineStyle, ring: /0px 0px 0px 3px/.test(style.boxShadow) };
+    });
+    expect(look).toEqual({ focusVisible: true, outline: 'none', ring: true });
+  });
+
+  // In forced colours, as Windows high contrast uses, the browser drops every
+  // shadow, so a chip that drew only its ring showed no focus there.
+  test('a focused filter chip shows its focus in forced colours', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await gotoTable(page);
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await page.locator('input[name="Region"]').fill('Kamloops');
+    await filtered;
+    const chip = page.locator('.ir-active-filter-badge[data-filter-key="Region"]');
+    await chip.focus();
+    const outline = await chip.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { focusVisible: element.matches(':focus-visible'), style: style.outlineStyle, width: style.outlineWidth, offset: style.outlineOffset };
+    });
+    expect(outline).toEqual({ focusVisible: true, style: 'solid', width: '2px', offset: '2px' });
+    await expect.poll(() => ringCutBy(chip, 4)).toEqual([]);
+  });
 });
 
 test.describe('Table - column widths', () => {
@@ -163,6 +213,28 @@ test.describe('Table - column widths', () => {
     });
     await expect(reset).not.toHaveAttribute('data-disabled');
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Table - lists', () => {
+  // A venue's Tags are a list.
+  test('a badge column shows a badge for each item, on one line', async ({ page }) => {
+    await page.goto('/test/venue');
+    const list = page.locator('tr[data-row-id="1"] td[data-col-key="Tags"] .ir-table-cell-badges');
+    const badges = list.locator('> *');
+    await expect(badges).toHaveText(['waterfront', 'all ages', 'licensed bar']);
+    const boxes = () => badges.evaluateAll(all => all.map(badge => badge.getBoundingClientRect()).map(box => ({ left: box.left, right: box.right, top: box.top })));
+    const wide = await boxes();
+    for (let i = 1; i < wide.length; i++) {
+      expect(wide[i].top).toBe(wide[0].top);
+      expect(wide[i].left).toBeGreaterThan(wide[i - 1].right + 2);
+    }
+
+    // A list too long for its cell is cut, as a long text is.
+    await list.evaluate(element => { (element as HTMLElement).style.width = '100px'; });
+    const narrow = await boxes();
+    expect(narrow.map(box => box.top)).toEqual(Array(3).fill(narrow[0].top));
+    expect(await list.evaluate(element => element.scrollWidth > element.clientWidth && getComputedStyle(element).textOverflow === 'ellipsis')).toBe(true);
   });
 });
 
@@ -323,6 +395,53 @@ test.describe('Table - row actions menu', () => {
     expect(errors).toEqual([]);
   });
 
+  // It opens beside the pointer, so a mouse on its way to it can pass over the
+  // rows around. The menu closed at the first of them, and at the first move at
+  // all once the row's trigger had opened it.
+  for (const [when, first] of [['', false], [" after the row's trigger was used", true]] as const) {
+    test(`opened by right-click${when}, stays until the mouse is well away`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const errors = await gotoRowMenu(page);
+      const row = page.locator('table tbody tr').nth(1);
+      const menu = page.locator('.ir-table-context-menu');
+      if (first) {
+        await row.locator('[data-menu-position]').click();
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+      }
+      const cell = (await row.locator('td', { hasText: 'Berlin' }).boundingBox())!;
+      const [x, y] = [cell.x + 30, cell.y + cell.height / 2];
+      await page.mouse.click(x, y, { button: 'right' });
+      await expect(menu).toHaveAttribute('data-menu-mode', 'context');
+      await expect(menu).toHaveCSS('opacity', '1');
+
+      const rowUnder = (left: number, top: number) => page.evaluate(([left, top]) =>
+        document.elementFromPoint(left, top)?.closest('tr[data-row-id]')?.getAttribute('data-row-id'), [left, top]);
+      const own = await rowUnder(x - 6, y);
+      for (const [left, top] of [[x - 6, y], [x - 6, y - cell.height], [x - 6, y + cell.height]]) {
+        await page.mouse.move(left, top, { steps: 5 });
+        expect(await rowUnder(left, top) === own, 'the mouse is on the row of the menu').toBe(top === y);
+        await expect(menu).toHaveAttribute('data-menu-mode', 'context');
+      }
+      const pin = (await menu.getByText('Pin').boundingBox())!;
+      await page.mouse.move(pin.x + pin.width / 2, pin.y + pin.height / 2, { steps: 5 });
+      await expect(menu).toHaveAttribute('data-menu-mode', 'context');
+
+      const box = (await menu.boundingBox())!;
+      await page.mouse.move(box.x, box.y + box.height + 120, { steps: 5 });
+      await expect(menu).toHaveCount(0);
+
+      await page.mouse.click(x, y, { button: 'right' });
+      await expect(menu).toHaveCSS('opacity', '1');
+      await page.mouse.move(x - 6, y + cell.height, { steps: 5 });
+      const pinned = page.waitForResponse(r => r.url().includes('/grouped-actions/2/'));
+      await menu.getByText('Pin').click();
+      expect((await (await pinned).allHeaders())['x-iridium-e2e-pinned']).toBe('2');
+      expect(errors).toEqual([]);
+    });
+  }
+
   // The menu was measured before it was shown and taken for 160px tall, so a
   // taller one opened low on the page ran off its bottom, where its own
   // scrolling couldn't bring the last items back.
@@ -354,7 +473,7 @@ test.describe('Table - row actions menu', () => {
       return box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
     };
     await expect.poll(inWindow).toBe(true);
-    const last = menu.getByRole('button', { name: 'Danger zone' }).or(menu.getByRole('button', { name: 'Set status' })).last();
+    const last = menu.getByRole('menuitem', { name: 'Danger zone' }).or(menu.getByRole('menuitem', { name: 'Set status' })).last();
     await panel.hover();
     await page.mouse.wheel(0, 5000);
     await expect(last).toBeInViewport({ ratio: 1 });
@@ -362,6 +481,40 @@ test.describe('Table - row actions menu', () => {
     // A window made smaller while the menu is open keeps it inside too.
     await page.setViewportSize({ width: 1280, height: 420 });
     await expect.poll(inWindow).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  // Opened from its trigger, a menu taller than the room above and below the
+  // trigger took the side that ran over least and started above the window
+  // (a short window, a phone on its side, 400% zoom), its first items out
+  // of reach.
+  test('a long menu opened from its trigger stays in the window', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 420 });
+    const errors = await gotoRowMenu(page);
+    const menu = page.locator('.ir-table-context-menu');
+    const panel = menu.locator('.ir-menu-panel');
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        const items = document.querySelector('.ir-table-context-menu .ir-menu-panel');
+        if (!items || items.querySelector('[data-test-filler]')) return;
+        const first = items.querySelector('.ir-menu-submenu')!;
+        for (let i = 0; i < 12; i++) {
+          const filler = first.cloneNode(true) as HTMLElement;
+          filler.dataset.testFiller = String(i);
+          items.prepend(filler);
+        }
+      }).observe(document.body, { childList: true });
+    });
+    const trigger = page.locator('table tbody tr').nth(2).locator('[data-menu-position]');
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[data-test-filler]')).toHaveCount(12);
+
+    await expect.poll(async () => {
+      const box = (await panel.boundingBox())!;
+      return box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
+    }).toBe(true);
     expect(errors).toEqual([]);
   });
 
@@ -432,7 +585,7 @@ test.describe('Table - row menu submenus', () => {
   // Opens Set status from the keyboard, which doesn't wait for the menu to
   // settle as a pointer would, and checks the menu was still animating in.
   async function openStatusWhileMenuAnimates(page: Page, menu: Locator) {
-    await menu.getByRole('button', { name: 'Set status' }).focus();
+    await menu.getByRole('menuitem', { name: 'Set status' }).focus();
     await page.keyboard.press('ArrowRight');
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
@@ -453,7 +606,7 @@ test.describe('Table - row menu submenus', () => {
     await row.locator('td', { hasText: 'Berlin' }).click({ button: 'right', position: { x: 10, y: 5 } });
     const menu = page.locator('.ir-table-context-menu');
     await expect(menu).toBeVisible();
-    await menu.getByRole('button', { name: 'Set status' }).hover();
+    await menu.getByRole('menuitem', { name: 'Set status' }).hover();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
 
@@ -464,7 +617,7 @@ test.describe('Table - row menu submenus', () => {
     await expect(status.locator('[data-submenu-back]').first()).toBeHidden();
 
     const ran = page.waitForResponse(r => r.url().includes('/menu-actions/status/menu-actions/live'));
-    await status.getByRole('button', { name: 'Live' }).click();
+    await status.getByRole('menuitem', { name: 'Live' }).click();
     const headers = await (await ran).allHeaders();
     expect(headers['x-iridium-e2e-menu-item']).toBe('status/live');
     expect(headers['x-iridium-e2e-pinned']).toBe(rowId);
@@ -490,7 +643,7 @@ test.describe('Table - row menu submenus', () => {
     const status = await openStatusWhileMenuAnimates(page, menu);
 
     const menuBox = (await menu.locator('.ir-menu-panel').boundingBox())!;
-    const triggerBox = (await menu.getByRole('button', { name: 'Set status' }).boundingBox())!;
+    const triggerBox = (await menu.getByRole('menuitem', { name: 'Set status' }).boundingBox())!;
     const statusBox = (await status.boundingBox())!;
     expect(statusBox.x).toBeGreaterThanOrEqual(menuBox.x + menuBox.width - 1);
     expect(statusBox.x).toBeLessThanOrEqual(menuBox.x + menuBox.width + 16);
@@ -518,17 +671,17 @@ test.describe('Table - row menu submenus', () => {
 
   test('crossing another item on the way into a submenu keeps it open', async ({ page }) => {
     const { errors, menu } = await openRowMenu(page, 1);
-    await menu.getByRole('button', { name: 'Set status' }).hover();
+    await menu.getByRole('menuitem', { name: 'Set status' }).hover();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     // Brush the next item, then reach the submenu before the close delay.
-    await menu.getByRole('button', { name: 'Pin', exact: true }).hover();
-    await status.getByRole('button', { name: 'Draft' }).hover();
+    await menu.getByRole('menuitem', { name: 'Pin', exact: true }).hover();
+    await status.getByRole('menuitem', { name: 'Draft' }).hover();
     await page.waitForTimeout(400);
     await expect(status).toBeVisible();
 
     // Resting on another item closes it.
-    await menu.getByRole('button', { name: 'Pin', exact: true }).hover();
+    await menu.getByRole('menuitem', { name: 'Pin', exact: true }).hover();
     await expect(status).toBeHidden();
     await expect(menu).toBeVisible();
     expect(errors).toEqual([]);
@@ -536,27 +689,27 @@ test.describe('Table - row menu submenus', () => {
 
   test('nested submenus work from the keyboard', async ({ page }) => {
     const { errors, menu } = await openRowMenu(page, 1);
-    const trigger = menu.getByRole('button', { name: 'Set status' });
+    const trigger = menu.getByRole('menuitem', { name: 'Set status' });
     await trigger.focus();
     await page.keyboard.press('ArrowRight');
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(status.getByRole('button', { name: 'Draft' })).toBeFocused();
+    await expect(status.getByRole('menuitem', { name: 'Draft' })).toBeFocused();
 
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
-    await expect(status.getByRole('button', { name: 'More' })).toBeFocused();
+    await expect(status.getByRole('menuitem', { name: 'More' })).toBeFocused();
     await page.keyboard.press('Enter');
     const more = submenuOf(page, 'More');
-    await expect(more.getByRole('button', { name: 'Archived' })).toBeFocused();
+    await expect(more.getByRole('menuitem', { name: 'Archived' })).toBeFocused();
 
     // Left goes back a level and leaves the outer submenu open.
     await page.keyboard.press('ArrowLeft');
     await expect(more).toBeHidden();
-    await expect(status.getByRole('button', { name: 'More' })).toBeFocused();
+    await expect(status.getByRole('menuitem', { name: 'More' })).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(more.getByRole('button', { name: 'Archived' })).toBeFocused();
+    await expect(more.getByRole('menuitem', { name: 'Archived' })).toBeFocused();
     const ran = page.waitForResponse(r => r.url().includes('/menu-actions/more/menu-actions/archived'));
     await page.keyboard.press('Enter');
     expect((await (await ran).allHeaders())['x-iridium-e2e-menu-item']).toBe('status/more/archived');
@@ -579,7 +732,7 @@ test.describe('Table - row menu submenus', () => {
       root.style.left = `${width - root.offsetWidth - 8}px`;
     }, viewport.width);
 
-    await menu.getByRole('button', { name: 'Set status' }).hover();
+    await menu.getByRole('menuitem', { name: 'Set status' }).hover();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     const menuBox = (await menu.locator('.ir-menu-panel').boundingBox())!;
@@ -591,7 +744,7 @@ test.describe('Table - row menu submenus', () => {
   test('a trigger whose Can refuses the row is not shown', async ({ page }) => {
     const first = await openRowMenu(page, 0);
     test.skip(first.rowId !== '1', 'the first row is not city 1');
-    await expect(first.menu.getByRole('button', { name: 'Danger zone' })).toBeVisible();
+    await expect(first.menu.getByRole('menuitem', { name: 'Danger zone' })).toBeVisible();
 
     // A closed menu fades out where it was before it goes. Playwright's retry
     // could scroll the next trigger out from under it and open the next menu
@@ -601,15 +754,15 @@ test.describe('Table - row menu submenus', () => {
     const second = page.locator('table tbody tr').nth(1);
     await second.locator('[data-menu-position]').click();
     const menu = page.locator('.ir-table-context-menu');
-    await expect(menu.getByRole('button', { name: 'Set status' })).toBeVisible();
-    await expect(menu.getByRole('button', { name: 'Danger zone' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Set status' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Danger zone' })).toHaveCount(0);
   });
 
   test('on a phone a submenu replaces the menu, with a row back', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     const { errors, menu } = await openRowMenu(page, 1);
     const panel = menu.locator('.ir-menu-panel');
-    await menu.getByRole('button', { name: 'Set status' }).click();
+    await menu.getByRole('menuitem', { name: 'Set status' }).click();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     await expect(panel).toHaveCSS('visibility', 'hidden');
@@ -633,7 +786,7 @@ test.describe('Table - row menu submenus', () => {
   test('on a phone a submenu stays open when the mouse leaves it', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     const { errors, menu } = await openRowMenu(page, 1);
-    await menu.getByRole('button', { name: 'Set status' }).click();
+    await menu.getByRole('menuitem', { name: 'Set status' }).click();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
 
@@ -651,5 +804,43 @@ test.describe('Table - row menu submenus', () => {
     await expect(status).toBeHidden();
     await expect(menu).toBeVisible();
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Table - live toggle', () => {
+  // Alpine removes data-live-enabled when updates are paused, and the rule
+  // that hollowed a paused dot matched data-live-enabled="false", so a
+  // paused dot kept a grey fill.
+  test('a paused dot is hollow, and fills again when resumed', async ({ page }) => {
+    await page.goto('/test/city/paged-actions');
+    const toggle = page.locator('.ir-table-live-update-toggle');
+    const fill = () => toggle.locator('.ir-table-live-update-dot').evaluate(dot => getComputedStyle(dot).backgroundColor);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const live = await fill();
+    expect(live).not.toBe('rgba(0, 0, 0, 0)');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(fill).toBe(live);
+  });
+
+  // A screen reader reads the toggle's name, not its tooltip or the colour of
+  // its dot.
+  test('the toggle\'s name says when an update is waiting', async ({ page }) => {
+    await page.goto('/test/city/paged-actions');
+    const toggle = page.locator('.ir-table-live-update-toggle');
+    await expect(toggle).toHaveAccessibleName('Pause live table updates');
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName('Resume live table updates');
+
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('refresh-table', { detail: { sse: true } })));
+    await expect(toggle).toHaveAccessibleName('Live updates paused; an update is waiting. Click to resume.');
+
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName('Pause live table updates');
   });
 });

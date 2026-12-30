@@ -4,10 +4,14 @@ import "github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/table"
 import "strconv"
+import appconfig "github.com/goiridium/iridium/config"
 import "github.com/goiridium/iridium/core/table/filters"
+import tablecolumn "github.com/goiridium/iridium/core/table/column"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "encoding/json"
 import "github.com/goiridium/iridium/core/context/ctxkeys"
 import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/count"
 import "github.com/goiridium/iridium/view/blocks"
 import "github.com/goiridium/iridium/core/security/csp"
 
@@ -49,19 +53,24 @@ templ (c *Table) Component() {
 			AllToggleableColKeys []string                     `json:"allToggleableColKeys"`
 			DefaultHiddenColKeys []string                     `json:"defaultHiddenColKeys"`
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
+			AMPMFilters          []string                     `json:"ampmFilters,omitempty"`
 			FilterNames          map[string]string            `json:"filterNames"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
+			DisabledFilters      []string                     `json:"disabledFilters"`
 			DefaultFilters       map[string]any               `json:"defaultFilters"`
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			MultiSort            bool                         `json:"multiSort"`
 			HideLivePulse        bool                         `json:"hideLivePulse,omitempty"`
 			ColumnLabels         map[string]string            `json:"columnLabels"`
+			SortableColumns      []string                     `json:"sortableColumns"`
 			FilterKeys           []string                     `json:"filterKeys"`
 			ModalFilterKeys      []string                     `json:"modalFilterKeys"`
 			DragSelectRows       bool                         `json:"dragSelectRows"`
 			PersistLocal         bool                         `json:"persistLocal"`
 			DefaultPerPage       int                          `json:"defaultPerPage"`
+			PerPageSizes         []int                        `json:"perPageSizes"`
+			SelectionLimit       int                          `json:"selectionLimit"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
 		// The request can name filters and sorts the table doesn't have (an old
@@ -97,14 +106,17 @@ templ (c *Table) Component() {
 			AllToggleableColKeys: c.GetAllToggleableColumnKeys(),
 			DefaultHiddenColKeys: c.GetDefaultHiddenColumnKeys(),
 			FilterLabels:         c.FilterValueLabels(),
+			AMPMFilters:          c.AMPMFilterKeys(),
 			FilterNames:          filterNames(c.Filters),
 			RequiredFilters:      c.RequiredFilterDefaults(),
+			DisabledFilters:      c.DisabledFilterKeys(),
 			DefaultFilters:       c.DefaultFilters(),
 			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
 			ShowSortLabels:       c.ShowSortLabels,
 			MultiSort:            c.MultiSort,
 			HideLivePulse:        c.HideLivePulse,
 			ColumnLabels:         c.ColumnLabels(),
+			SortableColumns:      sortableColumnList(c.Columns),
 			FilterKeys: func() []string {
 				keys := make([]string, 0, len(c.Filters))
 				for _, tableFilter := range c.Filters {
@@ -124,6 +136,8 @@ templ (c *Table) Component() {
 			DragSelectRows:       c.DragSelectRows,
 			PersistLocal:         c.PersistClientState,
 			DefaultPerPage:       c.DefaultPerPage(),
+			PerPageSizes:         c.PerPageSizes(),
+			SelectionLimit:       appconfig.From(ctx).GetBulkActionMaxSelection(),
 			InitialState: initialTableState{
 				Search:        c.TableRequest.Search,
 				Page:          c.TableRequest.Page,
@@ -220,7 +234,7 @@ templ (c *Table) LiveToggle() {
 			:data-live-pulse="liveUpdatePulse"
 			:data-live-pending="liveUpdatePending"
 			:aria-pressed="liveUpdatesEnabled"
-			:aria-label="liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : $iridiumT('ui.table.live_resume')"
+			:aria-label="liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : (liveUpdatePending ? $iridiumT('ui.table.live_paused_waiting') : $iridiumT('ui.table.live_resume'))"
 		>
 			<span class="ir-table-live-update-dot" aria-hidden="true"></span>
 		</button>
@@ -311,7 +325,7 @@ templ (c *Table) TopBar() {
 						}
 					}}
 					<div class="ir-table-search">
-						@fields.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
+						@searchInput(c.GetFEID()).Placeholder(i18n.T(ctx, "ui.actions.search")).
 							PrefixIcon(icons.Search).
 							Inline().
 							Clearable().
@@ -336,17 +350,56 @@ templ (c *Table) TopBar() {
 
 templ (c *Table) BulkActionSection() {
 	if c.HasBulkActions() {
-		<div x-show="selectedRows.length > 0" x-collapse x-cloak data-table-bar={ c.BulkActionPositionStr.String() }>
-			<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
-				<div class="ir-table-selection-summary">
-					<span x-text="selectedRowCountLabel()"></span>
-					<button type="button" @click="clearAllSelectionsFromTable">
-						{ i18n.T(ctx, "ui.actions.clear") }
-					</button>
-				</div>
-				for _, action := range c.BulkActions {
-					@action.Component()
-				}
+		if c.BulkActionPositionStr.String() == "header" {
+			// It opens at once, not in steps, so the rows below can stay where
+			// they are.
+			<div hidden :hidden="!hasSelectedRows" data-table-bar="header">
+				@c.bulkActionButtons()
+			</div>
+		} else {
+			<div x-show="selectedRows.length > 0" x-collapse x-cloak data-table-bar={ c.BulkActionPositionStr.String() }>
+				@c.bulkActionButtons()
+			</div>
+		}
+	}
+}
+
+templ (c *Table) bulkActionButtons() {
+	<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
+		for _, action := range c.BulkActions {
+			@action.Component()
+		}
+	</div>
+}
+
+// SelectionBar is open while rows are selected. It says how many are, and
+// offers to select every row that matches the table's filters and search,
+// whichever page it is on.
+templ (c *Table) SelectionBar() {
+	if c.HasSelectionColumn() {
+		<div class="ir-table-selection-bar" data-table-selection-bar :data-table-bar="hasSelectedRows ? 'header' : false">
+			// There while the bar is closed too, empty: a screen reader says
+			// what changes in a status it already knew.
+			<p class="ir-table-selection-count" role="status" x-text="selectionStatus()"></p>
+			<div class="ir-table-selection-actions" hidden :hidden="!hasSelectedRows">
+				<button type="button" data-focus-key="selection-clear" @click="clearAllSelectionsFromTable">
+					{ i18n.T(ctx, "ui.table.clear_selection") }
+				</button>
+				// Greyed, not disabled or hidden, while there is nothing to add:
+				// it keeps focus, and a second click finds it, not its neighbour.
+				<button
+					type="button"
+					data-focus-key="selection-all"
+					hidden
+					:hidden="matchingRowCount() === 0"
+					:aria-disabled="!canSelectAllMatchingRows()"
+					:aria-describedby="selectionLimitID()"
+					@click="selectAllMatchingRows"
+					x-text="selectAllMatchingLabel()"
+				></button>
+				<span id={ "selection-limit-" + c.GetFEID() } hidden :hidden="!matchesExceedSelectionLimit()">
+					@blocks.Tooltip(i18n.T(ctx, "ui.table.select_all_limit", count.Text(ctx, int64(appconfig.From(ctx).GetBulkActionMaxSelection()))))
+				</span>
 			</div>
 		</div>
 	}
@@ -369,9 +422,10 @@ templ (c *Table) ActiveFilters() {
 					{ i18n.T(ctx, "ui.table.active_filters") }
 				</button>
 			}
-			<div class="ir-active-filters-list">
+			<div class="ir-active-filters-list" x-reveal-focus>
 				<template x-for="entry in activeFilterEntries()" :key="entry.key">
 					<button
+						type="button"
 						@click="clearFilterFromEvent"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 						:data-filter-key="entry.key"
@@ -383,17 +437,19 @@ templ (c *Table) ActiveFilters() {
 						</span>
 					</button>
 				</template>
-				<template x-if="search">
+				<template x-if="activeSearch()">
 					<button
+						type="button"
 						@click="clearSearch"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 					>
-						<span x-text="$iridiumT('ui.table.search', search)"></span>
+						<span x-text="$iridiumT('ui.table.search', activeSearch())"></span>
 						@icons.X.Component()
 					</button>
 				</template>
 				<template x-for="entry in activeSortEntries()" :key="entry.col">
 					<button
+						type="button"
 						@click="removeSortFromEvent"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 						:data-sort-remove-col="entry.col"
@@ -405,6 +461,7 @@ templ (c *Table) ActiveFilters() {
 			</div>
 			@blocks.TooltipTarget(i18n.T(ctx, "ui.table.clear_all_tooltip"), "ir-active-filters-label-tooltip") {
 				<button
+					type="button"
 					@click="clearAllFilters"
 					class="ir-btn-sm-link ir-active-filters-clear"
 				>
@@ -419,7 +476,7 @@ templ (c *Table) TableContent() {
 	<div
 		id={ "table-content-" + c.GetFEID() }
 		class={ c.getTableStyles() }
-		data-total-records={ c.TableFooter.LeftText }
+		data-total-records={ strconv.FormatInt(c.TotalRecords, 10) }
 		if c.IsInfinitelyScrolling {
 			data-loaded-from-page={ strconv.Itoa(max(1, c.LoadedFromPage)) }
 			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }
@@ -431,10 +488,12 @@ templ (c *Table) TableContent() {
 		if c.BulkActionPositionStr.String() == "header" {
 			@c.BulkActionSection()
 		}
+		@c.SelectionBar()
 		<div class="ir-table-content-wrapper">
 			<div class="ir-table-scroll-area">
 				<div
 					class="ir-table-scroll-wrapper"
+					x-reveal-focus
 					if c.IsInfinitelyScrolling {
 						x-ref="tableScrollWrapper"
 						:style="infiniteScrollStyle()"
@@ -597,7 +656,7 @@ templ (c *Table) InfiniteScrollingBottomBar(oob bool) {
 			for _, component := range c.ViewHooks[table.HookFooterStart] {
 				@component
 			}
-			{ totalRecordsLabel(ctx, c.TableFooter.LeftText) }
+			{ i18n.T(ctx, "ui.table.total_records", c.TableFooter.LeftText) }
 		</div>
 		<div class="ir-table-footer-center">
 			for _, component := range c.ViewHooks[table.HookFooterCentre] {
@@ -669,6 +728,9 @@ templ (c *Table) TableHeader() {
 						if column.IsNumeric() {
 							data-numeric
 						}
+						if c.ariaSort(column.GetKey()) != "" {
+							aria-sort={ c.ariaSort(column.GetKey()) }
+						}
 						x-sort:item
 					>
 						// The whole header sorts, not only its label: a column that shares
@@ -682,13 +744,15 @@ templ (c *Table) TableHeader() {
 							}
 						>
 							if column.IsSortable() {
-								<div class="ir-table-header-sort-icon">
+								// A button, so the sort can be reached and changed from the
+								// keyboard; its click reaches the handler above.
+								<button type="button" class="ir-table-header-sort-icon" data-focus-key={ "sort-" + column.GetKey() }>
 									if column.GetTooltip() != "" {
 										@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
-											<span>{ column.GetLabel() }</span>
+											<span id={ headerLabelID(c.GetFEID(), column.GetKey()) }>{ column.GetLabel() }</span>
 										}
 									} else {
-										{ column.GetLabel() }
+										<span id={ headerLabelID(c.GetFEID(), column.GetKey()) }>{ column.GetLabel() }</span>
 									}
 									<span
 										class="ir-table-sort-indicator"
@@ -703,14 +767,14 @@ templ (c *Table) TableHeader() {
 											@icons.ChevronUp.Component()
 										</span>
 									</span>
-								</div>
+								</button>
 							} else {
 								if column.GetTooltip() != "" {
 									@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
-										<span>{ column.GetLabel() }</span>
+										<span id={ headerLabelID(c.GetFEID(), column.GetKey()) }>{ column.GetLabel() }</span>
 									}
 								} else {
-									<span>{ column.GetLabel() }</span>
+									<span id={ headerLabelID(c.GetFEID(), column.GetKey()) }>{ column.GetLabel() }</span>
 								}
 							}
 							if c.Reorderable {
@@ -745,15 +809,17 @@ templ (c *Table) FilterPopover() {
 	if c.HasOneModalFilter() {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
+				type="button"
 				x-ref="popoverButton"
 				@click="togglePopover('table-filter')"
 				class="ir-filter-popover-trigger"
 				aria-label={ i18n.T(ctx, "ui.table.filters") }
+				:aria-expanded="popoverOpen"
 			>
 				@icons.Funnel.Component()
 				<span
 					x-show="popoverActiveFilterCount() > 0"
-					x-text="popoverActiveFilterCount()"
+					x-text="popoverActiveFilterCountLabel()"
 					class="ir-filter-popover-badge"
 					x-cloak
 					x-transition.opacity
@@ -762,7 +828,7 @@ templ (c *Table) FilterPopover() {
 			<div
 				x-ref="popover"
 				x-show="popoverOpen"
-				x-trap.inert="popoverOpen && !isModalFilterOpen"
+				x-trap.inert.noreturn="popoverOpen && !isModalFilterOpen"
 				@click.away="handleClickAway"
 				@modalfilter.window="isModalFilterOpen = true"
 				@modalfilter-close.window="isModalFilterOpen = false"
@@ -805,17 +871,19 @@ templ (c *Table) ColumnVisibilityPopover() {
 	if c.HasToggleableColumns() || c.HasResizableColumns() || c.Reorderable {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
+				type="button"
 				x-ref="popoverButton"
 				@click="togglePopover('column-visibility')"
 				class="ir-filter-popover-trigger"
 				aria-label={ i18n.T(ctx, "ui.table.toggle_columns") }
+				:aria-expanded="popoverOpen"
 			>
 				@icons.Columns3.Component()
 			</button>
 			<div
 				x-ref="popover"
 				x-show="popoverOpen"
-				x-trap.inert="popoverOpen && !isModalFilterOpen"
+				x-trap.inert.noreturn="popoverOpen && !isModalFilterOpen"
 				@modalfilter.window="isModalFilterOpen = true"
 				@modalfilter-close.window="isModalFilterOpen = false"
 				@click.away="handleClickAway"
@@ -992,6 +1060,7 @@ templ (c *Table) TableFooterRegion(oob bool) {
 	<div
 		id={ "table-footer-" + c.GetFEID() }
 		class="contents"
+		data-total-records={ strconv.FormatInt(c.TotalRecords, 10) }
 		if oob {
 			hx-swap-oob="outerHTML"
 			{ csp.HTMXNonceAttrs(ctx)... }
@@ -1023,6 +1092,49 @@ func (c *Table) getTableStyles() string {
 // sortIndicatorState is a column's sort as the request has it: "asc", "desc"
 // or "none". Alpine binds the same state, so the indicator is right before
 // Alpine starts and doesn't animate when a reload replaces the header.
+// The aria-sort of a column's header: only the column the rows are sorted by
+// first has one, as a screen reader announces one sort. A sort on a column
+// that can't be sorted is ignored, as it is when the rows are fetched.
+// searchInput is the table's search box. Its id is its table's own, so two
+// tables on one page don't share one, nor a table and a form field named
+// Search.
+func searchInput(tableFEID string) *fields.InputConcrete {
+	input := fields.NewInputConcrete("Search")
+	input.IDStr = fieldutil.SanitizeNameToID(tableFEID + "-search")
+	return input
+}
+
+// headerLabelID is the id of a column's label in the header, which names the
+// controls in the column's cells.
+func headerLabelID(tableFEID, key string) string {
+	return tablecolumn.HeaderLabelID(tableFEID, key)
+}
+
+func (c *Table) ariaSort(key string) string {
+	for _, tableSort := range c.TableRequest.Sort {
+		if tableSort.Direction != "asc" && tableSort.Direction != "desc" || !c.isSortableColumn(tableSort.Column) {
+			continue
+		}
+		if tableSort.Column != key {
+			return ""
+		}
+		if tableSort.Direction == "asc" {
+			return "ascending"
+		}
+		return "descending"
+	}
+	return ""
+}
+
+func (c *Table) isSortableColumn(key string) bool {
+	for _, column := range c.Columns {
+		if column.GetKey() == key {
+			return column.IsSortable()
+		}
+	}
+	return false
+}
+
 func (c *Table) sortIndicatorState(key string) string {
 	for _, tableSort := range c.TableRequest.Sort {
 		if tableSort.Column == key && (tableSort.Direction == "asc" || tableSort.Direction == "desc") {

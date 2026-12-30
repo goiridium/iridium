@@ -19,7 +19,7 @@ type MenuAction[T core.Model] = actions.MenuActionResolvable[*ctxtable.TableRowA
 
 // NewMenuAction returns an entry for a row's grouped-actions menu.
 func NewMenuAction[T core.Model](name string) *MenuAction[T] {
-	return actions.NewMenuAction[*ctxtable.TableRowAction[T], T](name)
+	return ofTable(actions.NewMenuAction[*ctxtable.TableRowAction[T], T](name))
 }
 
 // RowAction is an action on one row of a table.
@@ -32,18 +32,26 @@ type BulkAction[T core.Model] = actions.ActionResolvable[*ctxtable.TableBulkActi
 // It loads them with the table's driver; Driver gives it another.
 func NewBulkAction[T core.Model](name string) *BulkAction[T] {
 	actions.RegisterTableBulkAction[T]()
-	return actions.NewRecordActionResolvableDisparate[*ctxtable.TableBulkAction[T], *ctxtable.Table[T], T](name, resolvers.BulkActionResolver, routes.DefaultTableBulkActionPrefix, driver.IDriver[T](nil))
+	return ofTable(actions.NewRecordActionResolvableDisparate[*ctxtable.TableBulkAction[T], *ctxtable.Table[T], T](name, resolvers.BulkActionResolver, routes.DefaultTableBulkActionPrefix, driver.IDriver[T](nil)))
 }
 
 // NewRowAction returns an action on one row of a table. It loads
 // the row's record with the table's driver; Driver gives it another.
 func NewRowAction[T core.Model](name string) *RowAction[T] {
 	actions.RegisterTableRowAction[T]()
-	return actions.NewRecordActionResolvableDisparate[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T](name, resolvers.TableRowAction, routes.DefaultTableRowActionsPrefix, driver.IDriver[T](nil))
+	return ofTable(actions.NewRecordActionResolvableDisparate[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T](name, resolvers.TableRowAction, routes.DefaultTableRowActionsPrefix, driver.IDriver[T](nil)))
 }
 
 // NewHeaderAction returns an action in a table's header.
 func NewHeaderAction[T core.Model](name string) *HeaderAction[T] {
 	actions.RegisterTableHeaderAction[T]()
-	return actions.NewActionResolvableDisparate[*ctxtable.Table[T], *ctxtable.Table[T], T](name, resolvers.TableHeaderAction, routes.DefaultTableHeaderActionsPrefix)
+	return ofTable(actions.NewActionResolvableDisparate[*ctxtable.Table[T], *ctxtable.Table[T], T](name, resolvers.TableHeaderAction, routes.DefaultTableHeaderActionsPrefix))
+}
+
+// ofTable has the action's modal form load the row its route names. A header
+// or bulk action's route names none, so its form starts empty, also on a page
+// with an {id} of its own.
+func ofTable[A interface{ SetRecordParam(name string) }](action A) A {
+	action.SetRecordParam(routes.TableRowParam)
+	return action
 }

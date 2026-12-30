@@ -175,10 +175,10 @@ func overlayField(dst, src reflect.Value, owned *ownedPaths) {
 
 // restoreRecordRows gives each repeater row loaded from the record the stored
 // row it came from, with only the row fields the repeater writes for it
-// (ownedFor, relative to the row at an index) taken from the draft. Rows
-// added or duplicated in the draft, and rows whose record row is gone, keep
-// only their draft values.
-func restoreRecordRows(secret []byte, record, model any, collection formstate.Collection, originOf func(string) (formstate.RecordOrigin, bool), ownedFor func(int) *ownedPaths) {
+// (ownedFor, relative to the row, which is at an index of the draft and at an
+// origin in the record) taken from the draft. Rows added or duplicated in the
+// draft, and rows whose record row is gone, keep only their draft values.
+func restoreRecordRows(secret []byte, record, model any, collection formstate.Collection, originOf func(string) (formstate.RecordOrigin, bool), ownedFor func(index, origin int) *ownedPaths) {
 	stored, ok := fieldutil.ModelCollection(record, collection.Path)
 	if !ok {
 		return
@@ -196,7 +196,7 @@ func restoreRecordRows(secret []byte, record, model any, collection formstate.Co
 			continue
 		}
 		if origin, found := recordRowFor(secret, stored, recordOrigin); found {
-			restoreRow(rows.Index(index), stored.Index(origin), ownedFor(index))
+			restoreRow(rows.Index(index), stored.Index(origin), ownedFor(index, origin))
 		}
 	}
 }
@@ -262,8 +262,9 @@ func withoutRowKey(stored, draft reflect.Value, owned *ownedPaths) *ownedPaths {
 	return kept
 }
 
-// isRowKeyField reports whether the stored row's key comes from its field
-// name (as the form decoder names it): clearing that field changes the key.
+// isRowKeyField reports whether the key of the stored row, or record, comes
+// from its field name (as the form decoder names it): clearing that field
+// changes the key.
 func isRowKeyField(stored reflect.Value, name string) bool {
 	key := recordRowKey(rowCopy(stored))
 	return key != "" && changesRowKey(stored, reflect.Zero(stored.Type()), name, key)
@@ -361,15 +362,61 @@ func overlayPointer(dst, src reflect.Value, owned *ownedPaths) {
 	overlayStruct(copied.Elem(), from, owned)
 }
 
+// lockStoredKeys makes the fields that the key of the record, or of a stored
+// repeater row, comes from read-only.
+func (flm *formLifecycle) lockStoredKeys(result *field.FormResolutionResult) {
+	if flm == nil || flm.State == nil || flm.FormCtx == nil || result == nil {
+		return
+	}
+	flm.lockRecordKey(result)
+	flm.lockStoredRowKeys(result)
+}
+
+// lockRecordKey makes the fields the record's key comes from read-only in a
+// form that saves into the record it loaded. The save keeps the record's key
+// (currentFormModel), so the page must not offer to change it, and a browser
+// change to it is refused like one to any read-only field.
+func (flm *formLifecycle) lockRecordKey(result *field.FormResolutionResult) {
+	if *flm.FormCtx.TargetID == "" || *flm.FormCtx.CreatesRecord {
+		return
+	}
+	record, err := flm.FormCtx.Record()
+	if err != nil || record == nil {
+		return
+	}
+	stored := reflect.ValueOf(record).Elem()
+	if stored.Kind() != reflect.Struct {
+		return
+	}
+	for path, concrete := range result.FieldsMap {
+		lockable, ok := concrete.(interface{ SetReadOnly(bool) })
+		if _, isLayout := concrete.(field.IFormLayout); isLayout || !ok {
+			continue
+		}
+		name := path
+		if cut := strings.IndexAny(path, ".["); cut >= 0 {
+			name = path[:cut]
+		}
+		isKey, known := flm.recordKeyFields[name]
+		if !known {
+			isKey = isRowKeyField(stored, name)
+			if flm.recordKeyFields == nil {
+				flm.recordKeyFields = map[string]bool{}
+			}
+			flm.recordKeyFields[name] = isKey
+		}
+		if isKey {
+			lockable.SetReadOnly(true)
+		}
+	}
+}
+
 // lockStoredRowKeys makes the fields a repeater row's key comes from
 // read-only on rows loaded from the record: saving keeps a stored row's key
 // (restoreRow), so the page must not offer to change it, and a browser change
 // to it is refused like one to any read-only field. Rows added in the draft
 // keep their key fields editable.
 func (flm *formLifecycle) lockStoredRowKeys(result *field.FormResolutionResult) {
-	if flm == nil || flm.State == nil || flm.FormCtx == nil || result == nil {
-		return
-	}
 	var record any
 	for _, collection := range flm.State.Collections() {
 		prefix := collection.Path + "["

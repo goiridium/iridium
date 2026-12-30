@@ -1,12 +1,10 @@
 package layout_test
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -16,7 +14,10 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/layout"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
@@ -29,6 +30,7 @@ type wizardRenderModel struct {
 	Name        string
 	Region      string
 	Description string
+	Lines       []struct{ Name string }
 }
 
 func init() {
@@ -79,44 +81,44 @@ func renderWizardForm(t *testing.T, definition *form.FormDefinitionResolvable[wi
 	return doc
 }
 
-// stylesheetSelector returns the selector of the first rule in
-// static/iridium.css after the comment that contains marker.
-func stylesheetSelector(t *testing.T, marker string) string {
-	t.Helper()
-	file, err := os.Open("../../../static/iridium.css")
-	if err != nil {
-		t.Fatal(err)
+// A form shows one submit. The only wizard directly in its schema has it, on
+// its last step, in the place of the footer. One in a tab, a card, a repeater's
+// row or another wizard's step, or beside another wizard, may be out of sight
+// or repeated: the form keeps its footer, and those wizards have no submit.
+func TestAFormWithWizardsShowsOneSubmit(t *testing.T) {
+	type schema = []field.IFormFieldResolvable[wizardRenderModel]
+	guide := func(name, input string) *wizard.WizardResolvable[wizardRenderModel] {
+		return wizard.NewWizard[wizardRenderModel](name).Schema(
+			wizard.NewWizardStep[wizardRenderModel](name + "Step").Schema(fields.NewInput[wizardRenderModel](input)))
 	}
-	defer file.Close()
-	scanner := bufio.NewScanner(file)
-	found := false
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if strings.Contains(line, marker) {
-			found = true
-			continue
-		}
-		if found && strings.HasSuffix(line, "{") && !strings.HasPrefix(line, "/*") && !strings.HasPrefix(line, "@") {
-			return strings.TrimSpace(strings.TrimSuffix(line, "{"))
-		}
-	}
-	t.Fatalf("no rule after %q in static/iridium.css", marker)
-	return ""
-}
-
-// The stylesheet hid the form's own footer under a wizard with
-// ".ir-form:has([data-form-hide-footer-when-wizard]) > footer", but the form
-// renders its footer as a div, so a wizard's form showed the form's Submit
-// as well as the wizard's. The rule's selector matches the footer the form
-// renders.
-func TestTheStylesheetHidesTheFormsFooterUnderAWizard(t *testing.T) {
-	doc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(wizardSteps()))
-	if doc.Find("[data-form-footer]").Length() != 1 {
-		t.Fatal("the form rendered no footer of its own")
-	}
-	selector := stylesheetSelector(t, "Hide the form's own footer when a wizard is in the form")
-	if doc.Find(selector).Length() != 1 {
-		t.Fatalf("the stylesheet hides %q, which matches nothing in the rendered form", selector)
+	for _, test := range []struct {
+		name     string
+		schema   schema
+		inWizard bool
+	}{
+		{"a wizard", schema{guide("Guide", "Name")}, true},
+		{"a wizard after a field", schema{fields.NewInput[wizardRenderModel]("Region"), guide("Guide", "Name")}, true},
+		{"a wizard in a wizard's step", schema{wizard.NewWizard[wizardRenderModel]("Outer").Schema(
+			wizard.NewWizardStep[wizardRenderModel]("OuterStep").Schema(guide("Guide", "Name")))}, true},
+		{"two wizards, one hidden", schema{guide("Guide", "Name"), guide("Second", "Region").Hidden()}, true},
+		{"two wizards", schema{guide("Guide", "Name"), guide("Second", "Region")}, false},
+		{"a wizard in a card", schema{layout.NewCard[wizardRenderModel]("Card").Schema(guide("Guide", "Name"))}, false},
+		{"a wizard in a tab", schema{tabs.NewTabContainer[wizardRenderModel]("Tabs").Schema(
+			tabs.NewTab[wizardRenderModel]("Tab").Schema(guide("Guide", "Name")))}, false},
+		{"a wizard in a repeater's rows", schema{repeater.NewRepeater[wizardRenderModel]("Lines").FixedCount(2).Schema(
+			guide("Guide", "Name"))}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			doc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(test.schema...))
+			inWizard := doc.Find(".ir-wizard-btn-submit").Length()
+			footers := doc.Find("[data-form-footer]").Length()
+			if test.inWizard && (inWizard != 1 || footers != 0) {
+				t.Errorf("%d submits in wizards and %d footers, want the wizard's submit alone", inWizard, footers)
+			}
+			if !test.inWizard && (inWizard != 0 || footers != 1 || doc.Find("[data-form-footer] button[type=submit]").Length() != 1) {
+				t.Errorf("%d submits in wizards and %d footers, want the footer's submit alone", inWizard, footers)
+			}
+		})
 	}
 }
 
@@ -167,7 +169,12 @@ func TestWizardMarkersOpenStepsFromTheMouseAndKeyboard(t *testing.T) {
 func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
 	submit := func(definition *form.FormDefinitionResolvable[wizardRenderModel]) (string, bool) {
 		t.Helper()
-		button := renderWizardForm(t, definition).Find(".ir-wizard-btn-submit")
+		doc := renderWizardForm(t, definition)
+		button := doc.Find(".ir-wizard-btn-submit")
+		// Beside it, the form says that a save waits for uploads.
+		if notices := doc.Find(`.ir-wizard-footer > [role="status"]`).Length(); notices != button.Length() {
+			t.Errorf("the footer has %d places for a notice beside %d submits", notices, button.Length())
+		}
 		return strings.TrimSpace(button.Text()), button.Length() == 1
 	}
 	if text, shown := submit(form.New[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps())); !shown || text != "Create city" {

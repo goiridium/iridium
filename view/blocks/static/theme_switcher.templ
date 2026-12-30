@@ -9,6 +9,7 @@ templ ThemeSwitcher() {
 	<div x-data="theme_switcher">
 		@blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.navigation.theme"), "ir-action-tooltip-wrapper") {
 			<button
+				type="button"
 				@click="toggle"
 				class="ir-btn-ghost p-2"
 				aria-label={ i18n.T(ctx, "ui.navigation.theme") }

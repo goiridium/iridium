@@ -47,6 +47,10 @@ func TestAnEmptyColourPostsNothing(t *testing.T) {
 	if tag := input.FindString(markup); named.MatchString(tag) || !strings.Contains(tag, `data-name="Tint"`) {
 		t.Errorf("an empty colour's input should have no name, only data-name: %s", tag)
 	}
+	// Browsers log a warning about a value that isn't a colour.
+	if tag := input.FindString(markup); strings.Contains(tag, " value=") {
+		t.Errorf("an empty colour's input should have no value: %s", tag)
+	}
 	if !strings.Contains(markup, "data-empty") || strings.Contains(markup, "#000000") {
 		t.Errorf("an empty colour should show no colour, not black: %s", markup)
 	}

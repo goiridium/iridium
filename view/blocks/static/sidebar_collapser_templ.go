@@ -31,7 +31,7 @@ func SidebarCollapser() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div @click=\"toggleDesktopLeftSize()\" class=\"mr-auto size-7 -ml-1.5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div @click=\"toggleDesktopLeftSize()\" class=\"mr-auto flex w-7 -ml-1.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

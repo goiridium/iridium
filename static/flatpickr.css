@@ -25,7 +25,9 @@ Adjusted for shadcn compatability for Iridium.
 
 /* ─── Calendar container ─────────────────────────────────────────────────── */
 
+/* Seven days across, and never wider than a phone's screen. */
 .flatpickr-calendar {
+    --calendar-width: min(19.2421875rem, 100vw - 12px);
     background: var(--popover);
     color: var(--popover-foreground);
     border: 1px solid var(--border);
@@ -42,7 +44,7 @@ Adjusted for shadcn compatability for Iridium.
     padding: 0;
     direction: ltr;
     position: absolute;
-    width: 307.875px;
+    width: var(--calendar-width);
     box-sizing: border-box;
     animation: none;
     touch-action: manipulation;
@@ -384,8 +386,8 @@ span.flatpickr-weekday {
     outline: 0;
     text-align: left;
     width: 100%;
-    min-width: 307.875px;
-    max-width: 307.875px;
+    min-width: var(--calendar-width);
+    max-width: var(--calendar-width);
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;

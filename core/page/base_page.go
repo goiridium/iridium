@@ -38,6 +38,9 @@ type BasePage struct {
 	SkipPanelBool     bool
 	SkipAuthBool      bool
 	CustomRoutesFn    func(mux wrapper.IMux)
+	// WidgetSlugs holds the slugs of the page's widgets by the names they were
+	// given, for ctx.RefreshWidget.
+	WidgetSlugs map[string]string
 }
 
 func NewBasePage(name string, slug string) BasePage {
@@ -88,7 +91,7 @@ func (p *BasePage) RegisterRoutes(
 			return
 		}
 		if err != nil {
-			report.Failed(r, fmt.Sprintf("page %q's component resolution", p.SlugStr), err)
+			reportPage(r, fmt.Sprintf("page %q's component resolution", p.SlugStr), err)
 			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			return
 		}
@@ -101,7 +104,9 @@ func (p *BasePage) RegisterRoutes(
 			return
 		}
 		if err != nil {
-			report.Errorf(r, "page %q component render failed: %w", p.SlugStr, err)
+			if !cutShort(r, fmt.Sprintf("page %q's render", p.SlugStr), err) {
+				report.Errorf(r, "page %q component render failed: %w", p.SlugStr, err)
+			}
 			i18n.Error(r.Context(), w, "errors.page_view", http.StatusInternalServerError)
 			return
 		}
@@ -122,9 +127,28 @@ func (p *BasePage) RegisterRoutes(
 // status. The headers the request set for the page it gives up go, as
 // Recovery drops them.
 func failPageCallback(w http.ResponseWriter, r *http.Request, slug string, err error) {
-	report.Failed(r, fmt.Sprintf("page %q", slug), err)
+	reportPage(r, fmt.Sprintf("page %q", slug), err)
 	coreNet.DropHandlerHeaders(w.Header())
 	i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+}
+
+// reportPage reports err, which fails a page request, unless the request was
+// cut short.
+func reportPage(r *http.Request, what string, err error) {
+	if !cutShort(r, what, err) {
+		report.Failed(r, what, err)
+	}
+}
+
+// cutShort reports whether what failed with err only because the page's
+// browser is gone (it went to another page before this one was ready), which
+// is logged for debugging and is no failure to report.
+func cutShort(r *http.Request, what string, err error) bool {
+	if !report.Cancelled(r) {
+		return false
+	}
+	logger.Debug("%s was cut short, as its request was cancelled: %v", what, err)
+	return true
 }
 
 // SkipPanel, with SkipAuth, serves this page without the panel's
@@ -176,17 +200,22 @@ func (p *BasePage) CompileRoute(parent string) string {
 // GetPageMux returns mux wrapped in this page's middleware, for the routes
 // registered beneath the page. The page's own route uses the same list.
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {
-	middleware := p.pageMiddleware()
-	if len(middleware) == 0 {
-		return mux
-	}
-	return mux.WithMiddleware(middleware...)
+	return mux.WithMiddleware(p.pageMiddleware()...)
 }
 
 // pageMiddleware is the page's middleware in the order it runs: the general
 // middleware first, then the access checks, each first listed first.
 func (p *BasePage) pageMiddleware() []func(http.Handler) http.Handler {
-	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
+	middleware := make([]func(http.Handler) http.Handler, 0, 1+len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
+	middleware = append(middleware, p.withWidgetSlugs)
 	middleware = append(middleware, p.MiddlewareArr...)
 	return append(middleware, p.AuthMiddlewareArr...)
+}
+
+// withWidgetSlugs tells a request which widgets its page has: this page's, or
+// none, also beneath a page that has some.
+func (p *BasePage) withWidgetSlugs(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.PageWidgets, p.WidgetSlugs)))
+	})
 }

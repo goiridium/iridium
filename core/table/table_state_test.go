@@ -1,11 +1,15 @@
 package table
 
 import (
+	"errors"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -109,6 +113,40 @@ func TestApplyTableRequestLifecycleDoesNotSaveUnchangedExplicitState(t *testing.
 	}
 }
 
+// A live refresh asks again for what the table shows, and sends that state
+// along. The app's store has nothing to add to it, and every viewer of a live
+// table would read it on every refresh. Asking for the matching records of a
+// "Select all" sends what the table shows too, even when that is no search and
+// no filter: the stored ones would select other records.
+func TestApplyTableRequestLifecycleLeavesTheStoreAloneWhenTheTableStaysAsItIs(t *testing.T) {
+	calls := ""
+	definition := New[struct{}](nil).
+		Persist().
+		LoadTableStateUsing(func(_ *ctxdriver.Table, _ string) (*request.TableRequest, error) {
+			calls += "load "
+			return &request.TableRequest{Page: 1, PerPage: 10, Search: "stored"}, nil
+		}).
+		SaveTableStateUsing(func(_ *ctxdriver.Table, _ string, _ request.TableRequest) error {
+			calls += "save "
+			return nil
+		})
+	for _, c := range []struct{ url, calls, search string }{
+		{"/events", "load ", "stored"},
+		{"/events/table/data?feid=events&per_page=10&search=ada", "load save ", "ada"},
+		{"/events/table/row?feid=events&per_page=10&search=ada&page=2", "load save ", "ada"},
+		{"/events/table/row?feid=events&per_page=10&search=ada&live_refresh=true", "", "ada"},
+		{"/events/table/selection?feid=events&per_page=10&search=ada", "", "ada"},
+		{"/events/table/selection?feid=events", "", ""},
+	} {
+		calls = ""
+		ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", c.url, nil), httptest.NewRecorder(), request.TableRequest{})
+		applyTableRequestLifecycle(ctx, definition, "events")
+		if calls != c.calls || ctx.TableRequest.Search != c.search {
+			t.Errorf("%s: hooks %q and search %q, want %q and %q", c.url, calls, ctx.TableRequest.Search, c.calls, c.search)
+		}
+	}
+}
+
 func TestApplyTableRequestLifecycleLimitsSortsWhenMultiSortIsDisabled(t *testing.T) {
 	req := httptest.NewRequest("GET", "/table/data?feid=events&sort%5BName%5D=asc&sort%5BStatus%5D=desc&sort_order=Status%2CName", nil)
 	ctx := ctxdriver.NewColumnContext(req, httptest.NewRecorder(), request.TableRequest{})
@@ -199,5 +237,31 @@ func TestPersistenceHooksDisableClientPersistence(t *testing.T) {
 
 	if usesClientTablePersistence(definition, ctx) {
 		t.Fatal("server persistence hooks should disable localStorage persistence")
+	}
+}
+
+// A table whose stored state can't be loaded or saved still renders, and the
+// failure was only logged: the app's ErrorReporter gets both.
+func TestAFailedStateStoreIsReported(t *testing.T) {
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	var reported []error
+	apptest.Config().ErrorReporter = func(_ *http.Request, err error) { reported = append(reported, err) }
+
+	loading, saving := errors.New("load refused"), errors.New("save refused")
+	definition := New[struct{}](nil).
+		Persist().
+		LoadTableStateUsing(func(*ctxdriver.Table, string) (*request.TableRequest, error) { return nil, loading }).
+		SaveTableStateUsing(func(*ctxdriver.Table, string, request.TableRequest) error { return saving })
+	req := httptest.NewRequest("GET", "/table/data?feid=events&search=incoming", nil)
+	ctx := ctxdriver.NewColumnContext(req, httptest.NewRecorder(), request.TableRequest{})
+	applyTableRequestLifecycle(ctx, definition, "events")
+
+	if ctx.TableRequest.Search != "incoming" {
+		t.Errorf("the table's state is %+v, want what was asked for", ctx.TableRequest)
+	}
+	if len(reported) != 2 || !errors.Is(reported[0], loading) || !errors.Is(reported[1], saving) {
+		t.Errorf("reported %v, want both failures", reported)
 	}
 }

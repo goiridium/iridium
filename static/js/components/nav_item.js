@@ -214,8 +214,8 @@ export default () => ({
         this.stopFlyoutAutoUpdate = null;
     },
 
-    // Floating UI is the same positioning engine used by Alpine's x-anchor,
-    // with its size middleware added so recursive panels respect the app shell.
+    // Floating UI is what x-anchor places its popups with. Its size middleware
+    // is added here so recursive panels respect the app shell.
     async positionFlyout() {
         const { flyout, trigger } = this.flyoutElements();
         if (!flyout || !trigger) return false;

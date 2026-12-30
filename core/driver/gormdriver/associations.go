@@ -2,9 +2,12 @@ package gormdriver
 
 import (
 	"context"
+	sqldriver "database/sql/driver"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -48,10 +51,12 @@ func ownedRelationships(s *schema.Schema, relations []string) []*schema.Relation
 //   - belongs-to: the related row's changed columns, if the record still
 //     points at it. A changed key (a select) wins over a related row still
 //     loaded on the model, and a row with no key is not created.
-//   - has-one and has-many: a row without a key is created under the record;
-//     a row of the record is updated; a stored row that is gone is deleted.
-//     A row with the key of a row not under this record is refused, as GORM
-//     would move it here by its key.
+//   - has-one and has-many: a new row is created under the record, a row of
+//     the record is updated, and a stored row that is gone is deleted. A row
+//     is new when it has no key yet, or one that the app gives (a line's
+//     number, a code the user types) and no row of the record has. A key that
+//     is taken is refused, and so is one from the database that no row of the
+//     record has: that row was deleted, or is another record's.
 //   - many-to-many: the join rows follow the related keys; the related rows
 //     themselves are not edited.
 //
@@ -120,41 +125,152 @@ func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cu
 	for _, row := range previous {
 		stored[rowKey(ctx, rel.FieldSchema, row)] = row
 	}
-	under := rel.ToQueryConditions(ctx, item)
-	kept := make(map[string]bool, len(current))
+	if rel.Type == schema.HasOne {
+		// An empty struct held by value is one that no edit reached.
+		current = slices.DeleteFunc(current, reflect.Value.IsZero)
+	}
+	held := make(map[string]bool, len(current))
 	for _, row := range current {
-		if row.IsZero() {
-			// An empty has-one struct held by value, which no edit reached.
-			continue
-		}
 		if err := setOwner(ctx, rel, item, row); err != nil {
 			return err
 		}
-		key := rowKey(ctx, rel.FieldSchema, row)
-		if key == "" {
-			if err := tx.Omit(clause.Associations).Create(row.Addr().Interface()).Error; err != nil {
-				return err
-			}
-			continue
-		}
-		before, ok := stored[key]
-		if !ok {
-			return fmt.Errorf("row %s is %w under this record", key, driver.ErrNotFound)
-		}
-		kept[key] = true
-		if err := updateRow(tx, rel.FieldSchema, row, before, under); err != nil {
-			return err
-		}
+		held[rowKey(ctx, rel.FieldSchema, row)] = true
 	}
-	for key, row := range stored {
-		if kept[key] {
+	under := rel.ToQueryConditions(ctx, item)
+	// The rows taken out go first: another row can hold a value of theirs that
+	// only one may have.
+	for _, row := range previous {
+		if held[rowKey(ctx, rel.FieldSchema, row)] {
 			continue
 		}
 		if err := tx.Where(clause.And(under...)).Delete(row.Addr().Interface()).Error; err != nil {
 			return err
 		}
 	}
+	saved := make(map[string]bool, len(current))
+	for _, row := range current {
+		key := rowKey(ctx, rel.FieldSchema, row)
+		before, ok := stored[key]
+		var err error
+		switch {
+		case ok && !saved[key]:
+			err = updateRow(tx, rel.FieldSchema, row, before, under)
+		case key != "" && saved[key]:
+			err = fmt.Errorf("two rows have the key %s", keyText(key))
+		case key != "" && givesKeys(rel.FieldSchema):
+			err = fmt.Errorf("row %s is %w under this record", keyText(key), driver.ErrNotFound)
+		default:
+			// An insert never takes a row that is there: the database refuses
+			// its key.
+			added := []reflect.Value{row}
+			err = insert(tx.Omit(clause.Associations), rel.FieldSchema, row.Addr().Interface(), added, false)
+			err = refuseEmptyKey(tx, rel.FieldSchema, added, false, err)
+		}
+		if err != nil {
+			return err
+		}
+		saved[key] = true
+	}
 	return nil
+}
+
+// refuseTakenRows refuses new records, structs of the model s, with a has-one
+// or has-many row whose key a stored row has. GORM moves the stored row under
+// the record, and drops what the new one holds. The app may mean to move a row:
+// one that holds what is stored, its owner included, was loaded for that.
+//
+// Only a key that the app gives can be another row's by mistake: a product's
+// variant under the code the user typed. One that names its owner can't.
+func refuseTakenRows(tx *gorm.DB, s *schema.Schema, records []reflect.Value) error {
+	ctx := tx.Statement.Context
+	var models []*schema.Schema
+	keyed := map[*schema.Schema]map[string]reflect.Value{}
+	eachInserted(ctx, s, records, true, func(s *schema.Schema, rel *schema.Relationship, _ string, row reflect.Value) bool {
+		if rel == nil || rel.Type != schema.HasOne && rel.Type != schema.HasMany || givesKeys(s) ||
+			slices.ContainsFunc(rel.References, func(ref *schema.Reference) bool { return ref.ForeignKey.PrimaryKey }) {
+			return true
+		}
+		if key := rowKey(ctx, s, row); key != "" {
+			if keyed[s] == nil {
+				models, keyed[s] = append(models, s), map[string]reflect.Value{}
+			}
+			keyed[s][key] = row
+		}
+		return true
+	})
+	for _, model := range models {
+		var values [][]any
+		for _, row := range keyed[model] {
+			value := make([]any, len(model.PrimaryFields))
+			for i, field := range model.PrimaryFields {
+				value[i], _ = field.ValueOf(ctx, row)
+			}
+			values = append(values, value)
+		}
+		column, in := schema.ToQueryValues(clause.CurrentTable, model.PrimaryFieldDBNames, values)
+		stored := reflect.New(reflect.SliceOf(model.ModelType))
+		err := tx.Session(&gorm.Session{SkipHooks: true}).Where(clause.IN{Column: column, Values: in}).Find(stored.Interface()).Error
+		if err != nil {
+			return err
+		}
+		for _, was := range rows(stored.Elem()) {
+			key := rowKey(ctx, model, was)
+			if row, ok := keyed[model][key]; ok && !sameRow(ctx, model, row, was) {
+				return fmt.Errorf("gormdriver: a %s with the key %s is stored already", model.Name, keyText(key))
+			}
+		}
+	}
+	return nil
+}
+
+// sameRow reports whether two rows of the model s hold the same columns.
+func sameRow(ctx context.Context, s *schema.Schema, a, b reflect.Value) bool {
+	for _, field := range s.Fields {
+		if field.DBName == "" {
+			continue
+		}
+		x, _ := field.ValueOf(ctx, a)
+		y, _ := field.ValueOf(ctx, b)
+		if !sameColumnValue(x, y) {
+			return false
+		}
+	}
+	return true
+}
+
+// eachInserted calls visit for each of records, structs of the model s, and
+// with related set for the rows GORM inserts with them, each with the
+// relationship it is in, which is nil for a record, and the path to that:
+// "Lines.Parts.". It stops when visit returns false.
+func eachInserted(ctx context.Context, s *schema.Schema, records []reflect.Value, related bool, visit func(s *schema.Schema, rel *schema.Relationship, path string, row reflect.Value) bool) {
+	// Related records can point back at each other.
+	seen := map[any]bool{}
+	var walk func(s *schema.Schema, rel *schema.Relationship, path string, found []reflect.Value) bool
+	walk = func(s *schema.Schema, rel *schema.Relationship, path string, found []reflect.Value) bool {
+		if s == nil {
+			return true
+		}
+		for _, row := range found {
+			if seen[row.Addr().Interface()] {
+				continue
+			}
+			seen[row.Addr().Interface()] = true
+			if !visit(s, rel, path, row) {
+				return false
+			}
+			if !related {
+				continue
+			}
+			for _, rel := range slices.Concat(s.Relationships.BelongsTo, s.Relationships.HasOne, s.Relationships.HasMany, s.Relationships.Many2Many) {
+				// GORM leaves out a relationship that holds nothing.
+				if _, zero := rel.Field.ValueOf(ctx, row); !zero && !walk(rel.FieldSchema, rel, path+rel.Name+".", rows(rel.Field.ReflectValueOf(ctx, row))) {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	walk(s, nil, "", records)
 }
 
 // saveJoinRows points the record's many-to-many join rows at the related
@@ -184,11 +300,18 @@ func saveJoinRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cur
 	for i, row := range current {
 		values[i] = row.Addr().Interface()
 	}
-	return tx.Model(item.Addr().Interface()).Omit(clause.Associations).Association(rel.Name).Replace(values...)
+	if join := rel.JoinTable; !join.BeforeSave && !join.BeforeCreate && !join.AfterCreate && !join.AfterSave && !hasDeleteHooks(join) {
+		// GORM saves the record once more on the way, which would run its hooks
+		// a second time. A join row with hooks of its own needs them.
+		tx = tx.Session(&gorm.Session{SkipHooks: true})
+	}
+	// Omitting what is under the relationship leaves the related rows as they
+	// are. Omitting the relationship would leave out its join rows too.
+	return tx.Model(item.Addr().Interface()).Omit(rel.Name + ".*").Association(rel.Name).Replace(values...)
 }
 
-// updateRow writes the columns of row that differ from before, within the
-// extra conditions given.
+// updateRow writes the columns of row that differ from before, and what the
+// row's own hooks change with them, within the extra conditions given.
 func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditions []clause.Expression) error {
 	ctx := tx.Statement.Context
 	var changed []string
@@ -198,25 +321,66 @@ func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditi
 		}
 		now, _ := field.ValueOf(ctx, row)
 		was, _ := field.ValueOf(ctx, before)
-		if !reflect.DeepEqual(now, was) {
+		if !sameColumnValue(now, was) {
 			changed = append(changed, field.DBName)
 		}
 	}
 	if len(changed) == 0 {
 		return nil
 	}
-	query := tx.Model(row.Addr().Interface()).Select(changed).Omit(clause.Associations)
+	if s.BeforeSave || s.BeforeUpdate {
+		// A hook may change any column, so all of them are saved.
+		changed = []string{"*"}
+	}
+	query, lookup := tx.Model(row.Addr().Interface()), tx.Where(before.Addr().Interface(), primaryKeys(s)...)
 	if len(conditions) > 0 {
-		query = query.Where(clause.And(conditions...))
+		query, lookup = query.Where(clause.And(conditions...)), lookup.Where(clause.And(conditions...))
 	}
-	result := query.Updates(row.Addr().Interface())
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected != 1 {
-		return fmt.Errorf("row %s %w", rowKey(ctx, s, row), driver.ErrNotFound)
+	result := query.Select(changed).Omit(clause.Associations).Updates(row.Addr().Interface())
+	if found, err := updated(result, lookup, row.Type()); err != nil {
+		return err
+	} else if !found {
+		return fmt.Errorf("row %s %w", keyText(rowKey(ctx, s, row)), driver.ErrNotFound)
 	}
 	return nil
+}
+
+// sameColumnValue reports whether now and was write the same value to a
+// column. A time is the instant it names: a form decodes one in the app's
+// zone, and a database driver reads it back in another, which is no change.
+// A value that writes itself (sql.NullTime) is compared by what it writes.
+func sameColumnValue(now, was any) bool {
+	if reflect.DeepEqual(now, was) {
+		return true
+	}
+	if a, ok := now.(sqldriver.Valuer); ok {
+		if b, ok := was.(sqldriver.Valuer); ok {
+			x, errA := a.Value()
+			y, errB := b.Value()
+			if errA != nil || errB != nil {
+				return false
+			}
+			if reflect.DeepEqual(x, y) {
+				return true
+			}
+			now, was = x, y
+		}
+	}
+	a, okA := instantOf(now)
+	b, okB := instantOf(was)
+	return okA && okB && a.Equal(b)
+}
+
+func instantOf(v any) (time.Time, bool) {
+	switch t := v.(type) {
+	case time.Time:
+		return t, true
+	case *time.Time:
+		if t != nil {
+			return *t, true
+		}
+	}
+	return time.Time{}, false
 }
 
 // setOwner points row's foreign key at the record item.
@@ -236,12 +400,22 @@ func setOwner(ctx context.Context, rel *schema.Relationship, item, row reflect.V
 	return nil
 }
 
-// rowKey returns row's primary key as one string, or "" when it is zero.
+// givesKeys reports whether the database gives rows of s their keys, or a part
+// of them: it numbers them, or has a default for them.
+func givesKeys(s *schema.Schema) bool {
+	return slices.ContainsFunc(s.PrimaryFields, func(field *schema.Field) bool { return field.HasDefaultValue })
+}
+
+// rowKey returns row's primary key as one string, or "" when it is zero or
+// the database has yet to give its part.
 func rowKey(ctx context.Context, s *schema.Schema, row reflect.Value) string {
 	parts := make([]string, 0, len(s.PrimaryFields))
 	allZero := true
 	for _, field := range s.PrimaryFields {
 		value, zero := field.ValueOf(ctx, row)
+		if zero && field.HasDefaultValue {
+			return ""
+		}
 		if !zero {
 			allZero = false
 		}
@@ -251,6 +425,20 @@ func rowKey(ctx context.Context, s *schema.Schema, row reflect.Value) string {
 		return ""
 	}
 	return strings.Join(parts, "\x00")
+}
+
+// primaryKeys are the fields of s's key, as a condition on a struct names them.
+func primaryKeys(s *schema.Schema) []any {
+	names := make([]any, len(s.PrimaryFields))
+	for i, field := range s.PrimaryFields {
+		names[i] = field.Name
+	}
+	return names
+}
+
+// keyText is a row's key as an error shows it.
+func keyText(key string) string {
+	return strings.ReplaceAll(key, "\x00", ", ")
 }
 
 // sameKey compares a key with a foreign key, which may be held as a pointer

@@ -100,6 +100,34 @@ func TestSanitizeFEID(t *testing.T) {
 	}
 }
 
+// A form widget and a modal's form draw their own ids, as their definition may
+// be on the page too.
+func TestRedraw(t *testing.T) {
+	t.Parallel()
+	random, prefixed, chosen := id.NewFEIDable(), id.NewFEIDable(), id.NewFEIDable()
+	prefixed.SetFEIDPrefix("events")
+	chosen.SetFEID("events-list")
+	for _, f := range []*id.FEIDable{random, prefixed, chosen} {
+		before := f.GetFEID()
+		f.Redraw()
+		if kept := f.GetFEID() == before; kept != (f == chosen) {
+			t.Errorf("%q became %q", before, f.GetFEID())
+		}
+	}
+	if !strings.HasPrefix(random.GetFEID(), "iridium-") || !strings.HasPrefix(prefixed.GetFEID(), "events-") {
+		t.Errorf("drawn again without their prefixes: %q, %q", random.GetFEID(), prefixed.GetFEID())
+	}
+
+	// The id an app computes stays, and so does its fallback's prefix.
+	computed := id.NewFEIDable()
+	computed.SetFEIDFn(func(*ctxbase.Context) (string, error) { return "from-fn", nil })
+	computed.Redraw()
+	c := ctxbase.NewContext(httptest.NewRequest(http.MethodGet, "/x", nil), nil)
+	if got := computed.ResolveFEID(&c); got != "from-fn" {
+		t.Errorf("the computed id became %q", got)
+	}
+}
+
 func TestResolveFEID_Precedence(t *testing.T) {
 	t.Parallel()
 	const static = "iridium-static"

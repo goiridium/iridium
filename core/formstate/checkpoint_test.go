@@ -3,6 +3,7 @@ package formstate_test
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -184,6 +185,56 @@ func TestCheckpointSupportsTwoReadOnlyRotationKeysAndRejectsOversizedPlaintext(t
 	}
 	if _, err := smallCodec.SealAt(large, binding, now); !errors.Is(err, formstate.ErrTooLarge) {
 		t.Fatalf("expected bounded seal failure, got %v", err)
+	}
+}
+
+// A save asks CheckSize before it stores the record, and seals its answer after.
+// The two have to agree, whichever limit a draft is over.
+func TestCheckSizeAnswersAsSealDoes(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0)
+	binding := formstate.Binding{FormID: "profile", RouteFamily: "/users", SessionID: "session-a", Operation: "edit", RecordID: "42", FEID: "profile-1", DraftID: "draft-1"}
+	for name, limits := range map[string]formstate.Limits{
+		"MaxPlaintextBytes":    {MaxPlaintextBytes: 1000, MaxEncodedTokenBytes: 4000},
+		"MaxEncodedTokenBytes": {MaxPlaintextBytes: 1999, MaxEncodedTokenBytes: 2000},
+	} {
+		t.Run(name, func(t *testing.T) {
+			codec, err := formstate.NewCodec(formstate.Config{
+				Active: formstate.Key{ID: "k1", Material: bytes.Repeat([]byte{1}, 32)}, TokenLifetime: time.Hour, DraftLifetime: 4 * time.Hour,
+				Limits: limits, Clock: func() time.Time { return now },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			opened := formstate.NewWithIdentity(bindingToIdentity(binding))
+			if err := opened.SetSubmissionContract(formstate.SubmissionContract{SchemaVersion: formstate.SubmissionContractVersion}); err != nil {
+				t.Fatal(err)
+			}
+			token, err := codec.SealAt(opened, binding, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			refused := 0
+			for length := range 2000 {
+				state, err := codec.OpenAt(token, binding, now)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := state.SetPresent("text", []string{strings.Repeat("x", length)}); err != nil {
+					t.Fatal(err)
+				}
+				checked := codec.CheckSize(state)
+				_, sealed := codec.SealAt(state, binding, now)
+				if fmt.Sprint(checked) != fmt.Sprint(sealed) {
+					t.Fatalf("a text of %d bytes: CheckSize says %v, Seal %v", length, checked, sealed)
+				}
+				if errors.Is(checked, formstate.ErrTooLarge) && strings.Contains(checked.Error(), name) {
+					refused++
+				}
+			}
+			if refused == 0 || refused == 2000 {
+				t.Errorf("%d of 2000 drafts are over %s, want some", refused, name)
+			}
+		})
 	}
 }
 

@@ -8,10 +8,11 @@ templ ConfirmDialog() {
 					<h2 id="confirm-title" x-text="title" class="text-lg font-semibold"></h2>
 					<p id="confirm-message" x-text="message" class="text-sm text-foreground mt-2 whitespace-pre-line"></p>
 				</header>
-				<footer class="flex justify-end space-x-2">
+				<footer>
 					<button type="button" class="ir-btn-outline" @click.stop="cancel" x-text="cancelLabel" x-show="!singleOption"></button>
 					// The dialog opens on the proceed button, so Enter confirms.
-					<button type="button" class="ir-btn-primary" @click.stop="proceed" x-text="proceedLabel" autofocus></button>
+					// It says the action's label, which wraps when it's long.
+					<button type="button" class="ir-btn-primary h-auto min-h-9 shrink whitespace-normal" @click.stop="proceed" x-text="proceedLabel" autofocus></button>
 				</footer>
 			</article>
 		</dialog>

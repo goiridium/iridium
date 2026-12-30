@@ -2,10 +2,11 @@ package table
 
 import (
 	"reflect"
+	"slices"
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
-	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -17,13 +18,16 @@ func usesClientTablePersistence[T core.Model](definition *TableDefinition[T], ct
 func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition *TableDefinition[T], feID string) {
 	incomingIsExplicit := request.HasTableStateForTable(ctx.Request, feID)
 	state := request.NewTableRequestForTable(ctx.Request, feID)
-	persist := definition.PersistBool.Get(&ctx.Table)
+	// A live refresh and a "Select all" ask about what the table shows, which
+	// was saved when it changed: there is nothing to load or save.
+	asShown := isSelectionRequest(ctx.Request) || (incomingIsExplicit && isLiveRefreshRequest(ctx.Request))
+	persist := !asShown && definition.PersistBool.Get(&ctx.Table)
 	var persistedState *request.TableRequest
 
 	if persist && definition.LoadTableStateFn != nil {
 		if loaded, err := definition.LoadTableStateFn(&ctx.Table, feID); err != nil {
 			// Persistence must never prevent a table from rendering.
-			logger.Error("Unable to load persisted table state: %v", err)
+			report.Failed(ctx.Request, "loading the persisted table state", err)
 		} else if loaded != nil {
 			normalized := request.NormalizeTableRequest(*loaded)
 			// A stored page size counts as chosen even when the store only
@@ -36,18 +40,21 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 		}
 	}
 
-	if !state.PerPageSet {
-		state.PerPage = defaultPerPage(definition.PaginationPerPageArr.Get(&ctx.Table))
+	sizes := perPageSizes(definition.PaginationPerPageArr.Get(&ctx.Table))
+	if !state.PerPageSet || !slices.Contains(sizes, state.PerPage) {
+		state.PerPage, state.PerPageSet = sizes[0], false
 	}
 	state = request.NormalizeTableRequest(state)
 	ctx.TableRequest = state
-	state = lockDisabledFilters(ctx, definition, state)
+	resolvedFilters := definition.ResolveFilters(ctx).Values()
+	state = lockDisabledFilters(resolvedFilters, state)
 	if definition.OnTableRequestFn != nil {
 		// The hook is app code: bound what it returns, but keep every filter
 		// it and the disabled-filter lock set.
 		state = request.BoundTableRequest(definition.OnTableRequestFn(&ctx.Table, state))
 	}
 	state = limitTableSorts(state, definition.MultiSortBool.Get(&ctx.Table))
+	state = dropUnofferedFilterValues(resolvedFilters, state)
 	ctx.TableRequest = state
 
 	if persist && incomingIsExplicit && (persistedState == nil || !sameTableState(*persistedState, state)) {
@@ -56,7 +63,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 			return
 		}
 		if err := saver(&ctx.Table, feID, state); err != nil {
-			logger.Error("Unable to save persisted table state: %v", err)
+			report.Failed(ctx.Request, "saving the persisted table state", err)
 		}
 	}
 }
@@ -66,9 +73,9 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 // value when it has none. The user can't change a disabled filter, so a value
 // for it can only come from an edited URL or a crafted request, and a disabled
 // filter is how a table keeps a user to one scope.
-func lockDisabledFilters[T core.Model](ctx *ctxdriver.Column, definition *TableDefinition[T], state request.TableRequest) request.TableRequest {
+func lockDisabledFilters[T core.Model](resolved []filters.ITableFilter[T], state request.TableRequest) request.TableRequest {
 	var locked []request.TableFilter
-	for _, f := range definition.ResolveFilters(ctx).Values() {
+	for _, f := range resolved {
 		if isDisabledFilter(f) {
 			values := disabledFilterValues(f)
 			locked = append(locked, request.TableFilter{
@@ -102,6 +109,46 @@ func lockDisabledFilters[T core.Model](ctx *ctxdriver.Column, definition *TableD
 	return state
 }
 
+// dropUnofferedFilterValues removes the values a select or tab filter doesn't
+// offer this request, and a filter left with none, as the query does. A link
+// or a stored state naming one would otherwise show it chosen, in the
+// filter and its chip, over rows it doesn't filter.
+func dropUnofferedFilterValues[T core.Model](resolved []filters.ITableFilter[T], state request.TableRequest) request.TableRequest {
+	offered := make(map[string]filters.IOfferedValues, len(resolved))
+	for _, f := range resolved {
+		if o, ok := any(f).(filters.IOfferedValues); ok && !isDisabledFilter(f) {
+			offered[f.GetKey()] = o
+		}
+	}
+	if len(offered) == 0 {
+		return state
+	}
+	kept := make([]request.TableFilter, 0, len(state.Filters))
+	for _, f := range state.Filters {
+		if o, ok := offered[f.Name]; ok {
+			f.Values = slices.DeleteFunc(slices.Clone(f.Values), func(value string) bool { return !o.Offers(value) })
+			if len(f.Values) == 0 {
+				continue
+			}
+		}
+		kept = append(kept, f)
+	}
+	state.Filters = kept
+	return state
+}
+
+// normalizeFilterValues returns the values a filter's driver gets: each as
+// the filter normalizes it, leaving out those it makes empty.
+func normalizeFilterValues(f filters.INormalizedValues, values []string) []string {
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		if value = f.NormalizeValue(value); value != "" {
+			out = append(out, value)
+		}
+	}
+	return out
+}
+
 // isDisabledFilter reports whether a resolved filter is disabled for this
 // request.
 func isDisabledFilter(f filters.ITableFilterView) bool {
@@ -123,13 +170,22 @@ func sameTableState(a, b request.TableRequest) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-// defaultPerPage is the page size a table shows until the user picks one: the
-// first configured option, or 10 when there are none.
-func defaultPerPage(options []uint) int {
-	if len(options) == 0 || options[0] == 0 {
-		return 10
+// perPageSizes are the page sizes a table with these options shows. The first
+// is the default, which it shows until the user picks another: the first
+// option, or 10 when there are none.
+func perPageSizes(options []uint) []int {
+	sizes := []int{10}
+	for i, option := range options {
+		size := int(min(option, uint(request.MaxPerPage)))
+		switch {
+		case size == 0:
+		case i == 0:
+			sizes[0] = size
+		default:
+			sizes = append(sizes, size)
+		}
 	}
-	return int(min(options[0], uint(request.MaxPerPage)))
+	return sizes
 }
 
 func limitTableSorts(state request.TableRequest, multiSort bool) request.TableRequest {

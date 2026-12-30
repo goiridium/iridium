@@ -46,6 +46,10 @@ func (ic *IconColumn) Component() templ.Component {
 		if iconObj != nil && len(ic.ComponentAttributeMap) != 0 {
 			iconObj = withAttributes(iconObj, csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap))
 		}
+		// The icon is all the cell shows, and its tooltip says what it means.
+		if iconObj != nil && ic.CellTooltipStr != "" && !blocks.HasName(iconObj.AttributesMap) {
+			iconObj = withAttributes(iconObj, templ.Attributes{"role": "img", "aria-label": ic.CellTooltipStr})
+		}
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()

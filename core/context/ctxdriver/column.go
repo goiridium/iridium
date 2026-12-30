@@ -20,6 +20,8 @@ type Table struct {
 // column's LabelFn: the table's context and what a column needs to render.
 type Column struct {
 	Table
+	// TableInlineUpdateRoute is where an edit in one of the table's cells is
+	// posted, with the cell's {column} and row {id} left to fill in.
 	TableInlineUpdateRoute string
 	PaginationWindow       *PaginationWindow
 }

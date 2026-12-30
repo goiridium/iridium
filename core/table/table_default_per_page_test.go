@@ -59,6 +59,25 @@ func TestTableUsesFirstPerPageOptionByDefault(t *testing.T) {
 		}
 	})
 
+	// A link or a stored state can ask for a size the page-size select doesn't
+	// offer.
+	t.Run("a size the table doesn't offer", func(t *testing.T) {
+		body := responseBody(t, serveTable(t, perPageTable(40), "/events/table/data?per_page=7"))
+		if got := strings.Count(body, "data-row-id="); got != 25 {
+			t.Fatalf("rows = %d, want the default page size of 25", got)
+		}
+
+		definition := perPageTable(80).
+			Persist().
+			LoadTableStateUsing(func(*ctxdriver.Table, string) (*request.TableRequest, error) {
+				return &request.TableRequest{Page: 1, PerPage: 60}, nil
+			})
+		body = responseBody(t, serveTable(t, definition, "/events/table/data"))
+		if got := strings.Count(body, "data-row-id="); got != 25 {
+			t.Fatalf("a stored size: rows = %d, want the default page size of 25", got)
+		}
+	})
+
 	t.Run("page render", func(t *testing.T) {
 		defaults.RegisterDefaultViews()
 		request := httptest.NewRequest(http.MethodGet, "/events", nil)
@@ -71,7 +90,7 @@ func TestTableUsesFirstPerPageOptionByDefault(t *testing.T) {
 		if got := strings.Count(markup, "data-row-id="); got != 25 {
 			t.Fatalf("rows = %d, want the default page size of 25", got)
 		}
-		for _, want := range []string{`"defaultPerPage":25`, `"perPage":25`} {
+		for _, want := range []string{`"defaultPerPage":25`, `"perPageSizes":[25,10,50]`, `"perPage":25`} {
 			if !strings.Contains(markup, want) {
 				t.Fatalf("table config is missing %s", want)
 			}

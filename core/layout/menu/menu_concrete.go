@@ -2,9 +2,10 @@ package menu
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/view/core/field/layout"
 )
 
@@ -78,6 +79,31 @@ func groupMenuActions(menuActions []*actions.MenuActionConcrete) []layout.IViewM
 	return menuGroups
 }
 
+// GetItemShortcuts returns the shortcuts of the items a click can run or open,
+// those of its submenus included. The menu's trigger answers for them, as the
+// items are in the page only while the menu is open.
+func (mc *MenuConcrete) GetItemShortcuts() []*shortcuts.Shortcut {
+	return itemShortcuts(mc.MenuActions)
+}
+
+func itemShortcuts(items []*actions.MenuActionConcrete) []*shortcuts.Shortcut {
+	var found []*shortcuts.Shortcut
+	for _, item := range items {
+		if item == nil || item.GetButtonBlock() == nil {
+			continue
+		}
+		button := item.GetButtonBlock()
+		if button.IsHidden() || button.IsDisabled() {
+			continue
+		}
+		if shortcut := button.GetShortcut(); shortcut != nil && shortcut.Key != "" {
+			found = append(found, shortcut)
+		}
+		found = append(found, itemShortcuts(item.Children)...)
+	}
+	return found
+}
+
 // submenuItem shows a submenu trigger to the menu view: its button opens
 // the panel of its items' groups.
 type submenuItem struct {
@@ -125,5 +151,5 @@ func (mc *MenuConcrete) ShouldHideAvatar() bool {
 }
 
 func (mc *MenuConcrete) Component() templ.Component {
-	return registry.MustResolveTypedView(views.Menu, mc)
+	return registry.MustResolveTypedView(viewname.Menu, mc)
 }

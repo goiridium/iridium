@@ -47,7 +47,7 @@ templ (s *Card) Component() {
         if !s.NoHeaderBool {
             <header data-form-card-header
                 if canCollapse {
-                    @click.shift="toggle"
+                    @click.shift="toggleFromHeader"
                 }
 
             >

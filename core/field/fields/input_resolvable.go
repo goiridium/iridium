@@ -32,6 +32,8 @@ type InputResolvable[T core.Model] struct {
 	// numberState is the number the field's state must read as; see
 	// setNumberState.
 	numberState numberState
+	// KeepSpacesBool saves the spaces around the text as typed.
+	KeepSpacesBool tools.Resolvable[*ctxform.Field[T], bool]
 }
 
 func NewInput[T core.Model](name string) *InputResolvable[T] {
@@ -89,6 +91,22 @@ func (ir *InputResolvable[T]) VisualPassword(on ...bool) *InputResolvable[T] {
 // current request.
 func (ir *InputResolvable[T]) VisualPasswordFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.VisualPasswordBool, fn)
+	return ir
+}
+
+// KeepSpaces saves the spaces around the text as they were typed. By default
+// a text input drops them, before its rules run: Required refuses a box of
+// spaces, and MinLength counts what is saved. A password's always stay
+// (Password, VisualPassword), as do a TextArea's, and those of a stored value
+// the user leaves alone.
+func (ir *InputResolvable[T]) KeepSpaces(on ...bool) *InputResolvable[T] {
+	tools.SetFieldValue(&ir.KeepSpacesBool, len(on) == 0 || on[0])
+	return ir
+}
+
+// KeepSpacesFn is the per-request variant of KeepSpaces.
+func (ir *InputResolvable[T]) KeepSpacesFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *InputResolvable[T] {
+	tools.SetFieldValue(&ir.KeepSpacesBool, fn)
 	return ir
 }
 
@@ -188,15 +206,19 @@ func (ir *InputResolvable[T]) NumericStepFn(step func(ctx *ctxform.Field[T]) (fl
 	return ir
 }
 
-// Autocomplete includes the html 'autocomplete' attribute to the input element.
-func (ir *InputResolvable[T]) Autocomplete(on ...bool) *InputResolvable[T] {
-	tools.SetFieldValue(&ir.AutocompleteBool, len(on) == 0 || on[0])
+// Autocomplete tells browsers and password managers what the input holds, in the autofill tokens of its
+// autocomplete attribute: Autocomplete("username"), Autocomplete("shipping", "street-address"). Without tokens
+// it lets the browser fill the input in as it sees fit ("on"); Autocomplete("off"), the default, asks it not to.
+// An autocomplete of your own in Attributes takes its place.
+func (ir *InputResolvable[T]) Autocomplete(tokens ...string) *InputResolvable[T] {
+	tools.SetFieldValue(&ir.AutocompleteStr, bfield.Autocomplete(tokens...))
 	return ir
 }
 
-// AutocompleteFn is a callback alias for Autocomplete
-func (ir *InputResolvable[T]) AutocompleteFn(value func(ctx *ctxform.Field[T]) (bool, error)) *InputResolvable[T] {
-	tools.SetFieldValue(&ir.AutocompleteBool, value)
+// AutocompleteFn is the per-request variant of Autocomplete. It returns the attribute: "on", "off" or the
+// tokens with a space between them; "" is the default, off.
+func (ir *InputResolvable[T]) AutocompleteFn(value func(ctx *ctxform.Field[T]) (string, error)) *InputResolvable[T] {
+	tools.SetFieldValue(&ir.AutocompleteStr, value)
 	return ir
 }
 
@@ -375,12 +397,14 @@ func (ir *InputResolvable[T]) MinValueFn(val func(ctx *ctxform.Field[T]) (float6
 
 func (ir *InputResolvable[T]) Length(length int) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	ir.FieldNode().SetMaxLength(length)
 	tools.SetFieldValue(&ir.MinLengthInt, length)
 	return ir
 }
 
 func (ir *InputResolvable[T]) LengthFn(length func(ctx *ctxform.Field[T]) (int, error)) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	ir.FieldNode().SetMaxLength(0)
 	tools.SetFieldValue(&ir.MinLengthInt, length)
 	return ir
 }
@@ -395,13 +419,18 @@ func (ir *InputResolvable[T]) MinLengthFn(length func(ctx *ctxform.Field[T]) (in
 	return ir
 }
 
+// MaxLength is the most characters the input takes. A form takes at most
+// FormStateLimits.MaxStringBytes of one value (64 KB unless the app's config
+// says otherwise), so a longer limit stops the app as it starts.
 func (ir *InputResolvable[T]) MaxLength(length int) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	ir.FieldNode().SetMaxLength(length)
 	return ir
 }
 
 func (ir *InputResolvable[T]) MaxLengthFn(length func(ctx *ctxform.Field[T]) (int, error)) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	ir.FieldNode().SetMaxLength(0)
 	return ir
 }
 
@@ -428,6 +457,7 @@ func (ir *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		patternRule:             ir.patternRule,
 		integerBool:             ir.integerBool,
 		numberState:             ir.numberState,
+		KeepSpacesBool:          ir.KeepSpacesBool,
 	}
 }
 
@@ -497,7 +527,8 @@ func (r *InputResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Dur
 	return r
 }
 
-// Label allows you to set a custom label for your field.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName, "City" for Address.City.
 func (r *InputResolvable[T]) Label(label string) *InputResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
@@ -955,6 +986,25 @@ func (ir *InputResolvable[T]) Single() *InputResolvable[T] {
 func (ir *InputResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("SingleFn", fn), rules.Single()))
 	return ir
+}
+
+// Unique fails when another record has this field's value ("This value is
+// already taken"). The form's driver looks for one on every save, and when a
+// live update brings a new value. The record being edited and an empty value
+// don't count. Text is compared as the driver compares it: SQLite and Postgres
+// tell upper and lower case apart, MySQL usually doesn't.
+//
+// It tells the user, but can't promise: two people may save one value at the
+// same time, and a record outside the driver's scope (another tenant's, a
+// deleted one) isn't seen. Keep the column's unique index, whose refusal shows
+// the general error.
+//
+// The field must be a column of the form's model holding one text, number or
+// bool, and the form needs a driver; otherwise the app doesn't start.
+func (r *InputResolvable[T]) Unique() *InputResolvable[T] {
+	r.FieldNode().SetUnique()
+	r.CustomValidationRulesArr = append(r.CustomValidationRulesArr, rules.Unique[T]())
+	return r
 }
 
 // ValidateFn adds a custom validator to this field. The text of the error it

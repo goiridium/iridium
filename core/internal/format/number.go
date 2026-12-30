@@ -43,12 +43,25 @@ func Number(value, locale string) string {
 	return out
 }
 
-func localDigits(printer *message.Printer, digits string) string {
-	var b strings.Builder
-	for _, r := range digits {
-		b.WriteString(printer.Sprintf("%d", r-'0'))
+// Digits writes the digits of text the way locale's numbers do.
+func Digits(text, locale string) string {
+	tag, err := language.Parse(locale)
+	if err != nil {
+		return text
 	}
-	return b.String()
+	return localDigits(message.NewPrinter(tag), text)
+}
+
+// localDigits replaces the digits 0 to 9 in text with those of printer's
+// locale. Unicode has the ten digits of a script in a row.
+func localDigits(printer *message.Printer, text string) string {
+	zero := []rune(printer.Sprintf("%d", 0))[0]
+	return strings.Map(func(r rune) rune {
+		if r < '0' || r > '9' {
+			return r
+		}
+		return zero + r - '0'
+	}, text)
 }
 
 func isDigits(s string) bool {

@@ -3,9 +3,9 @@ package columns
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type IconColumnInstance[T core.Model] struct {
@@ -14,7 +14,7 @@ type IconColumnInstance[T core.Model] struct {
 }
 
 func (ici *IconColumnInstance[T]) Component() templ.Component {
-	return instanceView(views.IconColumn, ici, (*IconColumnInstance[T]).cell)
+	return instanceView(viewname.IconColumn, ici, (*IconColumnInstance[T]).cell)
 }
 
 // cell returns the column's cell, as an icon column's view renders it.

@@ -5,14 +5,15 @@ import (
 
 	"github.com/goiridium/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 // BadgeVariant is a badge's built-in style, the same as a badge column's.
@@ -84,6 +85,22 @@ func (d *BadgeResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	})
 }
 
+// Options shows the label of the option whose key is the value, for a field
+// that stores a key: the options its select offers. A value that isn't among
+// them is shown as it is. VariantFn, ColorFn and IconFn still get the stored
+// value, FormatFn's text wins over a label, and a StateFn's answer is looked
+// up too.
+func (d *BadgeResolvable[T]) Options(options []collections.Pair[string, string]) *BadgeResolvable[T] {
+	d.setOptions(options)
+	return d
+}
+
+// OptionsFn is the callback variant of Options.
+func (d *BadgeResolvable[T]) OptionsFn(options func(ctx *ctxform.Field[T]) ([]collections.Pair[string, string], error)) *BadgeResolvable[T] {
+	d.setOptionsFn(options)
+	return d
+}
+
 // Variant sets every badge's built-in style (BadgePrimary without one).
 func (d *BadgeResolvable[T]) Variant(variant BadgeVariant) *BadgeResolvable[T] {
 	tools.SetFieldValue(&d.variant, variant)
@@ -144,7 +161,7 @@ func (b *BadgeConcrete) Component() templ.Component {
 	if b.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.DisplayBadge, b)
+	return registry.MustResolveTypedView(viewname.DisplayBadge, b)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -163,7 +180,8 @@ func (d *BadgeResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &c
 }
 
-// Label sets the field's label. Without one, the label is the field's name.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName.
 func (d *BadgeResolvable[T]) Label(label string) *BadgeResolvable[T] {
 	d.custom.Label(label)
 	return d

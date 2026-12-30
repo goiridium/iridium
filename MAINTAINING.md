@@ -77,8 +77,9 @@ npx playwright test --project=chromium            # each worker starts its own e
   port, with its own database and stored files (`test/e2e/fixtures.ts`). A spec that writes a file the server reads
   or uploads uses `e2eFilesRoot()` or `e2eTempPath()`, never a fixed path in the temp directory, or workers clash.
 - **Firefox and WebKit:** they run a subset of specs (`form`, `live_latency`, `live_widgets`,
-  `table_column_widths`, and `alpine_morph`, `fresh_form`, `infinite_scrollbar`, `modal_form` and `nav_orientation`
-  in WebKit only); see `playwright.config.ts`.
+  `table_column_widths`, and `alpine_morph`, `app_scripts`, `fresh_form`, `infinite_scrollbar`, `key_value`,
+  `menu_keys`, `modal_form`, `nav_orientation`, `new_build` and `table_selection` in WebKit only); see
+  `playwright.config.ts`.
 - **Flakes:** "flaky" is not a root cause. Every flake fixed in the audit hid a real bug, such as an endless reload
   loop or a lost upload.
 
@@ -116,6 +117,12 @@ These were each a real bug at some point.
 - **CSP mode** means nonces, no inline handlers and Alpine's CSP build:
   - no template literals or globals such as `Object` in view expressions;
   - logic goes in component methods.
+  - an element's use of htmx, and the script htmx runs, are decided by the markup the server sent
+    (`static/js/utils/nonce_guard.js`). No Alpine expression may write or read the nonce
+    (`static/js/utils/alpine_csp.js`), and a component gives it only to a toast's elements that carry the nonce the
+    server rendered the toast with (`static/js/utils/toast_markup.js`);
+  - on an update of Alpine or htmx, check both files against what they wrap: Alpine's list of refused names, and the
+    function bodies htmx builds from its attributes.
 - **htmx 4 and Alpine:**
   - after a request's source element is detached, htmx sends its events to `document`; listen through
     `static/js/utils/htmx_events.js`;
@@ -160,7 +167,8 @@ These were each a real bug at some point.
   audits, finding IDs, reviews or prompts in code comments.
 - **Section headers in code:** a single line, `// Name //`.
 - **Commit messages:** say what changed and why, and name the failure the test reproduces.
-- **Every user-facing string** goes through `i18n`.
+- **Every user-facing string** goes through `i18n`, and a count in one through `internal/count` (`formatCount` in
+  the browser).
 
 ## Known open items
 

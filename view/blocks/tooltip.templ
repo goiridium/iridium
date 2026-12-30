@@ -32,6 +32,8 @@ templ tooltip(text string, delay string) {
 	</span>
 }
 
+// TooltipTarget shows a tooltip beside its trigger, placed in the page with it,
+// as a table's active filters do.
 templ TooltipTarget(text string, wrapperClass string) {
 	<span
 		class={ wrapperClass }
@@ -41,6 +43,23 @@ templ TooltipTarget(text string, wrapperClass string) {
 	>
 		{ children... }
 		@tooltipContent(text)
+	</span>
+}
+
+// MenuTooltipTarget shows the tooltip of a menu's item. It opens beside the
+// item, not in <body>, where it would open beneath the menu and stay up once
+// the menu closed, and is fixed to the window, so the menu's scrolling panel
+// doesn't cut it off. Menus open in <body>: inside a table, or another
+// element with a container-type, a fixed tooltip opens away from its trigger.
+templ MenuTooltipTarget(text string, wrapperClass string) {
+	<span
+		class={ wrapperClass }
+		x-data="global_tooltip"
+		data-tooltip-delay={ defaultTooltipDelayMilliseconds }
+		x-ref="tooltipTrigger"
+	>
+		{ children... }
+		@menuTooltipContent(text)
 	</span>
 }
 
@@ -81,6 +100,7 @@ templ teleportedTooltip(text string, hoverable bool) {
 			<div
 				x-anchor.top.shift.offset.8="$refs.tooltipTrigger"
 				if hoverable {
+					data-tooltip-hoverable="true"
 					@mouseenter="keepOpen"
 					@mouseleave="leave"
 				}
@@ -147,4 +167,23 @@ templ tooltipContent(text string) {
 	>
 		{ text }
 	</div>
+}
+
+// menuTooltipContent is laid out, sized and placed as a tooltip in <body> is,
+// but fixed beside its trigger. Floating UI, which places it, takes an element
+// with a container-type for the box a fixed element is placed in, as browsers
+// no longer do, so it is only for triggers outside one.
+templ menuTooltipContent(text string) {
+	<template x-if="rendered">
+		<div
+			x-anchor.fixed.top.shift.offset.8="$refs.tooltipTrigger"
+			data-state="closed"
+			:data-state="open ? 'open' : 'closed'"
+			:style="tooltipStyle()"
+			class="ir-tooltip"
+			role="tooltip"
+		>
+			{ text }
+		</div>
+	</template>
 }

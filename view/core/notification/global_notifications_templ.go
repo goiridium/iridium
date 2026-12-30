@@ -41,20 +41,20 @@ func NotificationCentre() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<ul x-data=\"global_notifications\" @set-toasts-layout.window=\"handleSetLayout\" @toast-default-position.window=\"handleDefaultPosition\" @toast-burn.window=\"handleBurnEvent\" @toast-show.window=\"showToast\" @notify.window=\"handleNotify\" @pointerenter=\"setHovered\" @pointerleave=\"clearHovered\" class=\"ir-toast-container\" aria-live=\"polite\" data-default-position=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<ul x-data=\"global_notifications\" @set-toasts-layout.window=\"handleSetLayout\" @toast-default-position.window=\"handleDefaultPosition\" @toast-burn.window=\"handleBurnEvent\" @toast-show.window=\"showToast\" @notify.window=\"handleNotify\" @htmx:after:request.document=\"noteAnswer\" @pagehide.window=\"carryOver\" @pointerenter=\"setHovered\" @pointerleave=\"clearHovered\" class=\"ir-toast-container\" aria-live=\"polite\" data-default-position=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(defaultToastPosition(ctx)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 32, Col: 56}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 34, Col: 56}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" :class=\"positionClass\" :data-toast-stacking=\"stackingAttr\" :data-toast-active=\"hasActiveToasts\" :data-toast-position=\"position\" x-cloak><template x-for=\"(toast, index) in toasts\" :key=\"toast.id\"><li :id=\"toast.id\" x-data=\"global_toast_item\" @pointerenter=\"setToastHovered\" @pointerleave=\"clearToastHovered\" @pointerdown=\"startSwipe\" @pointermove=\"trackSwipe\" @pointerup=\"finishSwipe\" @pointercancel=\"cancelSwipe\" class=\"ir-toast-item\"><span class=\"ir-toast-content\" :data-toast-type=\"toast.type\" :data-toast-padding=\"paddingAttr\" :data-has-close=\"!!toast.dismissable\" @click.shift=\"shiftDismiss\"><template x-if=\"!toast.html\"><div class=\"ir-toast-body\"><template x-if=\"toast.type!='default'\"><div class=\"ir-toast-icon\" :data-toast-type=\"toast.type\"><template x-if=\"toast.type=='success'\"><div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" :class=\"positionClass\" :data-toast-stacking=\"stackingAttr\" :data-toast-active=\"hasActiveToasts\" :data-toast-position=\"position\" x-cloak><template x-for=\"(toast, index) in toasts\" :key=\"toast.id\"><li :id=\"toast.id\" x-data=\"global_toast_item\" @pointerenter=\"setToastHovered\" @pointerleave=\"clearToastHovered\" @pointerdown=\"startSwipe\" @pointermove=\"trackSwipe\" @pointerup=\"finishSwipe\" @pointercancel=\"cancelSwipe\" class=\"ir-toast-item\"><span class=\"ir-toast-content\" :role=\"announcedAs\" :data-toast-type=\"toast.type\" :data-toast-padding=\"paddingAttr\" :data-has-close=\"!!toast.dismissable\" @click.shift=\"shiftDismiss\"><template x-if=\"!toast.html\"><div class=\"ir-toast-body\"><template x-if=\"toast.type!='default'\"><div class=\"ir-toast-icon\" :data-toast-type=\"toast.type\"><template x-if=\"toast.type=='success'\"><div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -86,20 +86,46 @@ func NotificationCentre() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div></template></div></template><div class=\"ir-toast-details\"><div class=\"ir-toast-header\"><p class=\"ir-toast-message\" x-text=\"toast.message\"></p></div><p x-show=\"toast.description\" class=\"ir-toast-description\" x-text=\"toast.description\"></p></div></div></template><template x-if=\"toast.html\"><div x-safe-html=\"toast.html\"></div></template><template x-if=\"!!toast.dismissable\"><button type=\"button\" aria-label=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div></template></div></template><div class=\"ir-toast-details\"><div class=\"ir-toast-header\"><p class=\"ir-toast-message\" x-text=\"toast.message\"></p></div><p x-show=\"toast.description\" class=\"ir-toast-description\" x-text=\"toast.description\"></p><template x-if=\"toast.signInURL\"><div class=\"ir-notification-action-buttons\"><a :href=\"toast.signInURL\" target=\"_blank\" class=\"ir-btn-sm-outline\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var3 string
-		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(i18n.T(ctx, "ui.notifications.dismiss")).Resolve(ctx)
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "ui.example.login"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 94, Col: 75}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 90, Col: 130}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" @click.stop=\"dismiss\" class=\"ir-toast-close\" :class=\"closeButtonClass\"><svg class=\"ir-toast-close-icon\" fill=\"currentColor\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\"><path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\"></path></svg></button></template></span></li></template></ul>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</a></div></template><template x-if=\"toast.reloads\"><div class=\"ir-notification-action-buttons\"><button type=\"button\" class=\"ir-btn-sm-outline\" @click=\"reloadPage\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var4 string
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "ui.actions.reload_page"))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 95, Col: 135}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</button></div></template></div></div></template><template x-if=\"toast.html\"><div x-toast-html=\"toast.html\"></div></template><template x-if=\"!!toast.dismissable\"><button type=\"button\" aria-label=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var5 string
+		templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(i18n.T(ctx, "ui.notifications.dismiss")).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 107, Col: 75}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" @click.stop=\"dismiss\" class=\"ir-toast-close\" :class=\"closeButtonClass\"><svg class=\"ir-toast-close-icon\" fill=\"currentColor\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\"><path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\"></path></svg></button></template></span></li></template></ul>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

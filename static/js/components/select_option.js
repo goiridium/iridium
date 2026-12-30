@@ -1,5 +1,7 @@
 // Lightweight Alpine sub-component for individual select options.
 // Nested inside global_select, accesses parent's methods via scope chain.
+// Those methods then run in the option's scope, where a name defined here
+// hides the select's own, so the select keeps its state under other names.
 // A server-rendered option reads its key and value from data-option-key and
 // data-option-value; a client-rendered one receives them as arguments.
 export default (initialKey = '', initialValue = '') => ({

@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 func RegisterGroupedRowActions[T core.Model]() {
@@ -26,7 +27,7 @@ func registerGroupedRowActions[T core.Model]() {
 	registry.RegisterContextFactory[*RowGroupedActionsResolvable[T], *ctxtable.TableRowAction[T]](
 		resolvers.GroupedActionResolver,
 		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*ctxtable.TableRowAction[T], error) {
-			model, _, err := driver.GetModelFromRequest[T](r, "id", v.Driver)
+			model, _, err := driver.GetModelFromRequest[T](r, routes.TableRowParam, v.Driver)
 			if err != nil {
 				recordlookup.Log("grouped row action", err)
 				return nil, err

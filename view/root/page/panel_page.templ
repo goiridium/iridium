@@ -39,7 +39,7 @@ templ (p *PanelPage) Component() {
 		{{ hasHeading := p.TitleStr != "" || p.DescriptionStr != "" }}
 		if len(p.PageTabsArr) > 0 {
 			<div class="ir-tabs ir-panel-page-tabs">
-				<nav role="tablist" aria-orientation="horizontal" x-wheel-scroll>
+				<nav role="tablist" aria-orientation="horizontal" x-wheel-scroll x-tab-keys.manual>
 					for _, tab := range p.PageTabsArr {
 						if tab.Locked {
 							<button type="button" role="tab" disabled aria-disabled="true" aria-selected="false">
@@ -111,7 +111,7 @@ templ (p *PanelPage) Component() {
 					}
 				}
 			</div>
-			<div class="ir-panel-page-content" data-vertical-padding={ string(p.VerticalPaddingStr) }>
+			<div class="ir-panel-page-content" data-vertical-padding={ string(p.VerticalPaddingStr) } data-app-content?={ p.AppContentBool }>
 				@p.PanelPageInstance.ContentObj
 			</div>
 			<div class={ widgetsContainerClass(p.FooterColumnsMap) }>

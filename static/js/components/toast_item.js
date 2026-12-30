@@ -1,3 +1,5 @@
+import { reloadForNewBuild } from '../utils/build.js';
+
 // Lightweight Alpine sub-component for individual toast items inside x-for.
 // Nested inside global_notifications, accesses parent's burnToast/initToast via scope chain.
 // CSP-safe: all bindings use computed getters instead of inline expressions.
@@ -14,6 +16,12 @@ export default () => ({
         if (this.toast) {
             this.initToast(this.toast);
         }
+    },
+
+    // An error interrupts a screen reader. The rest wait for it to finish what
+    // it is reading, as the list of toasts asks it to.
+    get announcedAs() {
+        return ['danger', 'error'].includes(this.toast?.type) ? 'alert' : null;
     },
 
     get paddingAttr() {
@@ -34,6 +42,8 @@ export default () => ({
     dismiss() {
         if (this.toast) this.burnToast(this.toast.id);
     },
+
+    reloadPage() { reloadForNewBuild(); },
 
     startSwipe(event) {
         if (!this.toast?.dismissable || event.pointerType === 'mouse') return;

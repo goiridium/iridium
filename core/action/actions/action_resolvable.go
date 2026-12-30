@@ -307,7 +307,10 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IconFn(icon func(
 	return mar
 }
 
-// Shortcut specifies a window-based shortcut for triggering this action.
+// Shortcut binds a key to this action, written as shortcuts.NewShortcut reads
+// it ("N", "Ctrl+K"). A press runs one action: of several on the page with the
+// same shortcut, the first in the row, table, form or widget that has focus,
+// else the first on the page.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Shortcut(shortcut string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	s := shortcuts.NewShortcut(shortcut)
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
@@ -424,12 +427,13 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab(on .
 	return mar
 }
 
-// Priority keeps a panel header action (panel.NewHeaderAction) in sight in
-// the modern sidebar: it becomes an entry above the user menu, its icon in
-// the collapsed sidebar and its label (or, without one, its tooltip) beside
-// the icon while the sidebar is open, instead of a control in the sidebar's
-// bottom row. Give it an icon. The top bar, the traditional sidebar and
-// actions anywhere else ignore it.
+// Priority keeps a panel header action (panel.NewHeaderAction) in sight. In
+// the modern sidebar it becomes an entry above the user menu, its icon in the
+// collapsed sidebar and its label (or, without one, its tooltip) beside the
+// icon while the sidebar is open, instead of a control in the sidebar's
+// bottom row. Give it an icon. In the top bar it is the last to go into the
+// "More" menu when the bar's controls don't all fit, as on a phone. Actions
+// anywhere else ignore it.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Priority(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.priority = len(on) == 0 || on[0]
 	return mar
@@ -510,7 +514,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) RequiresConfirmat
 	return mar
 }
 
-// ConfirmationMessage defines the message/description of a confirmation modal when using RequiresConfirmation
+// ConfirmationMessage defines the message/description of a confirmation modal when using RequiresConfirmation.
+// Without one, a bulk action's says how many rows are selected.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationMessage(message string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
@@ -522,7 +527,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationMessa
 	return mar
 }
 
-// ConfirmationTitle defines the title of a confirmation modal when using RequiresConfirmation
+// ConfirmationTitle defines the title of a confirmation modal when using RequiresConfirmation.
+// Without one, it asks the action's label: "Delete?".
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle(title string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
@@ -531,6 +537,19 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle
 // ConfirmationTitleFn is a callback alias for ConfirmationTitle
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitleFn(title func(ctx ButtonContext) (string, error)) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	return mar
+}
+
+// ConfirmationButtonLabel sets the label of a confirmation modal's confirm button when using RequiresConfirmation.
+// Without one, it is the action's label.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationButtonLabel(label string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationButtonLabelStr, label)
+	return mar
+}
+
+// ConfirmationButtonLabelFn is a callback alias for ConfirmationButtonLabel
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationButtonLabelFn(label func(ctx ButtonContext) (string, error)) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationButtonLabelStr, label)
 	return mar
 }
 
@@ -651,8 +670,14 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalFull() *Acti
 // record with that ID. A form for another model has to set its Operation:
 // "create" to add a new record, "edit" when both structs are the same record.
 // Without one the app doesn't start.
+//
+// The ids of the form's fields start with the action's slug
+// ("edit-FirstName"), so they differ from those of a form on the page behind.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definition net.ModalFormDefinition) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	f := definition.NewModalFormRegisterable()
+	if form, ok := f.(interface{ SharePage(string) }); ok {
+		form.SharePage(mar.GetSlug())
+	}
 
 	// Capture the action's slug so the resolver can build a correct
 	// modal request URL even if the user didn't also call Callback(). Without

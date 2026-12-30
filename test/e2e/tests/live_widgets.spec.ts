@@ -110,9 +110,15 @@ test.describe('Alpine widgets under latency', () => {
     const sent = page.waitForRequest(request => request.url().includes('/form/live'));
     await page.locator('input[name="Region"][value="Kamloops"]').check();
     await sent;
-    // The second choice is refused rather than racing the morph.
-    await page.locator('input[name="Region"][value="Edmonton"]').click({ force: true });
+    // The second choice is refused rather than racing the morph, which only
+    // the pointer over it says.
+    const second = page.locator('input[name="Region"][value="Edmonton"]');
+    const cursors = () => second.evaluate(input =>
+      [input, input.closest('label')!, input.closest('form')!].map(element => getComputedStyle(element).cursor));
+    expect(await cursors()).toEqual(['progress', 'progress', 'auto']);
+    await second.click({ force: true });
     await waitForIdle(page);
+    expect(await cursors()).not.toContain('progress');
 
     await expect(page.locator('input[name="Region"][value="Kamloops"]')).toBeChecked();
     expect(requests.filter(request => request.url.includes('/form/live'))).toHaveLength(1);

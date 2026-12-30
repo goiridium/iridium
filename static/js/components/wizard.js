@@ -23,18 +23,10 @@ export default (opts = {}) => ({
     // update shows or hides a step before it.
     activeKey: null,
     _stepObserver: null,
+    _removeFreshListener: null,
 
     init() {
-        // A disabled first step can't be visited: start on the first one
-        // that can.
-        if (this.stepDisabled(this.active)) {
-            const first = this.openAfter(this.active);
-            if (first >= 0) {
-                this.active = first;
-                this.furthest = first;
-            }
-        }
-        this.activeKey = this.stepKey(this.active);
+        this.start();
         this.$watch?.('active', () => { this.activeKey = this.stepKey(this.active); });
         // A live update can show or hide a step. The morph keeps this
         // component's state, so the count comes from the rendered wizard.
@@ -43,11 +35,31 @@ export default (opts = {}) => ({
             this._stepObserver = new MutationObserver(() => this.syncSteps());
             this._stepObserver.observe(root, { attributes: true, attributeFilter: ['data-step-count'] });
         }
+        // A create form that stays on its page after a save comes back as a
+        // fresh form for the next record. The morph keeps this component's
+        // state, so the wizard would stay on the step that saved: its last.
+        const form = root?.closest?.('form');
+        if (form) {
+            const start = () => this.start();
+            form.addEventListener('iridium:form-fresh', start);
+            this._removeFreshListener = () => form.removeEventListener('iridium:form-fresh', start);
+        }
     },
 
     destroy() {
         this._stepObserver?.disconnect();
         this._stepObserver = null;
+        this._removeFreshListener?.();
+        this._removeFreshListener = null;
+    },
+
+    // start opens the first step, or the first one that can be visited when
+    // it is disabled, with none reached beyond it: the wizard as it loads.
+    start() {
+        const first = this.stepDisabled(0) ? this.openAfter(0) : 0;
+        this.active = Math.max(first, 0);
+        this.furthest = this.active;
+        this.activeKey = this.stepKey(this.active);
     },
 
     stepSections() {

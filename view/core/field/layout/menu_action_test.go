@@ -25,7 +25,7 @@ func TestMenuActionRendersItsStyleAndLink(t *testing.T) {
 
 	destructive := blocks.NewButton("Delete")
 	destructive.StyleStr = config.ButtonStyleDestructive
-	if out := render(destructive); !strings.Contains(out, `<button class="ir-menu-item" name="" data-style="destructive"`) {
+	if out := render(destructive); !strings.Contains(out, `<button type="button" class="ir-menu-item" role="menuitem" name="" data-style="destructive"`) {
 		t.Errorf("a destructive menu item doesn't say so: %s", out)
 	}
 
@@ -34,10 +34,16 @@ func TestMenuActionRendersItsStyleAndLink(t *testing.T) {
 		t.Errorf("a primary menu item has a style: %s", out)
 	}
 
+	submit := blocks.NewButton("Send")
+	submit.AttributesMap = map[string]any{"type": "submit", "form": "order"}
+	if out := render(submit); strings.Count(out, "type=") != 1 || !strings.Contains(out, `type="submit"`) {
+		t.Errorf("a menu item doesn't keep the type the app gives it: %s", out)
+	}
+
 	link := blocks.NewButton("Open")
 	link.IsHTMLLinkBool = true
 	link.AttributesMap = map[string]any{"href": "/orders/1"}
-	if out := render(link); !strings.Contains(out, `<a class="ir-menu-item"`) || !strings.Contains(out, `href="/orders/1"`) {
+	if out := render(link); !strings.Contains(out, `<a class="ir-menu-item" role="menuitem"`) || !strings.Contains(out, `href="/orders/1"`) {
 		t.Errorf("a link menu item isn't a link: %s", out)
 	}
 }

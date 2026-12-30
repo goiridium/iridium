@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import createInput, { INPUT_VALUE_SYNC_EVENT } from '../../static/js/components/input.js';
+import createInput, { INPUT_VALUE_SYNC_EVENT, typedNumber } from '../../static/js/components/input.js';
 
 function makeInput(value = '', attrs = {}, options = {}) {
     const inputListeners = {};
@@ -138,4 +138,55 @@ test('non-clearable wrappers do not install value listeners', () => {
 
     assert.equal(component.hasValue, false);
     assert.deepEqual(rootListeners, {});
+});
+
+// Chromium drops a minus sign, a dash and brackets from what is pasted into a
+// number box: "−5", "–5" and "(5)" each became 5.
+test('a pasted number keeps its minus', () => {
+    for (const [pasted, typed] of [
+        ['\u22125', '-5'],
+        ['\u20132.5', '-2.5'],
+        ['\u2014 5', '- 5'],
+        ['\uff0d5', '-5'],
+        ['$\u22121,234', '$-1,234'],
+        ['\u2212\u20ac5', '-\u20ac5'],
+        ['(5)', '-5'],
+        ['($1,234.50)', '-$1,234.50'],
+        ['(\u22125)', '(-5)'],
+        ['(-5)', '(-5)'],
+        ['6.5e\u22123', '6.5e-3'],
+        // The rest is the browser's.
+        ['5', '5'],
+        ['-5', '-5'],
+        ['1.234,5', '1.234,5'],
+        ['5\u201310', '5\u201310'],
+        ['Total \u2013 5', 'Total \u2013 5'],
+        ['()', '()'],
+        ['', ''],
+    ]) {
+        assert.equal(typedNumber(pasted), typed, JSON.stringify(pasted));
+    }
+});
+
+test('pasteNumber types only a number whose minus the box would drop', () => {
+    const previousDocument = globalThis.document;
+    let typed = [];
+    let supported = true;
+    globalThis.document = { execCommand: (command, _, text) => { typed.push([command, text]); return supported; } };
+    const paste = (text, options) => {
+        const { component, input } = makeInput('', {}, options);
+        const event = { target: { ...input, tagName: 'INPUT' }, prevented: false, clipboardData: { getData: () => text }, preventDefault() { this.prevented = true; } };
+        typed = [];
+        component.pasteNumber(event);
+        return { typed, prevented: event.prevented };
+    };
+    try {
+        assert.deepEqual(paste(' \u22125\n'), { typed: [['insertText', '-5']], prevented: true });
+        assert.deepEqual(paste('1,234'), { typed: [], prevented: false });
+        assert.deepEqual(paste('(5)', { readOnly: true }), { typed: [], prevented: false });
+        supported = false;
+        assert.equal(paste('(5)').prevented, false, 'the browser pastes what it would not type');
+    } finally {
+        globalThis.document = previousDocument;
+    }
 });

@@ -185,6 +185,38 @@ test.describe('Form - rendering', () => {
 
 // ── Live callback / reactivity ────────────────────────────────────────────────
 
+// Each browser drops what a number box can't hold from pasted text: "(5)" and
+// a dash before the 5 both left 5, and Chromium dropped the minus sign too.
+test('a number pasted with a minus that is no hyphen stays negative', async ({ page }) => {
+  await page.goto('/test/city/values');
+  await page.waitForFunction(() => (window as any).Alpine !== undefined);
+  const text = page.locator('input[name="Name"]');
+  const balance = page.locator('input[name="Balance"]');
+  const paste = async (copied: string) => {
+    await text.fill(copied);
+    await text.selectText();
+    await page.keyboard.press('ControlOrMeta+C');
+    await balance.selectText();
+    await page.keyboard.press('ControlOrMeta+V');
+  };
+  for (const [copied, pasted] of [
+    ['\u22125', '-5'],
+    ['\u20132.5', '-2.5'],
+    ['(12)', '-12'],
+    ['-7', '-7'],
+    ['8', '8'],
+  ]) {
+    await paste(copied);
+    await expect(balance, copied).toHaveValue(pasted);
+  }
+
+  // One undo takes the pasted number back, as it does any other.
+  await paste('(5)');
+  await expect(balance).toHaveValue('-5');
+  await page.keyboard.press('ControlOrMeta+Z');
+  await expect(balance).not.toHaveValue('-5');
+});
+
 test.describe('Form - live callback / reactivity', () => {
   test('Population input has hx-post pointing to the live route', async ({ page }) => {
     await gotoCreate(page);
@@ -324,8 +356,8 @@ test.describe('Form - server-side validation', () => {
 
     await page.waitForSelector('.ir-validation-message-primary', { state: 'visible', timeout: 3_000 });
     const errText = await page.locator('.ir-validation-message-primary').first().textContent() ?? '';
-    // Iridium i18n: "Minimum length is %d characters" or "Too short"
-    expect(errText.toLowerCase()).toMatch(/minimum|length|short/);
+    // The field has a maximum too, and one message for both.
+    expect(errText).toContain('Length must be between 2 and 100 characters');
   });
 
   test('a refused save moves focus to the first invalid field', async ({ page }) => {
@@ -574,5 +606,40 @@ test.describe('Form - edit page', () => {
     const hxPost = await page.locator('input[name="Population"]').getAttribute('hx-post');
     expect(hxPost).not.toBeNull();
     expect(hxPost).toMatch(LIVE_ROUTE_SUFFIX);
+  });
+});
+
+// ── A page that is out of date ────────────────────────────────────────────────
+
+// A page that outlived a sign-in, a sign-out or its session holds a token the
+// server no longer takes. Its save was refused with "Invalid CSRF token",
+// which tells the user nothing they can act on.
+test.describe('Form - a page that is out of date', () => {
+  test('a save the token check refuses says to reload the page', async ({ page }) => {
+    await gotoEdit(page);
+    await page.evaluate(() => { (window as any).Alpine.store('security').csrf = 'out-of-date'; });
+
+    const refused = page.waitForResponse(r => r.url().includes(ACTION_ROUTE_SUFFIX) && r.request().method() === 'POST');
+    await page.locator('button[type="submit"]').first().click();
+    expect((await refused).status()).toBe(403);
+
+    await expect(page.locator('.ir-toast-item').filter({ hasText: /reload/i })).toHaveCount(1);
+    await expect(page.locator('.ir-toast-item')).not.toContainText('CSRF');
+  });
+
+  // A form's controls are disabled while it saves, and a disabled control
+  // loses focus: after a save the server refused, focus was left on the page's
+  // body, and a keyboard user started again from the top of the page.
+  test('a refused save leaves focus in the field the user saved from', async ({ page }) => {
+    await gotoEdit(page);
+    await page.evaluate(() => { (window as any).Alpine.store('security').csrf = 'out-of-date'; });
+
+    const name = page.locator('input[name="Name"]');
+    const refused = page.waitForResponse(r => r.url().includes(ACTION_ROUTE_SUFFIX) && r.request().method() === 'POST');
+    await name.press('Enter');
+    expect((await refused).status()).toBe(403);
+
+    await expect(name).toBeEnabled();
+    await expect(name).toBeFocused();
   });
 });

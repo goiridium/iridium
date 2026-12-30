@@ -1,12 +1,16 @@
 package resources
 
 import (
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
 // longFieldTooltip is help text taller than the room above or below its field
@@ -24,7 +28,7 @@ const longFieldTooltip = "Describe the city for the public listing. Mention its 
 	"from year to year."
 
 // getCityTooltipModalTable opens a short form in a modal; its middle field has
-// the long help text.
+// the long help text, and its last three rules that "ab1" breaks.
 func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
@@ -35,7 +39,8 @@ func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableD
 				fields.NewInput[City]("Name"),
 				fields.NewInput[City]("Description").
 					Tooltip(longFieldTooltip),
-				fields.NewInput[City]("Notes"),
+				fields.NewInput[City]("Notes").
+					Rules(rules.Alpha(), rules.Uppercase(), rules.StartsWith("IR")),
 			)).
 		ClickModalTitle("Describe city")
 }
@@ -43,4 +48,27 @@ func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableD
 func newModalTooltipPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelTablePage[City]("modal-tooltip", "modal-tooltip", getCityTooltipModalTable(driver)).
 		Title("Modal Tooltip Test")
+}
+
+// getCityMenuTooltipTable gives each row a menu whose items have the long help
+// text. A row's menu opens at the right edge of the window.
+func getCityMenuTooltipTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
+	item := func(key, label string) *actions.MenuActionResolvable[*ctxtable.TableRowAction[City], City] {
+		return actions.NewMenuAction[*ctxtable.TableRowAction[City], City](key).
+			Label(label).
+			Tooltip(longFieldTooltip).
+			Callback(func(ctx *ctxtable.TableRowAction[City]) error { return nil })
+	}
+	return table.New[City](driver).
+		Columns(
+			columns.NewText[City]("Name"),
+		).
+		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
+			item("pin", "Pin"), item("share", "Share"), item("archive", "Archive"),
+		))
+}
+
+func newMenuTooltipPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("menu-tooltip", "menu-tooltip", getCityMenuTooltipTable(driver)).
+		Title("Menu Tooltip Test")
 }

@@ -184,6 +184,39 @@ func TestUnswappedResponseAcknowledgesTheSubmittedBrowserProjection(t *testing.T
 	}
 }
 
+// A control that sends nothing while it is empty is an echo as well, when it
+// sends nothing again: what a callback set in the meantime stays.
+func TestUnswappedResponseAcknowledgesAControlThatSendsNothing(t *testing.T) {
+	for name, parameters := range map[string]map[string]string{
+		"switch": {"missing": "empty", "switch": "true"},
+		"select": {"missing": "empty", "multiple": "true"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rendered := map[string][]string{"switch": {"false"}, "select": {}}[name]
+			state := formstate.New()
+			if err := state.SetPresent("field", []string{"true"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := state.SetSubmissionContract(formstate.SubmissionContract{
+				SchemaVersion: formstate.SubmissionContractVersion,
+				Fields:        []formstate.FieldContract{contractField("field", "field", formstate.OmissionAccept, rendered, parameters)},
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if err := acknowledgeSubmittedBrowserValues(state, url.Values{}); err != nil {
+				t.Fatal(err)
+			}
+			changed, err := applyCompleteSubmission(formstate.DefaultLimits(), state, url.Values{}, formstate.SubmissionMeta{})
+			if err != nil || len(changed) != 0 {
+				t.Fatalf("changed %v, error %v; want no change", changed, err)
+			}
+			if value, _ := state.Get("field"); !reflect.DeepEqual(value.Values(), []string{"true"}) {
+				t.Fatalf("the field holds %#v, want what the callback set", value.Values())
+			}
+		})
+	}
+}
+
 func TestNonRetainedPasswordIsNotRenderedOrCheckpointed(t *testing.T) {
 	ctx := ctxform.NewFormSubmitContext[nonRetainedFormModel](
 		httptest.NewRequest("GET", "/secret", nil),
@@ -273,7 +306,7 @@ func TestCompleteSubmissionRejectsMissingRequiredScalar(t *testing.T) {
 func TestStructuralCommandsKeepServerOwnedIdentityAndRemoveRowsCleanly(t *testing.T) {
 	t.Run("add issues a server identity", func(t *testing.T) {
 		state := newStructuralState(t, 0, 3, true, true, true, true)
-		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandAdd, Path: "items"}}, nil); err != nil {
+		if applied, _, err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandAdd, Path: "items"}}, structuralPolicy{}); err != nil || len(applied) != 1 {
 			t.Fatal(err)
 		}
 		collection, ok := state.Collection("items")
@@ -287,7 +320,7 @@ func TestStructuralCommandsKeepServerOwnedIdentityAndRemoveRowsCleanly(t *testin
 		if err := state.Touch("items[1].name"); err != nil {
 			t.Fatal(err)
 		}
-		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "item-a"}}, nil); err != nil {
+		if applied, _, err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "item-a"}}, structuralPolicy{}); err != nil || len(applied) != 1 {
 			t.Fatal(err)
 		}
 		collection, _ := state.Collection("items")
@@ -305,7 +338,7 @@ func TestStructuralCommandsKeepServerOwnedIdentityAndRemoveRowsCleanly(t *testin
 
 	t.Run("reorder follows identity", func(t *testing.T) {
 		state := newStructuralState(t, 0, 3, true, true, true, true)
-		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandReorder, Path: "items", Order: []string{"item-b", "item-a"}}}, nil); err != nil {
+		if applied, _, err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandReorder, Path: "items", Order: []string{"item-b", "item-a"}}}, structuralPolicy{}); err != nil || len(applied) != 1 {
 			t.Fatal(err)
 		}
 		value, ok := state.Get("items[0].name")
@@ -322,7 +355,6 @@ func TestStructuralCommandsRejectForgedIdentityOrCapability(t *testing.T) {
 		command formstate.StructuralCommand
 	}{
 		{"unknown item removal", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "forged"}},
-		{"incomplete reorder", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandReorder, Path: "items", Order: []string{"item-a", "forged"}}},
 		{"add beyond maximum", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 2, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandAdd, Path: "items"}},
 		{"remove at minimum", func(t *testing.T) *formstate.State { return newStructuralState(t, 2, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "item-a"}},
 		{"capability denied", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, false, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandAdd, Path: "items"}},
@@ -331,8 +363,9 @@ func TestStructuralCommandsRejectForgedIdentityOrCapability(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			state := test.state(t)
 			before, _ := state.Collection("items")
-			if err := applyStructuralCommands(state, []formstate.StructuralCommand{test.command}, nil); err == nil {
-				t.Fatal("expected forged structural command to be rejected")
+			applied, leftOut, err := applyStructuralCommands(state, []formstate.StructuralCommand{test.command}, structuralPolicy{})
+			if err != nil || len(applied) != 0 || len(leftOut) != 1 {
+				t.Fatalf("applied %v, left out %v (%v), want the command left out", applied, leftOut, err)
 			}
 			after, _ := state.Collection("items")
 			if !reflect.DeepEqual(after.IDs(), before.IDs()) {

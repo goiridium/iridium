@@ -73,6 +73,8 @@ func deniedPages() map[string]struct {
 		// *context.Context, unlike every other page's.
 		"table": {pages.NewStandaloneTablePage("Plain table", "/plain-table", table.New[accessRecord](records)).
 			Authorize(auth.AllowWhen(deny)), "/plain-table"},
+		"the records a table's Select all takes": {pages.NewPanelTablePage("Members", "/members", table.New[accessRecord](records).ClickToSelect()).
+			Authorize(auth.AllowWhen(deny)), "/members/table/selection"},
 	}
 }
 

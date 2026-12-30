@@ -2,10 +2,10 @@ package columns
 
 import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 func RegisterTextColumnResolvers[T core.Model]() {
@@ -19,10 +19,12 @@ func registerTextColumnResolvers[T core.Model]() {
 	registry.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxdriver.Column](
 		resolvers.TextColumnResolver,
 		func(ctx *ctxdriver.Column, v *TextColumnResolvable[T]) (*TextColumnConcrete[T], error) {
-			return &TextColumnConcrete[T]{
+			concrete := &TextColumnConcrete[T]{
 				ColumnConcrete:           *v.ColumnResolvable.Resolve(ctx),
 				TextColumnCellResolvable: v.TextColumnCellResolvable,
-			}, nil
+			}
+			concrete.format.Labels = resolveLabels(ctx, &v.ColumnResolvable, &v.OptionsMap)
+			return concrete, nil
 		},
 	)
 
@@ -47,5 +49,5 @@ func registerTextColumnResolvers[T core.Model]() {
 
 	// The view for the column's own instance type, so one model's column
 	// view can still be overridden.
-	registerInstanceView(views.TextColumn, (*TextColumnInstance[T]).cell)
+	registerInstanceView(viewname.TextColumn, (*TextColumnInstance[T]).cell)
 }

@@ -2,12 +2,16 @@ package form
 
 import (
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
 	"fmt"
+	"maps"
 	"net/url"
 	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,6 +21,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/globals"
+	"github.com/goiridium/iridium/internal/modelcycle"
 )
 
 // modelCodec writes a model as form values and reads it back, a time as a
@@ -26,19 +31,27 @@ type modelCodec struct {
 	decoder *form.Decoder
 }
 
-// codecs keeps a modelCodec for each location asked for (codecFor): one per
-// app's TimeZone.
+// codecs keeps a modelCodec for each location asked for (codecFor), one per
+// app's TimeZone, in each generation of the text types known (text_types.go).
 var codecs sync.Map
 
-// codecFor returns the modelCodec that writes times in loc.
-func codecFor(loc *time.Location) *modelCodec {
+type codecKey struct {
+	loc        *time.Location
+	generation uint64
+}
+
+// codecFor returns the modelCodec that writes times in loc and knows the text
+// types of model, the type of the model it will write or read.
+func codecFor(loc *time.Location, model reflect.Type) *modelCodec {
 	if loc == nil {
 		loc = time.Local
 	}
-	if codec, ok := codecs.Load(loc); ok {
+	learnTextTypes(model)
+	key := codecKey{loc: loc, generation: textGeneration.Load()}
+	if codec, ok := codecs.Load(key); ok {
 		return codec.(*modelCodec)
 	}
-	codec, _ := codecs.LoadOrStore(loc, newModelCodec(loc))
+	codec, _ := codecs.LoadOrStore(key, newModelCodec(loc))
 	return codec.(*modelCodec)
 }
 
@@ -115,11 +128,13 @@ func newModelCodec(loc *time.Location) *modelCodec {
 		if t.IsZero() {
 			return ""
 		}
-		// Database time-only values commonly use year zero as a placeholder.
-		// Preserve their clock components rather than shifting them across a
-		// calendar boundary with a historical timezone offset.
-		if t.Year() <= 0 {
-			return t.Format(globals.DateTimeLocalMilli)
+		// A time of day is kept on 0000-01-01 in UTC, so its clock is read in
+		// UTC, never in the app's zone, whose offset that far back is local
+		// mean time (Toronto's is -5:17:32). A driver may hand it back in
+		// another zone (Postgres's, in the server's), which would move the
+		// clock it holds there, even onto another year.
+		if utc := t.UTC(); utc.Year() <= 0 {
+			return utc.Format(globals.DateTimeLocalMilli)
 		}
 		// The wall clock in the app's location.
 		return t.In(loc).Format(globals.DateTimeLocalMilli)
@@ -172,6 +187,7 @@ func newModelCodec(loc *time.Location) *modelCodec {
 		}
 		return results, nil
 	}, []*time.Time{})
+	registerTextTypes(encoder, decoder, knownTextTypesNow())
 	return &modelCodec{encoder: encoder, decoder: decoder}
 }
 
@@ -179,7 +195,7 @@ func newModelCodec(loc *time.Location) *modelCodec {
 // is read as a wall-clock time in the TimeZone of ctx's app.
 func FormValuesToType[T core.Model](ctx context.Context, values url.Values) (*T, error) {
 	var typ T
-	err := codecFor(config.From(ctx).GetLocation()).decoder.Decode(&typ, values)
+	err := decodeInto(config.From(ctx).GetLocation(), reflect.TypeFor[T](), &typ, values)
 	return &typ, err
 }
 
@@ -188,7 +204,8 @@ func FormValuesToType[T core.Model](ctx context.Context, values url.Values) (*T,
 // say) is one key with a value per item, as the browser submits a
 // multi-value field, wherever it sits: the encoder writes one nested in a
 // repeater row as Items[0].Tags[0], Items[0].Tags[1], so those are folded
-// into Items[0].Tags.
+// into Items[0].Tags. A model that holds itself, such as a category whose
+// children point back at it, is an error: its values would never end.
 func ParseTypeToValues[T core.Model](ctx context.Context, typ *T) (url.Values, error) {
 	return parseModelToValues(config.From(ctx).GetLocation(), typ)
 }
@@ -196,11 +213,15 @@ func ParseTypeToValues[T core.Model](ctx context.Context, typ *T) (url.Values, e
 // parseModelToValues encodes model, a pointer to a model, as
 // ParseTypeToValues does, its times in loc.
 func parseModelToValues(loc *time.Location, model any) (url.Values, error) {
-	values, err := codecFor(loc).encoder.Encode(model)
+	if err := modelcycle.Check(model); err != nil {
+		return nil, err
+	}
+	values, err := codecFor(loc, reflect.TypeOf(model).Elem()).encoder.Encode(model)
 	if err != nil {
 		return nil, err
 	}
 	foldScalarLists(reflect.TypeOf(model).Elem(), values)
+	nullsAsValues(reflect.TypeOf(model).Elem(), values)
 	return values, nil
 }
 
@@ -225,6 +246,16 @@ func exactTimes(loc *time.Location, model any, path string, values []string) []s
 		}
 	case []*time.Time:
 		times = typed
+	case sql.NullTime:
+		times = []*time.Time{nil}
+		if typed.Valid {
+			times[0] = &typed.Time
+		}
+	case *sql.NullTime:
+		times = []*time.Time{nil}
+		if typed != nil && typed.Valid {
+			times[0] = &typed.Time
+		}
 	}
 	if len(times) != len(values) {
 		return values
@@ -232,7 +263,7 @@ func exactTimes(loc *time.Location, model any, path string, values []string) []s
 	exact := slices.Clone(values)
 	for i, t := range times {
 		// Without a date (year 0) there is no instant to tell apart.
-		if t == nil || t.Year() <= 0 {
+		if t == nil || t.UTC().Year() <= 0 {
 			continue
 		}
 		local := t.In(loc)
@@ -254,8 +285,92 @@ func exactTimes(loc *time.Location, model any, path string, values []string) []s
 // FormValuesToType does, its times in loc, and returns a pointer to it.
 func formValuesToModel(loc *time.Location, t reflect.Type, values url.Values) (any, error) {
 	model := reflect.New(t).Interface()
-	err := codecFor(loc).decoder.Decode(model, values)
+	err := decodeInto(loc, t, model, values)
 	return model, err
+}
+
+// decodeInto decodes values into model, a pointer to a value of type t.
+func decodeInto(loc *time.Location, t reflect.Type, model any, values url.Values) error {
+	values = maps.Clone(values)
+	valuesAsNulls(t, values)
+	nilPointers(t, values)
+	return withoutNilPointers(codecFor(loc, t).decoder.Decode(model, values))
+}
+
+var valuerType = reflect.TypeFor[sqldriver.Valuer]()
+
+// nullValueField returns the name of the field holding the value of t, when t
+// is one of database/sql's null types (sql.NullString, sql.NullTime,
+// sql.Null[T], ...): a struct of that value and a Valid flag, which writes
+// itself to the database.
+func nullValueField(t reflect.Type) (string, bool) {
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct || t.NumField() != 2 {
+		return "", false
+	}
+	if !t.Implements(valuerType) && !reflect.PointerTo(t).Implements(valuerType) {
+		return "", false
+	}
+	if valid, ok := t.FieldByName("Valid"); !ok || valid.Type.Kind() != reflect.Bool {
+		return "", false
+	}
+	for i := range t.NumField() {
+		if f := t.Field(i); f.Name != "Valid" && f.IsExported() && !f.Anonymous {
+			return f.Name, true
+		}
+	}
+	return "", false
+}
+
+// nullsAsValues gives each null value (sql.NullString, ...) a key of its own,
+// which is what its field reads: its value, or nothing when it isn't valid.
+// The encoder writes only its parts (Nickname.String, Nickname.Valid), which
+// stay for a field that names one of them.
+func nullsAsValues(model reflect.Type, values url.Values) {
+	for _, key := range slices.Collect(maps.Keys(values)) {
+		path, ok := strings.CutSuffix(key, ".Valid")
+		if !ok {
+			continue
+		}
+		t, ok := fieldutil.ModelFieldType(model, path)
+		if !ok {
+			continue
+		}
+		name, ok := nullValueField(t)
+		if !ok {
+			continue
+		}
+		if valid := values[key]; len(valid) == 1 && valid[0] == "true" {
+			values[path] = slices.Clone(values[path+"."+name])
+		} else {
+			values[path] = []string{""}
+		}
+	}
+}
+
+// valuesAsNulls reads a null value's own key, which its field writes, into
+// its parts for the decoder: the value, valid unless it is empty. The key
+// wins over parts beside it, which hold the record's value before the edit.
+func valuesAsNulls(model reflect.Type, values url.Values) {
+	for _, key := range slices.Collect(maps.Keys(values)) {
+		t, ok := fieldutil.ModelFieldType(model, key)
+		if !ok {
+			continue
+		}
+		name, ok := nullValueField(t)
+		if !ok {
+			continue
+		}
+		value := ""
+		if vals := values[key]; len(vals) > 0 {
+			value = vals[0]
+		}
+		delete(values, key)
+		values[key+"."+name] = []string{value}
+		values[key+".Valid"] = []string{strconv.FormatBool(value != "")}
+	}
 }
 
 // appLocation is the TimeZone of the app ctx's request belongs to, which

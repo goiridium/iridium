@@ -23,8 +23,10 @@ import (
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/count"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 type AttributeStrategy[RoutingContext ctxbase.CustomContext, ButtonContext ctxbase.CustomContext, T core.Model] = func(ctx ButtonContext, slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
@@ -187,14 +189,15 @@ func registerTableRowAction[T core.Model]() {
 				logger.Assert("Driver not set for Row Action")
 				return nil, errors.New("row action requires a driver")
 			}
-			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
+			model, _, err := driver.GetModelFromRequest[T](r, routes.TableRowParam, d)
 			if err == nil && model == nil {
 				// A row action runs on a record: a callback never sees a nil
 				// Model.
-				err = &driver.RecordLookupError{Param: "id"}
+				err = &driver.RecordLookupError{Param: routes.TableRowParam}
 			}
 			if err != nil {
 				recordlookup.Log("row action", err)
+				refreshWithoutMissing(w, err)
 				return nil, err
 			}
 			return &ctxtable.TableRowAction[T]{
@@ -206,6 +209,14 @@ func registerTableRowAction[T core.Model]() {
 		},
 	)
 	registerRowActionResolver[T]()
+}
+
+// refreshWithoutMissing refreshes the page's tables, without the row or rows
+// an action was for, when err says that they no longer exist.
+func refreshWithoutMissing(w http.ResponseWriter, err error) {
+	if recordlookup.Missing(err) {
+		ctxbase.AddTrigger(w.Header(), "refresh-table", nil)
+	}
 }
 
 func RegisterTableMenuAction[T core.Model]() {
@@ -226,14 +237,15 @@ func registerTableMenuAction[T core.Model]() {
 				logger.Assert("Driver not set for Row Action")
 				return nil, errors.New("table menu action requires a driver")
 			}
-			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
+			model, _, err := driver.GetModelFromRequest[T](r, routes.TableRowParam, d)
 			if err == nil && model == nil {
 				// A row action runs on a record: a callback never sees a nil
 				// Model.
-				err = &driver.RecordLookupError{Param: "id"}
+				err = &driver.RecordLookupError{Param: routes.TableRowParam}
 			}
 			if err != nil {
 				recordlookup.Log("row action", err)
+				refreshWithoutMissing(w, err)
 				return nil, err
 			}
 			return &ctxtable.TableRowAction[T]{
@@ -323,7 +335,9 @@ func registerTableBulkAction[T core.Model]() {
 				}
 			}
 			if skipped > 0 && len(models) == 0 {
-				return nil, &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
+				err := &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
+				refreshWithoutMissing(w, err)
+				return nil, err
 			}
 
 			bulkCtx := &ctxtable.TableBulkAction[T]{
@@ -335,7 +349,7 @@ func registerTableBulkAction[T core.Model]() {
 				bulkCtx.Trigger("notify", map[string]any{
 					"type":        "warning",
 					"message":     i18n.T(r.Context(), "ui.table.bulk_rows_skipped_title"),
-					"description": i18n.T(r.Context(), "ui.table.bulk_rows_skipped", skipped),
+					"description": i18n.T(r.Context(), "ui.table.bulk_rows_skipped", count.Arg(r.Context(), int64(skipped))),
 				})
 			}
 			return bulkCtx, nil
@@ -467,6 +481,7 @@ func registerConcreteResolver[RoutingContext ctxbase.CustomContext, ButtonContex
 				} else {
 					att = attrStrat(ctx, slug, ctx.PanelPath(), ac, ar)
 				}
+				att = attributes.WithConfirmationButton(att, ac.ButtonObj.ConfirmationButtonLabelStr)
 			}
 
 			ac.ButtonObj.AttributesMap = withAppAttributes(att, ac.ButtonObj.AttributesMap)

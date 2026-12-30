@@ -4,16 +4,21 @@ import (
 	stdctx "context"
 	"uuid"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/security/csp"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/view/utils"
 )
 
 // NotifySSE is the actual json serializable command
 // that is sent over the wire to cause a notification to
-// display
+// display. Send it through the app's broker: the browser shows HTML only from
+// the event stream and from the end of a response (InResponse), not from a
+// notify event or an HX-Trigger header.
 type NotifySSE struct {
 	ID              string `json:"id,omitempty"`
 	Position        string `json:"position"`
@@ -22,7 +27,14 @@ type NotifySSE struct {
 	MustBeDismissed bool   `json:"mustBeDismissed"`
 	TypeStr         string `json:"type"`
 	PadHTMLBool     bool   `json:"padHtml"`
-	HTML            string `json:"html"`
+	// HTML is shown as it is, like any markup the server renders, so text in
+	// it must be escaped (templ does).
+	HTML string `json:"html"`
+	// Nonce is set in CSPMode: the hx-nonce the htmx elements in HTML carry.
+	// The browser replaces it with its page's nonce, and htmx ignores every
+	// element that doesn't carry it, so markup injected into HTML can't send
+	// requests.
+	Nonce string `json:"nonce,omitempty"`
 }
 
 // GenerateNotifyCmd renders a notification without a recipient, in ctx (the
@@ -64,7 +76,7 @@ func generateNotifyCmd(app stdctx.Context, ctx ctxbase.CustomContext, recipient 
 	// The request's values (locale, nonce) without its end: a toast sent from
 	// work that outlives the handler rendered against a cancelled context and
 	// showed the user an error instead.
-	renderCtx = stdctx.WithoutCancel(renderCtx)
+	renderCtx, nonce := withToastNonce(stdctx.WithoutCancel(renderCtx))
 	compStr, err := utils.TemplStringCtx(renderCtx, resolved.Component())
 	if err != nil {
 		logger.Error("notification render failed: " + err.Error())
@@ -82,6 +94,22 @@ func generateNotifyCmd(app stdctx.Context, ctx ctxbase.CustomContext, recipient 
 		Dismissable:     notification.DismissableBool || stays,
 		MustBeDismissed: stays,
 		HTML:            compStr,
+		Nonce:           nonce,
 		PadHTMLBool:     true,
 	}
+}
+
+// withToastNonce gives a toast rendered in CSPMode a nonce of its own, in
+// place of the sender's request's: the page that shows the toast was rendered
+// by another request, and a recipient's toast by none. Without a nonce (its
+// random source failed) the toast shows, but its buttons do nothing.
+func withToastNonce(ctx stdctx.Context) (stdctx.Context, string) {
+	if !config.From(ctx).CSPMode {
+		return ctx, ""
+	}
+	nonce, err := csp.NewNonce()
+	if err != nil {
+		logger.Error("notification nonce failed: " + err.Error())
+	}
+	return stdctx.WithValue(ctx, ctxkeys.NonceKey, nonce), nonce
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
@@ -24,9 +25,15 @@ import (
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
+
+// cellRouteNames gives a column the names its inline edit route is documented
+// to have (ctxdriver.Column.TableInlineUpdateRoute).
+var cellRouteNames = strings.NewReplacer("{"+routes.TableColumnParam+"}", "{column}", "{"+routes.TableRowParam+"}", "{id}")
 
 func RegisterTableResolvers[T core.Model]() {
 	registerTableResolverOnce[*TableResolvable[T]](func() {
@@ -83,70 +90,12 @@ func registerTableResolvers[T core.Model]() {
 		resolvers.TableResolverList,
 		func(ctx *ctxdriver.Column, v *TableResolvable[T]) (*TableInstance, error) {
 			panelPath := ctx.PanelPath()
-
-			// Re-parse the request scoped to THIS table's FE id. On the initial
-			// page load the browser URL carries each table's filters/search/sort
-			// under a per-table namespace ("{feID}_search", "{feID}_filter[..]"),
-			// so the un-namespaced ctx.TableRequest built by the context factory
-			// misses them. NewTableRequestForTable reads the namespaced keys (and
-			// falls back to un-namespaced for the data route), so the first render
-			// applies the same state the client hydrates from the URL.
-			// The effective FEID may be overridden per render (e.g. the layout
-			// manager renders one definition many times). Resolve it once and use
-			// it both for namespaced request parsing and for the rendered
-			// instance's id so every consumer agrees on the same value.
-			feID := v.TableDefinition.FEIDable.ResolveFEID(&ctx.Context)
-			ctx.TableFEID = feID
-			inlineRoute, err := coreRoutes.ResolvePartial(v.InlineUpdateSlug, ctx.Request)
+			resolved, err := v.resolveTableQuery(ctx)
 			if err != nil {
 				return &TableInstance{}, err
 			}
-			ctx.TableInlineUpdateRoute = panelPath + inlineRoute
-			applyTableRequestLifecycle(ctx, v.TableDefinition, feID)
-
-			// FIRST PASS — inject filter defaults into ctx.TableRequest BEFORE
-			// resolving anything else. On the initial render each filter's
-			// configured default (default tab key, single default, required
-			// default) is applied to the request so the very first paint already
-			// reflects it: filtered data, active chips, tab highlight, AND every
-			// callback that reads the filter state — header / bulk / row action
-			// visibility (HiddenFn), the data query, etc.
-			//
-			// Filter defaults are request-independent, so we resolve the filters
-			// on their own here purely to discover them. The SECOND PASS below
-			// (the full table resolve) then runs every callback against this
-			// defaulted request. Previously defaults were injected AFTER
-			// v.Resolve, so header/bulk action callbacks and the resolved filter
-			// UI saw an un-defaulted request on the first load — a RowAction whose
-			// HiddenFn checked the default filter only appeared after a later
-			// client request put the default into the URL.
-			//
-			// Scoped to the base render and deliberately NOT done on the data/row
-			// refresh routes: those are client-authoritative (the URL / Alpine
-			// store carries the live filter state), so injecting defaults there
-			// would resurrect a filter the user just cleared.
-			if !isTableRefreshRequest(ctx.Request) {
-				applyFilterDefaults(ctx, v.TableDefinition.ResolveFilters(ctx).Values())
-			}
-
-			// Resolve the driver only after the request lifecycle and the filter
-			// defaults, so a DriverFn reading a filter (a date picking which day
-			// to load) sees the same effective state as the rest of the table.
-			d, err := v.TableDefinition.ModelDriver.Resolve(&ctxdriver.TableResolve{
-				Context:      ctx.Context,
-				TableRequest: ctx.TableRequest,
-			})
-			if err != nil {
-				return &TableInstance{}, err
-			}
-			if d == nil {
-				return &TableInstance{}, errors.New("table requires a driver: pass one to table.New/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
-			}
-
-			// SECOND PASS — resolve the full concrete table against the
-			// (now possibly defaulted) request so all filter/action callbacks
-			// observe the defaulted state.
-			concreteTable := *v.Resolve(ctx)
+			feID, d, concreteTable := resolved.feID, resolved.driver, resolved.table
+			allColumns, visibleColumns := resolved.allColumns, resolved.visibleColumns
 			resolvedTableSlug, err := coreRoutes.Resolve(concreteTable.Slug, ctx.Request)
 			if err != nil {
 				return &TableInstance{}, err
@@ -155,22 +104,10 @@ func registerTableResolvers[T core.Model]() {
 				concreteTable.GroupedActionPositionStr == config.GroupedActionsLeft
 			hasRightRowActionsColumn := len(concreteTable.ActionsArr) > 0 ||
 				(concreteTable.GroupedActions != nil && concreteTable.GroupedActionPositionStr != config.GroupedActionsLeft)
-
-			// Column order and visibility are resolved server-side. Columns are
-			// reordered to the user's preference first; hidden columns are then
-			// neither queried nor rendered.
-			allColumns := reorderColumns(concreteTable.GetColumnList(), ctx.TableRequest.ColumnOrder)
-			hiddenKeys := resolveHiddenColumns(ctx.TableRequest, allColumns)
-			visibleColumns := make([]column.IColumnConcrete[T], 0, len(allColumns))
-			for _, c := range allColumns {
-				if !hiddenKeys[c.GetKey()] {
-					visibleColumns = append(visibleColumns, c)
-				}
-			}
 			refreshWindow := resolveInfiniteRefreshWindow(ctx.Request, ctx.TableRequest.Page, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
 			isRowRoute := strings.HasSuffix(ctx.Request.URL.Path, "/table/row")
-			isLiveRefresh := isRowRoute && ctx.Request.URL.Query().Get("live_refresh") == "true"
-			query := buildDriverQuery(refreshWindow.queryContext(ctx), &concreteTable, visibleColumns)
+			isLiveRefresh := isLiveRefreshRequest(ctx.Request)
+			query := buildDriverQuery(refreshWindow.queryContext(ctx), concreteTable, visibleColumns)
 			page, err := d.Query(ctx.Request.Context(), query)
 			if err != nil {
 				return &TableInstance{}, err
@@ -188,7 +125,7 @@ func registerTableResolvers[T core.Model]() {
 				} else {
 					ctx.TableRequest.Page = lastPage
 				}
-				query = buildDriverQuery(refreshWindow.queryContext(ctx), &concreteTable, visibleColumns)
+				query = buildDriverQuery(refreshWindow.queryContext(ctx), concreteTable, visibleColumns)
 				page, err = d.Query(ctx.Request.Context(), query)
 				if err != nil {
 					return &TableInstance{}, err
@@ -246,7 +183,8 @@ func registerTableResolvers[T core.Model]() {
 					}
 					tableCellContext := &ctxdriver.TableCell[T]{
 						Column: ctx,
-						Value:  cellData,
+						Value:  cellText(cellData),
+						Values: cellData,
 						Model:  &rowResult.Model,
 						Driver: d,
 					}
@@ -324,7 +262,9 @@ func registerTableResolvers[T core.Model]() {
 					rowNumber = rowOffset + index + 1
 				}
 				clickURL := concreteTable.ClickURLStr.Get(rowContext)
-				if concreteTable.ClickRecordPageTarget != nil {
+				// A record without a key, such as a uuid key nothing filled
+				// in, has no record page to link to.
+				if concreteTable.ClickRecordPageTarget != nil && rowResult.ID != "" {
 					clickURL, err = concreteTable.ClickRecordPageTarget.URL(
 						ctx.Request,
 						coreRoutes.Set(concreteTable.ClickRecordPageTarget.GetRecordParam(), rowResult.ID),
@@ -352,7 +292,7 @@ func registerTableResolvers[T core.Model]() {
 					RightClickContextMenuBool: concreteTable.RightClickContextMenuBool,
 					RenderLeftActionColumn:    hasLeftGroupedActionsColumn,
 					RenderRightActionColumn:   hasRightRowActionsColumn,
-					IsSelectable:              concreteTable.HasABulkAction() || concreteTable.ClickToSelectBool,
+					IsSelectable:              concreteTable.rowsAreSelectable(),
 					ClickToSelect:             concreteTable.ClickToSelectBool,
 					ClickURL:                  clickURL,
 					RowClickAttributes:        rowClickAttrs,
@@ -366,8 +306,9 @@ func registerTableResolvers[T core.Model]() {
 			}
 
 			viewHooks := v.TableDefinition.resolveViewHooks(ctx)
-			tableFooter := NewTableFooterConcrete(&ctx.TableRequest, data.Count, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr)
+			tableFooter := NewTableFooterConcrete(ctx.GetRequest().Context(), &ctx.TableRequest, data.Count, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr)
 			tableFooter.ViewHooks = viewHooks
+			tableFooter.TableFEID = feID
 
 			return &TableInstance{
 				Title:             v.TableDefinition.TitleStr.Get(&ctx.Table),
@@ -412,13 +353,114 @@ func registerTableResolvers[T core.Model]() {
 				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(&ctx.Table),
 				Attributes:                    tableAttributes,
 				Reorderable:                   v.TableDefinition.ReorderableBool.Get(&ctx.Table),
-				HiddenColumnKeys:              hiddenKeysSlice(hiddenKeys),
+				HiddenColumnKeys:              hiddenKeysSlice(resolved.hiddenKeys),
 				TableRequest:                  ctx.TableRequest,
 				PersistClientState:            usesClientTablePersistence(v.TableDefinition, ctx),
 				ViewHooks:                     viewHooks,
 			}, nil
 		},
 	)
+}
+
+// tableQuery is what a request asks of a table: the driver to ask, and the
+// table and its columns as they resolve for that request.
+type tableQuery[T core.Model] struct {
+	feID           string
+	driver         driver.IDriver[T]
+	table          *TableConcrete[T]
+	allColumns     []column.IColumnConcrete[T]
+	hiddenKeys     map[string]bool
+	visibleColumns []column.IColumnConcrete[T]
+}
+
+// resolveTableQuery resolves what ctx's request asks of the table. Everything
+// that reads the table's records for a request starts here, so no two can
+// disagree about which records match.
+func (rt *TableResolvable[T]) resolveTableQuery(ctx *ctxdriver.Column) (*tableQuery[T], error) {
+	// Re-parse the request scoped to THIS table's FE id. On the initial
+	// page load the browser URL carries each table's filters/search/sort
+	// under a per-table namespace ("{feID}_search", "{feID}_filter[..]"),
+	// so the un-namespaced ctx.TableRequest built by the context factory
+	// misses them. NewTableRequestForTable reads the namespaced keys (and
+	// falls back to un-namespaced for the data route), so the first render
+	// applies the same state the client hydrates from the URL.
+	// The effective FEID may be overridden per render (e.g. the layout
+	// manager renders one definition many times). Resolve it once and use
+	// it both for namespaced request parsing and for the rendered
+	// instance's id so every consumer agrees on the same value.
+	feID := rt.TableDefinition.FEIDable.ResolveFEID(&ctx.Context)
+	ctx.TableFEID = feID
+	inlineRoute, err := coreRoutes.ResolvePartial(rt.InlineUpdateSlug, ctx.Request)
+	if err != nil {
+		return nil, err
+	}
+	// The page's own values are filled in, so what is left is the cell's.
+	ctx.TableInlineUpdateRoute = ctx.PanelPath() + cellRouteNames.Replace(inlineRoute)
+	applyTableRequestLifecycle(ctx, rt.TableDefinition, feID)
+
+	// FIRST PASS — inject filter defaults into ctx.TableRequest BEFORE
+	// resolving anything else. On the initial render each filter's
+	// configured default (default tab key, single default, required
+	// default) is applied to the request so the very first paint already
+	// reflects it: filtered data, active chips, tab highlight, AND every
+	// callback that reads the filter state — header / bulk / row action
+	// visibility (HiddenFn), the data query, etc.
+	//
+	// Filter defaults are request-independent, so we resolve the filters
+	// on their own here purely to discover them. The SECOND PASS below
+	// (the full table resolve) then runs every callback against this
+	// defaulted request. A callback run before the defaults are in would
+	// see an un-defaulted request on the first load: a RowAction whose
+	// HiddenFn checks the default filter would only appear after a later
+	// client request put the default into the URL.
+	//
+	// Scoped to the base render and deliberately NOT done on the data/row
+	// refresh routes: those are client-authoritative (the URL / Alpine
+	// store carries the live filter state), so injecting defaults there
+	// would resurrect a filter the user just cleared.
+	if !isTableRefreshRequest(ctx.Request) {
+		applyFilterDefaults(ctx, rt.TableDefinition.ResolveFilters(ctx).Values())
+	}
+
+	// Resolve the driver only after the request lifecycle and the filter
+	// defaults, so a DriverFn reading a filter (a date picking which day
+	// to load) sees the same effective state as the rest of the table.
+	d, err := rt.TableDefinition.ModelDriver.Resolve(&ctxdriver.TableResolve{
+		Context:      ctx.Context,
+		TableRequest: ctx.TableRequest,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if d == nil {
+		return nil, errors.New("table requires a driver: pass one to table.New/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
+	}
+
+	// SECOND PASS — resolve the full concrete table against the
+	// (now possibly defaulted) request so all filter/action callbacks
+	// observe the defaulted state.
+	concreteTable := *rt.Resolve(ctx)
+
+	// Column order and visibility are resolved server-side. Columns are
+	// reordered to the user's preference first; hidden columns are then
+	// neither queried nor rendered.
+	allColumns := reorderColumns(concreteTable.GetColumnList(), ctx.TableRequest.ColumnOrder)
+	hiddenKeys := resolveHiddenColumns(ctx.TableRequest, allColumns)
+	visibleColumns := make([]column.IColumnConcrete[T], 0, len(allColumns))
+	for _, c := range allColumns {
+		if !hiddenKeys[c.GetKey()] {
+			visibleColumns = append(visibleColumns, c)
+		}
+	}
+
+	return &tableQuery[T]{
+		feID:           feID,
+		driver:         d,
+		table:          &concreteTable,
+		allColumns:     allColumns,
+		hiddenKeys:     hiddenKeys,
+		visibleColumns: visibleColumns,
+	}, nil
 }
 
 // lastTablePage returns the last 1-based page for total rows, or 1 when empty.
@@ -437,9 +479,19 @@ type tableQueryData[T core.Model] struct {
 }
 
 type tableQueryRow[T core.Model] struct {
-	ID    string
-	Data  []string
+	ID string
+	// Data holds each column's values: one, or a list's items.
+	Data  [][]string
 	Model T
+}
+
+// cellText is a cell's value as text. A list's items are joined, without its
+// blank ones.
+func cellText(values []string) string {
+	if len(values) == 1 {
+		return values[0]
+	}
+	return format.JoinList(format.Labels{}.Shown(values))
 }
 
 func buildDriverQuery[T core.Model](ctx *ctxdriver.Column, table *TableConcrete[T], columns []column.IColumnConcrete[T]) driver.Query {
@@ -466,6 +518,12 @@ func buildDriverQuery[T core.Model](ctx *ctxdriver.Column, table *TableConcrete[
 			continue
 		}
 		values := requested.GetAll()
+		// A text filter matches what was typed without the spaces around it.
+		if normalized, ok := any(resolved).(filters.INormalizedValues); ok {
+			if values = normalizeFilterValues(normalized, values); len(values) == 0 {
+				continue
+			}
+		}
 		// A select or tab filter passes on only the options it offers this
 		// request. A disabled filter's values are the server's own.
 		if offered, ok := any(resolved).(filters.IOfferedValues); ok && !isDisabledFilter(resolved) {
@@ -534,22 +592,20 @@ func projectTableData[T core.Model](
 			return nil, err
 		}
 
-		rowData := make([]string, 0, len(columns))
+		rowData := make([][]string, 0, len(columns))
 		for _, col := range columns {
-			cellValue := ""
-			if valuesForColumn := values[col.GetKey()]; len(valuesForColumn) > 0 {
-				cellValue = valuesForColumn[0]
-			}
+			cellValues := values[col.GetKey()]
 			if state := col.GetStateCallback(); state != nil {
 				cellContext := &ctxdriver.TableCell[T]{
 					Column: ctx,
 					Model:  &model,
-					Value:  cellValue,
+					Value:  cellText(cellValues),
+					Values: cellValues,
 					Driver: modelDriver,
 				}
-				cellValue = state(cellValue, cellContext)
+				cellValues = []string{state(cellContext.Value, cellContext)}
 			}
-			rowData = append(rowData, cellValue)
+			rowData = append(rowData, cellValues)
 		}
 
 		rows = append(rows, tableQueryRow[T]{
@@ -704,13 +760,26 @@ func resolveInfiniteRefreshWindow(r *http.Request, page int, perPage int, infini
 }
 
 // isTableRefreshRequest reports whether the request targets one of the
-// client-authoritative refresh routes (the data/row endpoints). Those routes
-// carry the live filter state from the client, so server-side default injection
-// must be skipped for them — otherwise a filter the user just cleared would be
-// silently re-applied. Only the base table render gets defaults injected.
+// client-authoritative routes (the data, row and selection endpoints). Those
+// routes carry the live filter state from the client, so server-side default
+// injection must be skipped for them — otherwise a filter the user just cleared
+// would be silently re-applied. Only the base table render gets defaults
+// injected.
 func isTableRefreshRequest(r *http.Request) bool {
 	path := r.URL.Path
-	return strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row")
+	return strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row") || isSelectionRequest(r)
+}
+
+// isSelectionRequest reports whether the request asks for the records that
+// match what a table shows (HandleTableSelection).
+func isSelectionRequest(r *http.Request) bool {
+	return strings.HasSuffix(r.URL.Path, "/table/selection")
+}
+
+// isLiveRefreshRequest reports whether the request is a live table's own, for
+// fresh rows of what it already shows.
+func isLiveRefreshRequest(r *http.Request) bool {
+	return strings.HasSuffix(r.URL.Path, "/table/row") && r.URL.Query().Get("live_refresh") == "true"
 }
 
 // filterDefaulter is the optional capability used to discover a filter's
@@ -824,7 +893,13 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxdriver.Column) *collections
 		if pair.Value.ShouldHide(ctx) {
 			continue
 		}
-		columns.Set(pair.Key, pair.Value.Resolve(ctx))
+		resolved := pair.Value.Resolve(ctx)
+		if tools.NoConcrete(resolved) {
+			// Its resolver failed, which fails the request: go on without it.
+			tools.ResolverFailed(ctx, "column "+pair.Key)
+			continue
+		}
+		columns.Set(pair.Key, resolved)
 	}
 	return columns
 }

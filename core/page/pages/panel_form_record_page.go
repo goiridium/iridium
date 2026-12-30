@@ -10,7 +10,6 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/callbackerr"
@@ -20,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
 	util2 "github.com/goiridium/iridium/core/page/util"
@@ -29,6 +29,7 @@ import (
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -67,14 +68,14 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 
 	form.RegisterRoutes[T](ptp.Form, scopedMux)
 	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
-	ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
+	ptp.WidgetSlugs = ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
 	ptp.registerChildren(scopedMux)
 	ptp.RegisterCarrier(scopedMux)
 }
 
 func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	return registry.ResolveComponentFromResolvableWithRequest[*PanelFormRecordPage[T], *PanelPageInstance, *ctxpanel.PanelPageRecord[T]](
-		w, r, resolvers.RecordFormPanelPageResolver, views.PanelPage, pfp,
+		w, r, resolvers.RecordFormPanelPageResolver, viewname.PanelPage, pfp,
 	)
 }
 
@@ -106,13 +107,8 @@ func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecor
 					err = &driver.RecordLookupError{Param: fp.RecordParamStr, Err: errors.New("route value is missing")}
 				}
 				if err != nil {
-					// The record is gone or the route is wrong: that is a 404, not
-					// a server error. A failed lookup is one.
-					if coreNet.ErrorStatus(err) >= http.StatusInternalServerError {
-						report.Errorf(r, "record page's record lookup failed: %w", err)
-					} else {
-						logger.Debug("record page access: record lookup failed: %v", err)
-					}
+					recordlookup.Log("record page", err)
+					report.Failed(r, "record page's record lookup", err)
 					i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 					return
 				}
@@ -249,7 +245,17 @@ func (cpp *PanelFormRecordPage[T]) FooterWidgets(widgets ...widget.IWidgetResolv
 	return cpp
 }
 
-// HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
+// WidgetsOneAtATime loads the page's widgets in turn, in their order on the
+// page. Without it they load at the same time, so that the page takes as long
+// as its slowest widget: use it when their callbacks share something of the
+// request that only one of them may use at once, such as a database
+// transaction or a cache without a lock.
+func (cpp *PanelFormRecordPage[T]) WidgetsOneAtATime(on ...bool) *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.WidgetsOneAtATimeBool = len(on) == 0 || on[0]
+	return cpp
+}
+
+// HeaderActions replaces the page's header actions, displayed on the right side of its header: pass them all in one call.
 // An action without a driver of its own loads its record with the page form's.
 func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.ActionResolvable[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T]) *PanelFormRecordPage[T] {
 	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))

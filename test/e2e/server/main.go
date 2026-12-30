@@ -25,15 +25,20 @@ import (
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/asset"
+	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context/ctxaction"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/slicestore"
+	"github.com/goiridium/iridium/core/page/example"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/sse"
@@ -59,8 +64,10 @@ func main() {
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = iridiumconfig.EnvTest
-	cfg.CSPMode = true
-	cfg.Guard = e2eGuard{}
+	// E2E_CSP_MODE=off serves the regular Alpine build, without a policy, to
+	// check something by hand; the specs expect CSPMode.
+	cfg.CSPMode = os.Getenv("E2E_CSP_MODE") != "off"
+	cfg.Guard = e2eGuard{members: sessionguard.New(newMembers())}
 	testFilesRoot := os.Getenv("E2E_FILES_ROOT")
 	if testFilesRoot == "" {
 		testFilesRoot = filepath.Join(os.TempDir(), "iridium-e2e-files")
@@ -90,7 +97,7 @@ func main() {
 	}
 	app.
 		PersistedNotifications(persistedCentre).
-		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db)).
+		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db), newMembersPanel(mux), newBarPanel(mux)).
 		Initialize(mux)
 
 	// Example: register custom view hooks.
@@ -128,12 +135,12 @@ func main() {
 	// Reads the ir-anon-id session cookie and dispatches an SSE notification to
 	// that anonymous session so Playwright can verify the toast UI.
 	mux.HandleFunc("POST /e2e/notify", handleTestNotify)
-	// Test-only helper: POST /e2e/reset restores the seeded cities and album
-	// and clears persisted notifications. The Playwright fixture calls it before
-	// every test so no spec depends on what an earlier one changed. ?logo=<file id>
-	// also points city 1's Logo at a stored file the test has written, and
-	// ?founded= and ?inspected= (RFC 3339 times) set city 1's Founded and
-	// Inspected.
+	// Test-only helper: POST /e2e/reset restores the seeded cities, album and
+	// notes, and clears persisted notifications. The Playwright fixture calls
+	// it before every test so no spec depends on what an earlier one changed.
+	// ?logo=<file id> also points city 1's Logo at a stored file the test has
+	// written, and ?founded= and ?inspected= (RFC 3339 times) set city 1's
+	// Founded and Inspected.
 	mux.HandleFunc("POST /e2e/reset", func(w http.ResponseWriter, r *http.Request) {
 		if err := resources.SeedCities(db); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -172,6 +179,7 @@ func main() {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		resources.ResetNotes()
 		cfg.NotificationPosition = notification.TopRight
 		e2eUserPosition.Store("")
 		w.WriteHeader(http.StatusNoContent)
@@ -343,15 +351,19 @@ func loopbackListeners(port string) ([]net.Listener, error) {
 //	description - optional description
 //	timeout     - timeout in ms (default: 30000 so Playwright has time to assert)
 //	action      - "mark" adds a button that posts to the e2e-mark action
+//	user        - sends it to this user's pages instead, whichever browser
 func handleTestNotify(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("ir-anon-id")
-	if err != nil || cookie.Value == "" {
-		http.Error(w, "ir-anon-id cookie not found", http.StatusBadRequest)
-		return
-	}
-	sessionID := cookie.Value
-
 	q := r.URL.Query()
+	send := func(cmd notification.NotifySSE) { sse.From(r.Context()).SendToUser(q.Get("user"), "notify", cmd) }
+	if q.Get("user") == "" {
+		cookie, err := r.Cookie("ir-anon-id")
+		if err != nil || cookie.Value == "" {
+			http.Error(w, "ir-anon-id cookie not found", http.StatusBadRequest)
+			return
+		}
+		send = func(cmd notification.NotifySSE) { sse.From(r.Context()).SendToSession(cookie.Value, "notify", cmd) }
+	}
+
 	title := q.Get("title")
 	if title == "" {
 		title = "Test Notification"
@@ -376,15 +388,20 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cmd := notification.GenerateNotifyCmd(r.Context(), n)
-	if q.Get("action") == "mark" {
+	if action, ok := map[string]notification.IAction{"mark": e2eMarkAction, "hint": e2eHintAction}[q.Get("action")]; ok {
 		// Resolve the button for user 1, whom every panel request is signed
 		// in as, so its token is valid when the toast's button is clicked.
-		n.Actions(notification.Invoke(e2eMarkAction))
+		n.Actions(notification.Invoke(action))
 		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: "1"})))
 		ctx := ctxbase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
 	}
-	sse.From(r.Context()).SendToSession(sessionID, "notify", cmd)
+	if html := q.Get("html"); html != "" {
+		// What an app's own toast view renders, with {nonce} where it would
+		// write csp.HTMXNonce(ctx).
+		cmd.HTML = strings.ReplaceAll(html, "{nonce}", cmd.Nonce)
+	}
+	send(cmd)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -395,6 +412,11 @@ var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-
 	return nil
 }).Label("Mark"))
 
+// e2eHintAction is a button with a tooltip, which is an Alpine component.
+var e2eHintAction = notification.Register(notification.NewAction[struct{}]("e2e-hint", func(*ctxnotification.Action[struct{}]) error {
+	return nil
+}).Label("Hint").Tooltip("What this does"))
+
 func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	return panel.New(mux).
 		ID("test").
@@ -403,8 +425,12 @@ func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		// The specs drive the traditional layout's top bar (collapser, theme and
 		// position switchers, bell); the modern style is covered by test/js.
 		SidebarStyle(panel.SidebarTraditional).
+		// ?reveal gives top_bar_reveal.spec.ts a page whose top bar is collapsed.
+		RevealTopBarFn(func(ctx *ctxbase.Context) (bool, error) {
+			return ctx.GetRequest().URL.Query().Has("reveal"), nil
+		}).
 		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewAlbumResource(), resources.NewRegionPage(), resources.NewEntryResource(db)).
-		StandalonePages(resources.NewStandaloneContactPage()).
+		StandalonePages(resources.NewStandaloneContactPage(), example.UserLoginPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			// Match production panels so concurrent and queued requests are
@@ -426,7 +452,20 @@ func newModernPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		Path("modern").
 		NavStyle(panel.NavLeft).
 		PanelItems(resources.NewCityResource(db), resources.NewRegionPage()).
-		UserMenu(panel.NewUserMenu().Actions(panel.NewMenuAction("profile").Label("Profile"))).
+		UserMenu(panel.NewUserMenu().Actions(
+			panel.NewMenuAction("profile").
+				Label("Profile").
+				Shortcut("Alt+P").
+				HideShortcut().
+				Callback(func(ctx *ctxpanel.PanelMenu) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "profile")
+					return nil
+				}),
+			panel.NewMenuAction("feedback").
+				Label("Send feedback").
+				ModalTitle("Send feedback").
+				ModalForm(resources.NewFeedbackForm()),
+		)).
 		// One header action in the bottom row, one kept in sight above the
 		// user menu.
 		HeaderActions(
@@ -444,20 +483,48 @@ func newModernPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		)
 }
 
+// newBarPanel serves the regions at /bar under a top bar whose controls don't
+// fit on a phone, for top_bar_layout.spec.ts. Each action answers with an
+// X-Iridium-E2E-Bar header naming itself.
+func newBarPanel(mux *http.ServeMux) *panel.Panel {
+	action := func(name string) *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any] {
+		return panel.NewHeaderAction(name).Callback(func(ctx *ctxaction.Action) error {
+			ctx.GetWriter().Header().Set("X-Iridium-E2E-Bar", name)
+			return nil
+		})
+	}
+	return panel.New(mux).
+		ID("bar").
+		Path("bar").
+		NavStyle(panel.NavLeft).
+		SidebarStyle(panel.SidebarTraditional).
+		// ?reveal collapses the bar until it's wanted.
+		RevealTopBarFn(func(ctx *ctxbase.Context) (bool, error) {
+			return ctx.GetRequest().URL.Query().Has("reveal"), nil
+		}).
+		PanelItems(resources.NewRegionPage()).
+		HeaderActions(
+			action("order").Label("New order").Icon(icons.Plus).Primary().Priority(),
+			action("invite").Label("Invite").Icon(icons.UserPlus).Outline().Shortcut("I"),
+			action("export").Label("Export everything").Icon(icons.Download).Outline().
+				RequiresConfirmation().ConfirmationMessage("Export every region?"),
+			action("reset").Label("Reset").Icon(icons.RotateCcw).Destructive(),
+			action("help").Ghost().Label("").Icon(icons.Info).Tooltip("Help"),
+		).
+		Middleware(
+			middleware.SecurityHeadersCSP,
+			middleware.CSRF,
+		).
+		PanelMiddleware(
+			middleware.Compression,
+			middleware.Spa,
+			middleware.ErrorPages,
+		)
+}
+
 type e2eUser struct{ id string }
 
 func (u e2eUser) GetID() string { return u.id }
-
-// e2eGuard signs every request in as user 1.
-type e2eGuard struct{}
-
-func (e2eGuard) User(*http.Request) (user.IUser, error) { return e2eUser{id: "1"}, nil }
-
-func (e2eGuard) LoginURL(_ *http.Request, panelPath, _ string) string { return panelPath }
-
-func (e2eGuard) Logout(_ http.ResponseWriter, _ *http.Request, panelPath string) (string, error) {
-	return panelPath, nil
-}
 
 // e2eUserPosition is where the signed-in user wants toasts; empty means the
 // app's default.

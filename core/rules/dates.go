@@ -330,7 +330,7 @@ func TimeInDates(allowed []time.Time) *Rule {
 					return NewValidationError(Message(ctx, "validation.datetime"))
 				}
 				if _, ok := allowedDates[parsed.Format("2006-01-02")]; !ok {
-					return NewValidationError(Message(ctx, "validation.in", summarizeList(allowedLabels)))
+					return NewValidationError(listMessage(ctx, "validation.in", allowedLabels, len(value) > 1))
 				}
 			}
 			return nil

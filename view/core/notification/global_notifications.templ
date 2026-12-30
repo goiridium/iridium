@@ -25,6 +25,8 @@ templ NotificationCentre() {
         @toast-burn.window="handleBurnEvent"
         @toast-show.window="showToast"
         @notify.window="handleNotify"
+        @htmx:after:request.document="noteAnswer"
+        @pagehide.window="carryOver"
         @pointerenter="setHovered"
         @pointerleave="clearHovered"
        class="ir-toast-container"
@@ -50,6 +52,7 @@ templ NotificationCentre() {
           >
              <span
                 class="ir-toast-content"
+                :role="announcedAs"
                 :data-toast-type="toast.type"
                 :data-toast-padding="paddingAttr"
                 :data-has-close="!!toast.dismissable"
@@ -82,11 +85,21 @@ templ NotificationCentre() {
                            class="ir-toast-description"
                            x-text="toast.description"
                         ></p>
+                        <template x-if="toast.signInURL">
+                          <div class="ir-notification-action-buttons">
+                            <a :href="toast.signInURL" target="_blank" class="ir-btn-sm-outline">{ i18n.T(ctx, "ui.example.login") }</a>
+                          </div>
+                        </template>
+                        <template x-if="toast.reloads">
+                          <div class="ir-notification-action-buttons">
+                            <button type="button" class="ir-btn-sm-outline" @click="reloadPage">{ i18n.T(ctx, "ui.actions.reload_page") }</button>
+                          </div>
+                        </template>
                       </div>
                    </div>
                 </template>
                 <template x-if="toast.html">
-                   <div x-safe-html="toast.html"></div>
+                   <div x-toast-html="toast.html"></div>
                 </template>
                 <template x-if="!!toast.dismissable">
                     <button

@@ -3,6 +3,7 @@ import { motionIsDisabled } from '../utils/motion.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
 import { createPressOrigin } from '../utils/press_origin.js';
 import { afterShown, isShown } from '../utils/shown.js';
+import { isHistoryRestore } from '../utils/history_return.js';
 import {
     UNSAVED_CHANGES_REQUEST_EVENT,
     getDirtyForms,
@@ -10,9 +11,9 @@ import {
 
 const MODAL_LEAVE_DURATION = 150;
 
-// The dialog, and the field popovers and tooltips teleported from it to the
-// document body.
-const MODAL_OWNED = '.ir-modal-dialog, .flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog], .ir-tooltip';
+// The dialog, the field popovers and tooltips teleported from it to the
+// document body, and the toasts, which lie over it.
+const MODAL_OWNED = '.ir-modal-dialog, .ir-toast-container, .flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog], .ir-tooltip';
 
 // What Tab stops at inside the dialog.
 const TAB_STOPS = 'a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -41,6 +42,8 @@ export default () => ({
             }
             if (e.key !== 'Escape') return;
             if (!this.open) return;
+            // The key closed something open in the modal, such as a select.
+            if (e.defaultPrevented) return;
             if (document.querySelector('[data-iridium-dialog][open]')) return;
             e.preventDefault();
             e.stopPropagation();
@@ -55,6 +58,13 @@ export default () => ({
         document.body.addEventListener('iridium:modal-close', this._modalCloseHandler);
 
         this._afterSwapHandler = (event) => {
+            // Back or Forward replaced the page the modal was opened on, so
+            // the modal goes with it. A form in it with unsaved changes was
+            // asked about before the page was loaded.
+            if (isHistoryRestore(event.detail?.ctx)) {
+                if (this.open) this.close({ skipUnsaved: true });
+                return;
+            }
             const target = event.detail?.ctx?.target || event.detail?.target;
             if (target?.id !== 'modal-content') return;
             if (target.dataset) delete target.dataset.iridiumModalClosing;
@@ -64,7 +74,7 @@ export default () => ({
                 const size = modalForm.dataset.modalSize || '';
                 this.sizeClass = size ? `ir-modal-size-${size}` : '';
                 this._triggerElement = document.activeElement;
-                this.open = true;
+                this.show();
             } else if (!this.open) {
                 return;
             }
@@ -106,9 +116,14 @@ export default () => ({
                 target: '#modal-content',
                 swap: 'innerHTML',
             });
-            this.open = true;
+            this.show();
             this.$nextTick(() => this.scrollToTop());
         }
+    },
+
+    show() {
+        this.open = true;
+        window.dispatchEvent(new CustomEvent('iridium:modal-opened'));
     },
 
     handleClose() {

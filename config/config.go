@@ -79,13 +79,15 @@ type IridiumConfig struct {
 	// defined TimeZone for your database as well.
 	TimeZone *time.Location
 
-	// ErrorReporter is told of each error that fails a request, once Iridium
-	// has logged it, to send it on to an error tracker or the log of the
-	// framework the panel is part of: a panic Recovery caught (a
-	// *report.Panic, with its stack), a guard, driver or render that failed,
-	// a callback's error. r is the failed request. It runs before the
-	// response is written, so it must not block: queue the error if sending
-	// it is slow. Nil, errors are only logged.
+	// ErrorReporter is told of each error that fails a request, or a part of
+	// a page that goes on without it (a widget, a select's options), once
+	// Iridium has logged it, to send it on to an error tracker or the log of
+	// the framework the panel is part of: a panic that Iridium caught (a
+	// *report.Panic, with its stack: find it with errors.As), a guard, driver
+	// or render that failed, a callback's error. r is the failed request, or
+	// the page's. It runs before the response is written, so it must not
+	// block: queue the error if sending it is slow. Nil, errors are only
+	// logged.
 	ErrorReporter func(r *http.Request, err error)
 
 	// InternalLogLevel is the least severe level the internal logger logs:
@@ -108,9 +110,10 @@ type IridiumConfig struct {
 
 	// MaxMultiPartFormSizeBytes is a hard stop for the size of forms (including the size of files) that Iridium will attempt to parse.
 	// Unlike MultiPartFormSizeBytes which only specifies how much of the form will be placed in memory (rest is in temporary files)
-	// if the form's size exceeds this value, Iridium stops reading it and rejects the request with 413. Raise it for uploads larger
-	// than it: a file upload's MaxSizeBytes cannot exceed it. A URL-encoded form is also held to 10MB, net/http's own limit, as it is
-	// read into memory whole. Iridium sets its value to the same as MultiPartFormSizeBytes by default.
+	// if the form's size exceeds this value, Iridium stops reading it and rejects the request with 413. Raise it for larger uploads: a
+	// file upload takes files up to 1 MB short of it, whatever its MaxSizeBytes, as the rest of the form is sent with the file. A
+	// URL-encoded form is also held to 10MB, net/http's own limit, as it is read into memory whole. Iridium sets its value to the same
+	// as MultiPartFormSizeBytes by default.
 	MaxMultiPartFormSizeBytes int64
 
 	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.
@@ -188,7 +191,8 @@ type IridiumConfig struct {
 	// (the anonymous session ID). Browsers keep cookies per host name, not
 	// per port, so two Iridium apps opened on one host (127.0.0.1:3000 and
 	// 127.0.0.1:4000) overwrite each other's cookies, and signing in to one
-	// signs you out of the other, unless each has a prefix of its own.
+	// signs you out of the other, unless each has a prefix of its own. It
+	// names the table states saved in the browser (a table's Persist) as well.
 	// Defaults to "ir-"; use letters, digits, '-', '_' and '.'. Changing it
 	// signs everyone out.
 	CookiePrefix string
@@ -200,12 +204,14 @@ type IridiumConfig struct {
 	// session cookie, or the app's own, for users who sign in elsewhere.
 	// Without one nobody is signed in, and RequireUserAccount answers 500.
 	Guard guard.Guard
-	// SessionMaxAge is how long a signed-in session lasts without activity.
-	// Defaults to 8 hours. With Iridium's own sign-in (sessionguard), each
-	// request through RequireUserAccount renews it, up to the guard's
-	// MaxLifetime (a day) after sign-in. Sessions are cookies with nothing
-	// stored on the server, so signing out does not revoke a copy of the
-	// cookie: it works until it expires.
+	// SessionMaxAge is how long a signed-in session lasts while the person
+	// does nothing. Defaults to 8 hours. With Iridium's own sign-in
+	// (sessionguard), each request through RequireUserAccount renews it, up
+	// to the guard's MaxLifetime (a day) after sign-in, except those a page
+	// makes by itself: a table that polls or refreshes live doesn't keep an
+	// unattended page signed in. Sessions are cookies with nothing stored on
+	// the server, so signing out does not revoke a copy of the cookie: it
+	// works until it expires.
 	SessionMaxAge time.Duration
 	// LoginThrottle limits failed sign-ins and concurrent password checks in
 	// LoginUser outside development; the zero value takes the defaults. See
@@ -235,9 +241,9 @@ type IridiumConfig struct {
 	ReadTimeout time.Duration
 
 	// BulkActionMaxSelection is the most rows one bulk action request may
-	// select. Each selected row is looked up through the driver before the
-	// action's checks run, so a larger selection is refused (400) before any
-	// lookup. Defaults to 1000.
+	// select, and the most a table's "Select all" takes. Each selected row is
+	// looked up through the driver before the action's checks run, so a larger
+	// selection is refused (400) before any lookup. Defaults to 1000.
 	BulkActionMaxSelection int
 
 	// CSPMode loads Alpine's CSP build and htmx's CSP extension, so the panel
@@ -257,8 +263,14 @@ type IridiumConfig struct {
 	// attributes (setAttribute, appendChild, insertBefore, createElement, ...),
 	// reaching a document, and assigning to a DOM object's property
 	// ($el.textContent = ...); assigning to your data (x-model="filters.name")
-	// works. Move such logic into an Alpine.data component in a registered
-	// script.
+	// works. Iridium adds the page's nonce and an htmx event's request
+	// ($event.detail.ctx) to what it refuses. Move such logic into an
+	// Alpine.data component in a registered script.
+	//
+	// An element may use htmx only if the server gave it the nonce
+	// (csp.HTMXNonceAttrs), and htmx runs script (js: values, hx-on, trigger
+	// filters) only as the server wrote it in such an element's attributes.
+	// Alpine may bind the others (:hx-post, or JSON in :hx-vals).
 	// See: https://four.htmx.org/docs and https://alpinejs.dev/advanced/csp
 	CSPMode bool
 

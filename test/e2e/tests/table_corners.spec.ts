@@ -6,15 +6,15 @@ import { test, expect, Page } from '../fixtures';
  * inside it, so that popovers can leave it. A table without a title or top
  * bar starts with its column header, whose square corners covered the
  * container's rounded top corners. The first row with a background now
- * rounds its own: the column header, or the active filters when they show
- * above it.
+ * rounds its own: the column header, or the active filters or the selection
+ * bar when they show above it.
  *
  * The checks read what is painted, from screenshots. Hit testing can't tell:
  * Chromium 147 (Playwright 1.59's) hit-tests the sticky header cells as if
  * their scroll wrapper's corners were square, though it paints them clipped.
  */
 
-type Paint = 'column header' | 'active filters' | 'outside the table';
+type Paint = 'column header' | 'active filters' | 'selection bar' | 'outside the table';
 
 // The colour painted at a point, from a one-pixel screenshot. Such an image
 // needs no unfiltering: every PNG filter adds zero to the first row's first
@@ -30,20 +30,23 @@ async function colourAt(page: Page, x: number, y: number): Promise<number[]> {
   return [...inflateSync(Buffer.concat(data)).subarray(1, 4)];
 }
 
-// What is painted at each point, with the column header painted red and the
-// active filters blue, colours nothing else on the page uses.
+// What is painted at each point, with the column header painted red, the
+// active filters blue and the selection bar green, colours nothing else on the
+// page uses.
 async function paintAt(page: Page, points: [number, number][]): Promise<Paint[]> {
   await page.evaluate(() => {
     const paint = (selector: string, colour: string) => document.querySelectorAll<HTMLElement>(selector)
       .forEach(element => element.style.setProperty('background-color', colour, 'important'));
     paint('.ir-table thead, .ir-table th', 'rgb(255, 0, 0)');
     paint('.ir-active-filters-container', 'rgb(0, 0, 255)');
+    paint('[data-table-selection-bar]', 'rgb(0, 255, 0)');
   });
   const paints: Paint[] = [];
   for (const [x, y] of points) {
     const [red, green, blue] = await colourAt(page, x, y);
     if (red > 200 && green < 80 && blue < 80) paints.push('column header');
     else if (blue > 200 && red < 80 && green < 80) paints.push('active filters');
+    else if (green > 200 && red < 80 && blue < 80) paints.push('selection bar');
     else paints.push('outside the table');
   }
   return paints;
@@ -91,6 +94,22 @@ test('active filters above the column header take over the rounded corners', asy
 
   expect(await topCorners(page)).toEqual(['outside the table', 'outside the table']);
   expect(await headerCornersSquare(page), 'the column header below the active filters stays square').toBe(true);
+});
+
+test('the selection bar above the column header takes over the rounded corners', async ({ page }) => {
+  await page.goto('/test/city/click-to-select');
+  const box = page.locator('[data-table-select-row]').first();
+  await expect(box).toBeVisible();
+  expect(await topCorners(page)).toEqual(['outside the table', 'outside the table']);
+  expect(await headerCornersSquare(page), 'the closed bar leaves the corners to the column header').toBe(false);
+
+  await box.check();
+  const bar = page.locator('[data-table-selection-bar]');
+  await expect(bar.getByText('1 selected', { exact: true })).toBeVisible();
+  const { left, bottom } = await bar.evaluate(element => element.getBoundingClientRect().toJSON());
+  expect(await paintAt(page, [[left + 40, bottom - 3]])).toEqual(['selection bar']);
+  expect(await topCorners(page)).toEqual(['outside the table', 'outside the table']);
+  expect(await headerCornersSquare(page), 'the column header below the bar stays square').toBe(true);
 });
 
 test('a column header below the top bar keeps square corners', async ({ page }) => {

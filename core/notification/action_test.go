@@ -372,6 +372,26 @@ func TestTemporaryNotificationActionDefersOnlyMissingPanelPaths(t *testing.T) {
 	}
 }
 
+// The confirmation of a notification's action names it, as any action's does.
+func TestANotificationActionsConfirmationNamesIt(t *testing.T) {
+	configureNotificationActionSigning(t)
+	resetNotificationActionRegistry(t)
+	undo := func(*ctxnotification.Action[notificationActionPayload]) error { return nil }
+	recipient := notificationActionUser{id: "9"}
+	ctx := ctxbase.NewContext(authenticatedActionRequest(http.MethodGet, "/", recipient), httptest.NewRecorder())
+	command := GenerateNotifyCmdWithContext(&ctx, New("Archived").Actions(
+		Invoke(Register(NewAction("undo", undo).Label("Undo").RequiresConfirmation()), notificationActionPayload{}),
+	))
+	document, err := goquery.NewDocumentFromReader(strings.NewReader(command.HTML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	button := document.Find("button[hx-post]")
+	if title, confirm := button.AttrOr("hx-confirm-title", ""), button.AttrOr("hx-confirm-button", ""); title != "Undo?" || confirm != "Undo" {
+		t.Errorf("the dialog asks %q with a %q button, want Undo? and Undo", title, confirm)
+	}
+}
+
 func TestTemporaryNotificationActionRejectsExpiredAndTamperedTokens(t *testing.T) {
 	configureNotificationActionSigning(t)
 
@@ -559,6 +579,33 @@ func TestNotificationActionPublicAPIRejectsInvalidDefinitionsAndPayloads(t *test
 	}
 	if actions := New("Comment added").Actions(oversized, Invoke(registered)).ActionsArr; len(actions) != 1 || actions[0].Key != "payload-constraints" {
 		t.Fatalf("expected only the valid invocation on the notification, got %+v", actions)
+	}
+}
+
+// A button that can't be built, as one whose stored payload no longer fits
+// its type, is left off its notification, and that was only logged: the app's
+// ErrorReporter gets it, with the action's name.
+func TestAButtonThatCannotBeBuiltIsReported(t *testing.T) {
+	resetNotificationActionRegistry(t)
+	previousReporter := apptest.Config().ErrorReporter
+	t.Cleanup(func() { apptest.Config().ErrorReporter = previousReporter })
+	var requests []*http.Request
+	var reported []error
+	apptest.Config().ErrorReporter = func(r *http.Request, err error) {
+		requests, reported = append(requests, r), append(reported, err)
+	}
+	registered := Register(NewAction("open-export", func(*ctxnotification.Action[notificationActionPayload]) error { return nil }))
+	recipient := notificationActionUser{id: "9"}
+	ctx := ctxbase.NewContext(authenticatedActionRequest(http.MethodGet, "/", recipient), httptest.NewRecorder())
+
+	record := &Record{ID: "stored", UserID: recipient.id, Actions: []ActionInvocation{{
+		ID: "stored-action", Key: registered.GetName(), Payload: json.RawMessage(`{"exportId":`),
+	}}}
+	if resolved := ResolvePersistedActions(&ctx, record); len(resolved) != 0 {
+		t.Fatalf("%d buttons built from a broken payload, want none", len(resolved))
+	}
+	if len(reported) != 1 || !strings.Contains(reported[0].Error(), "open-export") || requests[0] != ctx.Request {
+		t.Errorf("reported %v with %v, want the button's failure with its request", reported, requests)
 	}
 }
 

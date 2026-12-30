@@ -31,8 +31,8 @@ go get -tool github.com/goiridium/iridium/cmd/iridium
 | Command | What it does |
 |---|---|
 | `iridium init [path]` | Writes `<path>/panels/admin_panel.go` (default path `./iridium`): the admin panel, its middleware, login page and user menu. With `--agents` (the default) it also writes AGENTS.md and CLAUDE.md at the Go module's root, as `make:agents` does |
-| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds list, view, create and edit pages for a model in `<dir>/resources/<package>_resource`, with a `driver.go` keeping the records in memory behind one slice driver; `--dir` is the path given to `init` (default `./iridium`). The model's file (`./models/<model>.go` by default) gives its import path. The table's columns and the forms' fields come out empty for you to fill in. `--force` overwrites |
-| `iridium make:agents [path]` | Writes this guide for the installed version as AGENTS.md, and a CLAUDE.md importing it, at the module's root. An existing AGENTS.md or CLAUDE.md is kept, and the guide goes into `iridium_agents.md` or `iridium_claude.md` beside it; `--force` overwrites them |
+| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds a resource for a model in `<dir>/resources/<package>_resource`: a list page, its one entry in the sidebar, whose rows and buttons open the edit, view and create pages, and a `driver.go` keeping the records in memory behind one slice driver, or with `--driver gorm` in a database, whose `*gorm.DB` its `New` takes; `--dir` is the path given to `init` (default `./iridium`). The model's file (`./models/<model>.go` by default) gives its import path. The table's columns and the forms' fields come out empty for you to fill in. `--force` overwrites |
+| `iridium make:agents [path]` | Writes this guide for the installed version as AGENTS.md, and a CLAUDE.md importing it, at the module's root. Rerun it after upgrading Iridium: it replaces the AGENTS.md it wrote. The app's own AGENTS.md or CLAUDE.md is kept, and the guide goes into `iridium_agents.md` or `iridium_claude.md` beside it; `--force` overwrites them, except a CLAUDE.md that links to AGENTS.md, which already reads as the guide |
 | `go generate ./...` | Writes each package's alias file (`*_iridium.go`) from its `go:generate` line; see [Generated aliases](#generated-aliases) |
 | `iridium prune:aliases ./...` | Strips the alias helpers nothing uses, so packages compile several times faster. `--dry-run` lists them first |
 | `templ generate` | Only if the app has `.templ` views of its own |
@@ -127,7 +127,8 @@ func main() {
   and 32 per browser by default) and sets how often a panel authorizes them again.
 - **Builders are generic over your model** (`form.New[Order](d)`, `fields.NewInput[Order]("Reference")`), and the
   aliases wrap them. A field name is the model's struct field name; nested and repeated fields use paths
-  (`Items[0].Name`).
+  (`Items[0].Name`). A field, column, filter or layout without a `Label` shows its name in words: "First name" for
+  `FirstName`, "Category ID" for `CategoryID`, "City" for `Address.City`.
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
   per request with a typed context. Every on/off builder takes an optional bool: `Sortable()` on, `Sortable(false)`
   off, so a condition passes straight through (`Required(isNew)`).
@@ -151,7 +152,7 @@ A panel file builds its item list and returns the panel:
 func NewAdminPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	items := []pages.IPanelItem{
 		overview.GetOverviewPage(),
-		order_resource.New(gormdriver.New[models.Order](db)),
+		order_resource.New(db), // make:resource Order --driver gorm
 		pages.NewPanelNavGroup("settings").NavLabel("Settings").NavIcon(icons.Settings).
 			Authorize(access.Admin).NavigateToFirstChild().
 			Children(general.GetGeneralSettingsPage(), mail.GetMailSettingsPage()),
@@ -169,8 +170,10 @@ func NewAdminPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 - **Naming:** each package exports `GetXxxPage()` (and `GetXxxForm()`, `GetXxxTable()` where other packages reuse
   them). Don't name a function after a generated type (`OrderForm`, `OrderTable`). A `make:resource` package uses
   `New`, `Driver`, `ListTable`, `RecordForm` and `Details`; every table, form and page gets its driver from
-  `Driver()` (in `driver.go`, which returns one shared driver: change it there to store the records elsewhere). Its
-  rows open the view page, whose Edit button opens the edit page.
+  `Driver()` (in `driver.go`: one shared slice driver, or GORM's on the `db` each function then takes; change it
+  there to store the records elsewhere). Its sidebar entry opens the list, where a row opens its edit page and
+  buttons (`open(ctx, page)`) lead to the others, which `NavHidden` keeps out of the sidebar. A save says so in a
+  toast; a new record's goes back to the list.
 - Build tables and forms in functions, never as shared package variables: an action's routes are tied to the
   table or page it is registered with, so each page gets its own definition.
 
@@ -216,13 +219,13 @@ The alias generator writes short, typed helpers for one struct into its package:
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
 | `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv` reads development, dev, local, test, testing, staging or production (`EnvStaging` keeps the production defaults) |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
-| `ErrorReporter` | `func(r *http.Request, err error)`, told of each error that fails a request (a panic arrives as a `*report.Panic` with its stack) after it is logged: send it to your error tracker, without blocking |
+| `ErrorReporter` | `func(r *http.Request, err error)`, told of each error that fails a request, or a part of a page that goes on without it, such as a widget (a panic is a `*report.Panic` with its stack: use `errors.As`), after it is logged: send it to your error tracker, without blocking |
 | `Guard` | Says who a request's user is: `sessionguard.New(users)`, or your own (see Authentication) |
 | `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersCSP` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
 | `SessionMaxAge`, `Cookie*`, `LoginThrottle`, `TrustedProxies` | Sessions, cookies and sign-in limits; list your proxies or every client shares one address |
 | `NotificationPosition`, `HideConnectionNotifications` | Where toasts appear; hide the "Connection lost" toasts (for a phone's web view) |
-| `BulkActionMaxSelection` | Most rows a bulk action takes (1000) |
+| `BulkActionMaxSelection` | Most rows a bulk action takes, and "Select all" selects (1000) |
 | `AnimationMode`, `HideLoadingBar` | How much the UI moves (full, reduced, none); hide only the bar across the top during requests (for pages that poll often) |
 
 **Languages.** Iridium ships en, fr, es, de, pt (and pt-br), ja, ko, zh (and zh-tw) and ar. Install your own
@@ -246,7 +249,8 @@ wraps its handler in `app.Middleware`.
 
 - **Panels:** `panel.New(mux).ID("admin").Path("admin")` serves under `/admin`; `Path("")` panics. The sidebar is
   the modern style by default (collapsed until hovered); `SidebarStyle(panel.SidebarTraditional)` keeps it beside
-  the content with a top bar. `NavTopTitle`, `NavTopDescription` and `ThemePath` brand it.
+  the content with a top bar. While collapsed it shows only icons, so give each entry a `NavIcon`: one without shows
+  its name's first letter. `NavTopTitle`, `NavTopDescription` and `ThemePath` brand it.
 - **Pages** (`PanelItems(...)`, aliases in brackets):
   - a table: `PanelTablePage(name, table)`, at `<name>` beneath its parent; a resource's list is
     `ListPage(table)`, at the resource's own path (`/admin/order`);
@@ -265,13 +269,15 @@ wraps its handler in `app.Middleware`.
 - **Route values:** related records (`/buildings/{building}/rooms/{room}`) use `NestedPages`, `RecordParam` and
   `ClickRecordPage` ([Nested pages](https://docs.goiridium.dev/v1/docs/pages/#nested-pages)). Read a value with
   `ctx.Param("building")` or `ctx.IntParam("building", 1, max)`, which refuses anything outside the range. Build
-  links with `page.URL(r, routes.Set(...))`, never by hand. A table's own routes name its row `{id}`, so a record page
-  showing one (a `TableWidget`, say) needs `RecordParam("building")` too.
+  links with `page.URL(r, routes.Set(...))`, never by hand. On a record page at `{id}` that shows a table (a
+  `TableWidget`, say), `ctx.Param("id")` is the page's record in the table's driver and the row in a row's callbacks;
+  `RecordParam("building")` gives the page's record a name to read in both.
 - **Your own routes** (a download, an export): `CustomRoutes(func(mux wrapper.IMux) { mux.HandleFunc("download",
   h) })` registers them under the page with its middleware. Check the user's permission in the handler too.
 - **Header actions:** a page's `HeaderActions(Action("export")...)`; a record page's take `RecordAction`, whose
   callback gets the record. The panel's own `HeaderActions(panel.NewHeaderAction("alerts")...)` sit in the top bar
-  (with `.Priority()`, above the user menu in the modern sidebar).
+  (with `.Priority()`, above the user menu in the modern sidebar). The top bar keeps one line: on a phone, what
+  doesn't fit goes into its "More" menu, the last action first and `Priority()` ones last.
 - **User menu:**
 
   ```go
@@ -292,8 +298,8 @@ wraps its handler in `app.Middleware`.
   }
   ```
 - **Middleware:** `Middleware`, `PanelMiddleware` and `AuthMiddleware` add to their tier, never replace it. List
-  `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses into a page linking to
-  the panel's root. `StandalonePages(...)` serves pages without the panel shell (sign-in), and a page's
+  `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses, and panics beneath
+  it, into a page linking to the panel's root; keep `middleware.Recovery` first for the rest. `StandalonePages(...)` serves pages without the panel shell (sign-in), and a page's
   `SkipAuth()` serves it without `AuthMiddleware`.
 - A page whose `Authorize` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead,
   unless it was denied as not found. `Authorize` called twice requires both, and group, resource and page checks
@@ -312,7 +318,9 @@ wraps its handler in `app.Middleware`.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
    customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. It keeps active users
    signed in: each request renews the session for `SessionMaxAge` once half has passed, up to a day after sign-in
-   (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that).
+   (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that). A request a page makes
+   by itself (a poll, a live refresh) doesn't renew it, so for a screen nobody touches raise `SessionMaxAge` and
+   `MaxLifetime`.
 3. `ctx.LoginUser(identifier, password)` signs in from a form action (`ctxbase.ErrInvalidCredentials`,
    `ErrTooManyAttempts`) and `ctx.LogoutUser()` signs out, both through the guard; `sessionguard`'s
    `SignIn(w, r, u)` signs in a user the app identified itself (after sign-up). Hash passwords with
@@ -356,13 +364,22 @@ wraps its handler in `app.Middleware`.
 
 - **GORM:** `gormdriver.New[T](db)` builds a driver on `db`; share the one you configure. Pass the `*gorm.DB` to
   the code that builds your panels, as you pass it to your own queries and user lookups.
-- **Relations that point back** (`Book.Reviews []Review` with `Review.Book Book`) make the model's shape a cycle,
-  and the app panics at start naming it. Tag the back-reference `form:"-" json:"-"`, or leave the slice off the
-  model and query it when needed. An edit
-  form's save also saves its edits to related records (a `Customer.Name` field, a repeater over `Lines`), one level
-  deep. Calling `Update` yourself saves only the record's columns unless the context names the relationships:
-  `d.Update(driver.WithRelations(ctx, "Lines"), order)`. Name only relationships the model holds as loaded: a named
-  list left nil has all its rows deleted.
+- **Relations that point back** (a category's `Parent *Category` and `Children []Category`, `Book.Reviews []Review`
+  with `Review.Book *Book`) are fine, and a record shows and saves what it was loaded with. Forms and tables write all
+  that a record holds, so one that holds itself (its own parent, or a book whose `Reviews[0].Book` is that same
+  book) fails the request with an error that says where. Load one side of the two, as GORM's preloads do, or tag the
+  field `form:"-" json:"-"`. A model that embeds itself, or has an interface field (a `map[string]any`, say), still
+  stops the app as it starts. A map type with JSON methods of its own, such as `datatypes.JSONMap`, doesn't: a text
+  area edits it as its JSON, as it does a `datatypes.JSON`.
+- **Saving related records:** an edit form's save also saves its edits to them (a `Customer.Name` field, a repeater
+  over `Lines`), one level deep. Calling `Update` yourself saves only the record's columns unless the context names
+  the relationships: `d.Update(driver.WithRelations(ctx, "Lines"), order)`. Name only relationships the model holds as
+  loaded: a named list left nil has all its rows deleted.
+- **Zeros in new records:** GORM stores a column's default over any zero it's given. A form names the ones it shows;
+  code of yours that creates a record does it with `d.Create(driver.WithZeros(ctx, &p.Active), p)`.
+- **GORM's hooks** (`BeforeSave`, `AfterDelete`, ...) run on the record for an edit and a delete too, as with `db.Save`:
+  what `BeforeSave` sets is saved, and an error from it refuses the save. An edited record holds only the
+  relationships the form's fields read, so load the others in the hook.
 - **Slice:** `slicedriver.New(&rows, &mu)` serves a slice the app keeps in memory or loads from files, in
   production as well as tests. Pass the mutex the rest of the app locks around the slice. Its callbacks
   (`WithGlobalQuery`, `WithFilter`, `WithSearch`, `WithSort`) run under that lock: don't lock it again in them.
@@ -392,9 +409,12 @@ wraps its handler in `app.Middleware`.
   teamID) })`. Give every table, form and action of the model the scoped driver. A scoped `Update`, `Delete` or
   `Upsert` refuses records outside the scope; a scoped `Create`, `Update` or `Upsert` leaves associations out unless you
   call `WithAssociations()`.
-- **Filters match exactly** by default. For partial matching, a range or a relation, register the driver's own:
+- **Filters match exactly** by default, a text filter's value without the spaces around it. For partial matching, a
+  range or a relation, register the driver's own:
   `WithFilter("Name", ...)` (a `*gorm.DB` query, or a `func(*T, driver.Filter) bool` on a slice driver).
-- A model implementing `core.IDAware` (`GetID() string`, `SetID(string)`) skips reflection for IDs.
+- A model's key is its field named `ID`, which a table requires. A key with another name in the database keeps it with
+  a tag: ``ID string `gorm:"primaryKey;column:code"` ``. A model implementing `core.IDAware` (`GetID() string`,
+  `SetID(string)`) skips reflection for its ID, and needs the field all the same.
 
 ### Tables
 
@@ -403,7 +423,7 @@ Table(d).
 	Columns(
 		TextColumn("Reference").Sortable().Searchable(),
 		TextColumn("Total").Sortable().Numeric(),
-		BadgeColumn("Status"),
+		BadgeColumn("Status").Options(statusOptions),
 	).
 	Filters(SelectFilter("Status").Options(statusOptions)).
 	HeaderActions(HeaderAction("export").Label("Export").Callback(export)).
@@ -418,9 +438,17 @@ Table(d).
   `Relationship("Customer")`.
 - A text column formats like a display text field: `Date()`, `DateTime()`, `Money("USD")`, `Limit(40)`, `Prefix`,
   `Suffix`, `Placeholder`, `Numeric()`. `Numeric()` groups thousands, so leave it off years and codes (1,871).
+  `Date()` and `DateTime()` write the date as the reader's language does; a layout of your own
+  (`Date("Jan 2, 2006")`) has English month names in every language.
   `StateFn` computes a cell as a string; `StateFnAs` reads the value as the type its callback names.
+- A field that holds a list (`Tags []string`) shows its items joined with commas in a text column, and as a badge
+  each in a badge column, whose `VariantFn` and `CustomColorFn` are asked about each. `StateFn` gets the joined text,
+  and the items in `ctx.Values`.
+- A model's bool shows as "true" or "false" in the reader's language, in columns and display fields, unless a
+  `StateFn` or `FormatFn` maps it; callbacks get `"true"` and `"false"`. For a tick, use an icon column or `DisplayIcon`.
 - **Enums:** a named string type (`type Genre string`) works as a string in fields, filters and columns. A select
-  takes its options as `Pair`s; a column or display field shows the stored value, so map it to a label in `StateFn`.
+  takes its options as `Pair`s; give a text or badge column, or a display text or badge, the same `Options` and it
+  shows the stored key's label. Its callbacks (`VariantFn`, `CustomColorFn`) still get the key.
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values; a **hidden** one still
   takes them.
 - Actions: header, row, bulk and grouped (a row menu), running a `Callback` or opening a
@@ -428,8 +456,13 @@ Table(d).
   routes, not only its button. `URL` / `URLFn` makes an action a link (`OpenInNewTab()`). An action's, button's or
   menu's `XFn` callback returns an error after its value (`HiddenFn(func(ctx *ctxaction.Action) (bool, error))`);
   one that fails, `HiddenFn` and `DisabledFn` included, fails the request, and the action's routes refuse.
+- `RequiresConfirmation()` asks before an action runs, by its label ("Refund?", with a "Refund" button; a bulk action
+  counts its rows). `ConfirmationTitle`, `ConfirmationMessage` and `ConfirmationButtonLabel` set the words.
+- While rows are selected, a bar above them counts them and has "Select all N", which selects every row matching the
+  table's filters and search, on every page. They stay selected when the filters change, and a bulk action runs on
+  exactly the rows selected. With more matches than `BulkActionMaxSelection` the button is greyed, the reason beside it.
 - A menu action can open a submenu: `MenuAction("status").Submenu(MenuAction("draft").Callback(...), ...)`. A
-  trigger with a `Callback`, `URL` or `ModalForm` panics.
+  trigger with a `Callback`, `URL` or `ModalForm` panics; its `Shortcut` opens the submenu.
 - Order: `DefaultSort("CreatedAt", driver.Descending)` orders rows until the user sorts by a column; the field need
   not be a column. Without one, rows come in the driver's order (by ID).
 - Behaviour: `InfiniteScroll()` (one scrolling list whose scrollbar stands for every row the driver's `Total`
@@ -469,8 +502,9 @@ Form(d).
 
 - **Fields**: input (text, email, password, `Numeric()`, URL), text area, select (`Multiple`, `Searchable`,
   `Native`, remote search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time, file upload,
-  colour, range, custom (`FormCustom`: you render its label, errors and wiring) and key-value (`FormKeyValue`: rows
-  saved into a `[]Pair`, stored with `gorm:"serializer:json"`).
+  colour, range, custom (`FormCustom`: you render its label, errors and wiring, and its input's `name` is
+  `ctx.FieldPath()`: `Phones[0].Kind` in a repeater's row) and key-value (`FormKeyValue`: rows saved into a `[]Pair`,
+  stored with `gorm:"serializer:json"`).
 - **Layout**: `FormGrid`, `FormCard`, `FormFieldSet`, `FormTabs` with `FormTab`, `FormWizard` with `WizardStep`,
   and `FormRepeater` (`Reorderable`, `Deletable`, `Duplicable`, `FixedCount`; `MaxCount` is 100 by default).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
@@ -488,6 +522,10 @@ Form(d).
   	"validation.max_length": "A SKU has at most %d characters",
   })
   ```
+- **A value no other record may have** (an email, a SKU): `Unique()` on the field, and a unique index on its column.
+  `Unique` asks the form's driver, leaves out the record being edited and tells the user "This value is already
+  taken". The index is the guarantee: two people saving one value at the same moment both pass the check, and the one
+  the index refuses sees the general error. The field must be a column of the form's model.
 - **A related record** (a review's book): a select on the foreign key, with the other model's records as options
   keyed by ID as a string; the value is saved into the `uint` field.
 
@@ -501,9 +539,9 @@ Form(d).
 - **Callback errors**: a field's, layout's, display field's or form's `XFn` callback returns its value and an
   error (`LabelFn(func(ctx FieldContext) (string, error))`); a rule's returns its argument, whether it runs, and
   an error (`InFn(func(ctx FieldContext) (allowed []string, run bool, err error))`). An error fails the request:
-  nothing is validated or saved, the user sees the generic error (a toast, or the error page for a page load),
-  and the log names the field and setter (`Items[0].Name.LabelFn: ...`). Return `ctx.Halt(msg)`'s error to halt
-  the form with a message instead.
+  nothing is validated or saved, the user sees the generic error (a toast, the error page for a page load, or the
+  widget's place on the page for a form widget), and the log names the field and setter (`Items[0].Name.LabelFn:
+  ...`). Return `ctx.Halt(msg)`'s error to halt the form with a message instead.
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
   other fields with `ctx.Get("Field")` or `ctx.GetAs[int]("Field")`, and change them from `AfterStateUpdated` with
   `ctx.Set("Field", value)`, which refuses a value the target can't hold.
@@ -521,12 +559,17 @@ Form(d).
   → `BeforeAction` (an error aborts) → `Action` → `AfterAction`.
 - **Saved values**: a form saves into the record it loaded, and fields it doesn't show keep their values.
   `Disabled`, `ReadOnly` and hidden fields refuse changes and keep their stored values. A select keeps a stored
-  value that is no longer an option but refuses it on save. A stored `0` shows as `0`, and a stored
-  empty value stays empty: `DefaultValue` is for new records (and empty fields of a `FillModel` model).
+  value that is no longer an option, shows it as "No longer available" and refuses it on save. A stored `0` shows
+  as `0`, and a stored empty value stays empty: `DefaultValue` is for new records (and empty fields of a `FillModel`
+  model). A new record is stored as its form shows it, over a column's default too: under `gorm:"default:true"` a
+  switch left off is stored as `false`, so give the field `DefaultValue(true)` to start it on. An input left empty
+  gets the column's default. A text input drops the spaces around what was typed, before its rules run; `KeepSpaces()` keeps them, as a
+  password and a text area do.
 - **Time fields** hold a date (midnight UTC), a date and time (`ShowTime`) or a time of day
   (`ShowTime().HideCalendar()`); see [Time](https://docs.goiridium.dev/v1/docs/forms/components/fields/time).
 - **Options**: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
-  `DisableSuccessNotification`. After a save: `ctx.Redirect(url)`, `ctx.HardRedirect(url)` or `ctx.Reload()`.
+  `SuccessNotification`, `DisableSuccessNotification`. After a save, in `AfterAction`: `ctx.Redirect(url)`,
+  `ctx.HardRedirect(url)`, `ctx.Reload()`, or `ctx.RefreshWidget(name)` for one widget of the page.
 
 #### Forms without a database
 
@@ -606,7 +649,7 @@ tabs lay them out. A view page is a form of display fields:
 details := Form(d).Schema(
 	FormCard("Summary").SchemaColumnsFixed(3).Schema(
 		DisplayText("Reference").Copyable(),
-		DisplayBadge("Status").
+		DisplayBadge("Status").Options(statusOptions).
 			VariantFn(func(status string, _ FieldContext) (display.BadgeVariant, error) {
 				if status == "cancelled" {
 					return display.BadgeDestructive, nil
@@ -641,7 +684,11 @@ FormFileUpload("Invoice").
 	AllowedExtensions([]string{".pdf"})
 ```
 
-- Always set size, type and extension limits; a save checks every new upload against them again.
+- Always set size, type and extension limits; a save checks every new upload against them again. A file can be 10 MB
+  unless you say otherwise. The config's `MaxMultiPartFormSizeBytes` (32 MB by default) holds the whole request, the
+  rest of the form included: raise it too for a `MaxSizeBytes` near or above it.
+- A refused file names the types `Accept` lists by their extensions ("Expects .pdf or .doc");
+  `AcceptLabels([]string{"PDF", "Word"})` names them your way.
 - A new upload is temporary until the form saves, and a removed file is deleted only after the save. Stored files
   can be removed unless `Deletable(false)`. `Multiple()` holds several files as a list of file IDs.
 - Start the janitor once at boot to delete abandoned uploads: `files.NewLocalFileUploader(cfg.
@@ -655,12 +702,17 @@ notification.New("Order refunded").Success().Description("The customer has been 
 notification.New("Export ready").Info().SendTo(ctx, users...)
 ```
 
-`Send(ctx)` reaches the current user or browser; `SendTo(ctx, users...)` reaches signed-in users, from anywhere:
-background code passes `app.Context(ctx)`, which carries the app's settings (the default position, the key action
-buttons are signed with) and its broker. For a notification centre that keeps them, give the app a store with
-`PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the request's context, or `app.Context(ctx)`
-in a job, so the recipients' open pages show it. A user model implementing `user.NotificationPositionProvider`
-chooses where that user's toasts appear.
+`Send(ctx)` reaches the current user or browser: the response carries the toast to the page that asked, whatever the
+state of its event stream, and the stream takes it to the user's other pages. `SendTo(ctx, users...)` reaches
+signed-in users over the stream, from anywhere: background code passes `app.Context(ctx)`, which carries the app's
+settings (the default position, the key action buttons are signed with) and its broker. For a notification centre that
+keeps them, give the app a store with `PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the
+request's context, or `app.Context(ctx)` in a job, so the recipients' open pages show it. A user model implementing
+`user.NotificationPositionProvider` chooses where that user's toasts appear.
+
+Override `views.Notification` for a toast with markup of your own; Alpine and htmx work in it as in any view. From the
+browser, dispatch a `notify` event with a `message` and `description`: its `html` is ignored, since only the server
+may send markup.
 
 ### Live updates from background code
 
@@ -687,25 +739,52 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
 
 - `stats.New(slug)` (with `stats.NewStat`), `tablewidget.New(slug, table)`, `formwidget.New(slug, form)` and
   `chart.New[Ctx](slug)`. In a stat, `Title` is the label, `Description` the large value (counted up when it is a
-  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`, where `countBooks(ctx *ctxwidget.Widget) (string,
-  error)` returns the query's error, which fails the request. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
-  shows a related table in its footer. A hidden widget also refuses its routes.
+  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`,
+  where `countBooks(ctx *ctxwidget.Widget) (string, error)` returns the query's error. Put them on a page with
+  `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often shows a related table in its footer. A hidden
+  widget also refuses its routes.
+- `ctx.RefreshWidget("books")` renders one widget again, by the slug it was built with, from a callback of its page: an
+  action, or a hook of the page's form or of a form widget. The rest of the page stays as it is, with what the user has
+  entered, and a table keeps its page, sort and search. `ctx.Reload()` renders the whole page and starts every form on
+  it afresh: a date, a choice or a repeater row that isn't saved yet is gone. A save reloads the page by default, but
+  a form whose hook calls `RefreshWidget` leaves it in place.
+- A widget on a page answers for its own errors: when a callback of its fails or panics, its place shows a generic
+  error under its label, `ErrorReporter` gets the cause, and the rest of the page is shown with a 200. It is left out
+  instead when its `HiddenFn` or `VisibleFn` failed, or the error declares 401 or 403. Its own routes (a table's data,
+  a form's submit) answer with the error. What must stop the whole page, such as a record that isn't there, is the
+  page's to check: in its `Authorize` (`auth.DenyAsNotFound()`), or its driver.
+- A page loads its widgets at the same time, up to eight at once, so it takes as long as its slowest. Two widgets'
+  callbacks can run at the same moment: put a lock around what they share, such as a map in the request's context or
+  in a variable (Go ends the process when two write to it at once), and don't give them one database transaction.
+  `WidgetsOneAtATime()` on the page loads them in turn instead.
 - A chart takes `ChartData(map[string]any{"categories": ..., "series": []map[string]any{{"name": ..., "data":
-  ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`.
+  ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`. One without a
+  value in its series shows "No data to show" in place of the chart; give it zeros for a flat line.
 
 ### Views, assets and CSP
 
 - [Assets](https://docs.goiridium.dev/v1/docs/customization/assets) covers CSS, JS, themes, favicons and Tailwind
   for your own views; [Security](https://docs.goiridium.dev/v1/docs/security) covers CSP mode.
 - Custom templ components run under Alpine's CSP build when `CSPMode` is on: no template literals, globals, DOM calls
-  such as `setAttribute` or `appendChild`, or assignments to `$el` in Alpine expressions; put that in an
-  `Alpine.data` component. Keep the same `x-data` on an element in every render, since htmx morphs live updates.
+  such as `setAttribute` or `appendChild`, assignments to `$el`, or an htmx event's `$event.detail.ctx` in Alpine
+  expressions; put that in an `Alpine.data` component. htmx runs script (`js:` values, `hx-on`, trigger filters) only
+  as the server wrote it, so don't bind it with Alpine; bound URLs and JSON work. Keep the same `x-data` on an element
+  in every render, since htmx morphs live updates.
+- A registered script (`asset.JS`), be it plain, `Module()` or `Defer()`, runs before Alpine starts: add components
+  in it on `alpine:init`. The panel is hidden until then, so a script that measures or draws in the page does it on
+  `DOMContentLoaded`.
+- A page open across a deploy keeps the old scripts until its next link, which loads in full, and says "A new version
+  is available" after anything else. Iridium tells builds apart by its own bundle and the registered assets: a file by
+  its content, `asset.JSURL` and `asset.CSSURL` by the URL. So put the file's version in such a URL, never the time the
+  app started, which makes every start a new version.
 - `Attributes(...)` on fields, layouts, columns, actions, filters and pages: a `class` joins the element's own, and
   other attributes win over the ones Iridium adds. Don't put `x-data` on one of Iridium's own components.
 - Add markup to the page shell with `bootstrap.OverrideStaticView(hooks.RootTop, component)`. Replace one of
   Iridium's views or resolvers with `bootstrap.OverrideView`, `OverrideStaticView` or `OverrideResolver` (names in
   `bootstrap/views` and `bootstrap/resolvers`); inside one, `bootstrap.ViewFor` returns the view it replaces. Use
-  the `Override...` calls: a plain `Register...` can be replaced by Iridium's own registration.
+  the `Override...` calls: a plain `Register...` can be replaced by Iridium's own registration. A view's name knows
+  the type it renders, so an `OverrideView` for another type doesn't compile; a column's or the tab filter's takes
+  one model's type, such as `*columns.TextColumnInstance[Order]`, which the compiler doesn't check.
 - A component of your own (builder, resolver and view) registers through `bootstrap/extend`.
 
 ### Testing your app

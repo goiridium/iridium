@@ -65,6 +65,9 @@ templ (r *Repeater) Component() {
                  @card.Component()
               }
            </div>
+           if r.ReorderableBool && !r.DisabledBool {
+              @moveStatus()
+           }
 
            if r.CanAdd() {
               <div class="flex justify-center mt-4">
@@ -80,4 +83,10 @@ templ (r *Repeater) Component() {
            }
         </div>
     }
+}
+
+// moveStatus is where a screen reader hears the place of a row that was moved
+// with the arrow keys. A live update leaves it as it is.
+templ moveStatus() {
+	<div class="sr-only" role="status" data-repeater-status hx-morph-skip="true"></div>
 }

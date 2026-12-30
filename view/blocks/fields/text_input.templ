@@ -69,6 +69,7 @@ templ inputField(i *Input) {
 			}
 
 			if i.GetType() == "number" {
+				x-on:paste="pasteNumber"
 				if i.HasMinValue() {
 					min={ i.GetMinValue() }
 				}
@@ -90,10 +91,10 @@ templ inputField(i *Input) {
             if i.GetPattern() != "" {
                 pattern={i.GetPattern()}
             }
-            if i.IsAutocomplete() {
-                autocomplete="on"
-            } else {
-                autocomplete="off"
+            // The browser keeps the first of two autocomplete attributes, and
+            // an app's own is the one it means.
+            if _, own := inputAttrs["autocomplete"]; !own {
+                autocomplete={ i.GetAutocomplete() }
             }
 			data-icon-left?={i.GetPrefixIcon() != nil}
 			data-icon-right?={revealsValue || i.GetPostfixIcon() != nil || clearable}
@@ -104,7 +105,7 @@ templ inputField(i *Input) {
 			if i.IsRequired() {
 			    required 
 			}
-			{ csp.WithHTMXNonce(ctx, withValidationAttrs(i, inputAttrs))... }
+			{ csp.WithHTMXNonce(ctx, controlAttrs(i, inputAttrs))... }
 			if clearable {
 				x-on:input="syncValue($event)"
 				x-on:change="syncValue($event)"

@@ -78,7 +78,10 @@ func CSSURL(id, url string) *Asset {
 	return &Asset{id: id, pkg: defaultPackage, kind: kindCSS, url: url}
 }
 
-// JS registers a script served from fsys at path.
+// JS registers a script served from fsys at path. It runs before Alpine
+// starts, however it is loaded, so it can add its Alpine components on
+// alpine:init. The panel is hidden until Alpine starts: code that measures or
+// draws in the page waits for DOMContentLoaded.
 func JS(id string, fsys fs.FS, path string) *Asset {
 	return &Asset{id: id, pkg: defaultPackage, kind: kindJS, fsys: fsys, path: path}
 }
@@ -140,13 +143,16 @@ func (a *Asset) DefaultTheme(on ...bool) *Asset {
 	return a
 }
 
-// Module renders a JS asset as <script type="module">. No-op for CSS.
+// Module renders a JS asset as <script type="module">. No-op for CSS. It runs
+// after Iridium's own script and before Alpine starts, so it can also call
+// Alpine.data as it runs.
 func (a *Asset) Module(on ...bool) *Asset {
 	a.module = len(on) == 0 || on[0]
 	return a
 }
 
-// Defer renders a JS asset with the defer attribute. No-op for CSS.
+// Defer renders a JS asset with the defer attribute. No-op for CSS. It runs
+// when a Module script would.
 func (a *Asset) Defer(on ...bool) *Asset {
 	a.defer_ = len(on) == 0 || on[0]
 	return a

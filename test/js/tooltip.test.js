@@ -102,12 +102,16 @@ test('Escape hides a shown tooltip and marks the key used', () => {
         tooltip.show();
         assert.equal(tooltip.open, true);
 
+        const close = windowListeners.get('iridium:popover-close-all');
+        close({ detail: { reason: 'popover-opened' } });
+        assert.equal(tooltip.open, true, 'a popup that opens leaves it');
+
         let prevented = false;
-        windowListeners.get('keydown')({ key: 'Escape', preventDefault: () => { prevented = true; } });
+        close({ detail: { reason: 'escape' }, preventDefault: () => { prevented = true; } });
 
         assert.equal(tooltip.open, false);
         assert.equal(prevented, true);
-        assert.equal(windowListeners.has('keydown'), false, 'the listener is only held while shown');
+        assert.equal(windowListeners.size, 0, 'the listener is only held while shown');
     } finally {
         globalThis.window = previousWindow;
     }

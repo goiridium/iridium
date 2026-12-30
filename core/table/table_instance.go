@@ -1,16 +1,18 @@
 package table
 
 import (
+	"maps"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/table/config"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -83,7 +85,13 @@ type TableInstance struct {
 // DefaultPerPage is the page size the table uses when a request does not
 // carry one: the first configured option.
 func (tc *TableInstance) DefaultPerPage() int {
-	return defaultPerPage(tc.PaginationPerPage)
+	return tc.PerPageSizes()[0]
+}
+
+// PerPageSizes are the page sizes the table shows, the default first. A
+// request for another gets the default.
+func (tc *TableInstance) PerPageSizes() []int {
+	return perPageSizes(tc.PaginationPerPage)
 }
 
 func (tc *TableInstance) HasViewHook(position TableViewHook) bool {
@@ -241,20 +249,39 @@ func (tc *TableInstance) ColumnLabels() map[string]string {
 }
 
 // FilterValueLabels returns, per filter key, a map of stored-value -> display
-// label for option-based filters (select, tab). The client uses it to render
-// the chosen label rather than the raw value in the
-// active-filters bar. Filters without labels are omitted.
+// label for the values each option-based filter (select, tab) offers this
+// request. The client uses it to render the chosen label rather than the raw
+// value in the active-filters bar, and to restore a saved state only with
+// values the server applies. Filters without options are omitted; a filter
+// whose options are all disabled maps to no labels.
 func (tc *TableInstance) FilterValueLabels() map[string]map[string]string {
 	out := make(map[string]map[string]string)
 	for _, f := range tc.Filters {
 		if labeller, ok := f.(filters.IFilterLabels); ok {
 			labels := labeller.GetValueLabels()
-			if len(labels) > 0 {
-				out[f.GetKey()] = labels
+			if len(labels) == 0 {
+				continue
 			}
+			// A disabled filter's values are the server's own.
+			if offered, ok := f.(filters.IOfferedValues); ok && !isDisabledFilter(f) {
+				maps.DeleteFunc(labels, func(value, _ string) bool { return !offered.Offers(value) })
+			}
+			out[f.GetKey()] = labels
 		}
 	}
 	return out
+}
+
+// AMPMFilterKeys lists the time filters whose box shows AM and PM, so the
+// client writes the times of their chips the same way.
+func (tc *TableInstance) AMPMFilterKeys() []string {
+	var keys []string
+	for _, f := range tc.Filters {
+		if clock, ok := f.(filters.IClockFilter); ok && clock.ShowsAMPM() {
+			keys = append(keys, f.GetKey())
+		}
+	}
+	return keys
 }
 
 // RequiredFilterDefaults returns, per required (non-dismissable) filter key, the
@@ -274,6 +301,19 @@ func (tc *TableInstance) RequiredFilterDefaults() map[string]string {
 		}
 	}
 	return out
+}
+
+// DisabledFilterKeys lists the filters disabled for this request. The server
+// keeps each to its default whatever the browser sends (see
+// lockDisabledFilters), so the browser leaves them as they are too.
+func (tc *TableInstance) DisabledFilterKeys() []string {
+	keys := []string{}
+	for _, f := range tc.Filters {
+		if isDisabledFilter(f) {
+			keys = append(keys, f.GetKey())
+		}
+	}
+	return keys
 }
 
 // DefaultFilters returns, per filter key, the value that filter applies on the
@@ -361,5 +401,5 @@ func (tc *TableInstance) HasRowActions() bool {
 }
 
 func (it *TableInstance) Component() templ.Component {
-	return registry.MustResolveTypedView(views.TableViewBase, it)
+	return registry.MustResolveTypedView(viewname.TableViewBase, it)
 }

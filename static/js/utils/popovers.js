@@ -4,13 +4,15 @@ export const CONFIRMATION_CANCELLED_EVENT = 'iridium:confirmation-cancelled';
 
 let globalCloseEventsRegistered = false;
 
+// createPopoverPointerDistanceCloser closes a popover once the mouse has gone
+// some way from it and its anchor. A mouse that has been on neither since the
+// popover opened, as when a key opened it, leaves it open.
 export function createPopoverPointerDistanceCloser({
     getAnchor,
     getPopover,
     isOpen,
     close,
     shouldIgnore = () => false,
-    closeImmediately = () => false,
     distance = 96,
 }) {
     let pointerMoveHandler = null;
@@ -33,6 +35,7 @@ export function createPopoverPointerDistanceCloser({
 
     const start = () => {
         stop();
+        let entered = [getAnchor(), getPopover()].some(element => element?.matches?.(':hover'));
         pointerMoveHandler = (event) => {
             if (event.pointerType && event.pointerType !== 'mouse') return;
             if (!isOpen()) {
@@ -40,15 +43,14 @@ export function createPopoverPointerDistanceCloser({
                 return;
             }
             if (shouldIgnore(event)) return;
-            if (closeImmediately(event)) {
-                close();
-                stop();
-                return;
-            }
 
             const anchor = getAnchor();
             const popover = getPopover();
-            if (containsTarget(anchor, event.target) || containsTarget(popover, event.target)) return;
+            if (containsTarget(anchor, event.target) || containsTarget(popover, event.target)) {
+                entered = true;
+                return;
+            }
+            if (!entered) return;
             // A field's tooltip opens in the document body, and the pointer
             // may be over it, far from the popover it was shown from.
             if (event.target?.closest?.('.ir-tooltip')) return;
@@ -71,8 +73,11 @@ export function announcePopoverOpen(detail = {}) {
     window.dispatchEvent(new CustomEvent(POPOVER_OPENED_EVENT, { detail }));
 }
 
+// closeAllPopovers closes every open popup but the one with the id exceptId.
+// Each one that closes marks the event used, so it returns whether any did.
 export function closeAllPopovers(reason = 'global', exceptId = '', detail = {}) {
-    window.dispatchEvent(new CustomEvent(POPOVER_CLOSE_ALL_EVENT, {
+    return !window.dispatchEvent(new CustomEvent(POPOVER_CLOSE_ALL_EVENT, {
+        cancelable: true,
         detail: { ...detail, reason, exceptId },
     }));
 }
@@ -109,9 +114,14 @@ export function registerGlobalPopoverCloseEvents() {
     if (globalCloseEventsRegistered) return;
     globalCloseEventsRegistered = true;
 
+    // Escape closes what is open over the page, or over a modal, and is marked
+    // used, so the modal stays open until the next one.
     window.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-            closeAllPopovers('escape');
-        }
+        if (event.key !== 'Escape') return;
+        // A submenu closes itself, back to the item that opened it.
+        const used = Boolean(event.target?.closest?.('[data-submenu-panel]')) || closeAllPopovers('escape');
+        // The browser wouldn't cancel a confirmation for a used key, and a
+        // menu may be open behind one.
+        if (used && !document.querySelector('[data-iridium-dialog][open]')) event.preventDefault();
     }, true);
 }

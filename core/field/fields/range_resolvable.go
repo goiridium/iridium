@@ -148,7 +148,8 @@ func (r *RangeResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Dur
 	return r
 }
 
-// Label allows you to set a custom label for your field.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName, "City" for Address.City.
 func (r *RangeResolvable[T]) Label(label string) *RangeResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
@@ -636,6 +637,25 @@ func (ir *RangeResolvable[T]) Single() *RangeResolvable[T] {
 func (ir *RangeResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *RangeResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("SingleFn", fn), rules.Single()))
 	return ir
+}
+
+// Unique fails when another record has this field's value ("This value is
+// already taken"). The form's driver looks for one on every save, and when a
+// live update brings a new value. The record being edited and an empty value
+// don't count. Text is compared as the driver compares it: SQLite and Postgres
+// tell upper and lower case apart, MySQL usually doesn't.
+//
+// It tells the user, but can't promise: two people may save one value at the
+// same time, and a record outside the driver's scope (another tenant's, a
+// deleted one) isn't seen. Keep the column's unique index, whose refusal shows
+// the general error.
+//
+// The field must be a column of the form's model holding one text, number or
+// bool, and the form needs a driver; otherwise the app doesn't start.
+func (r *RangeResolvable[T]) Unique() *RangeResolvable[T] {
+	r.FieldNode().SetUnique()
+	r.CustomValidationRulesArr = append(r.CustomValidationRulesArr, rules.Unique[T]())
+	return r
 }
 
 // ValidateFn adds a custom validator to this field. The text of the error it

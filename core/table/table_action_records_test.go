@@ -23,6 +23,7 @@ import (
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/apptest"
+	routes2 "github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -108,7 +109,9 @@ func (h *actionRecordsHarness) post(t *testing.T, path string, form url.Values) 
 	return rec
 }
 
-func withID(route, id string) string { return strings.Replace(route, "{id}", id, 1) }
+func withID(route, id string) string {
+	return strings.Replace(route, "{"+routes2.TableRowParam+"}", id, 1)
+}
 
 // Table actions used to copy the table's driver when they were attached, so
 // New(nil).RowActions(...).DriverFn(...) left every action without a
@@ -156,6 +159,14 @@ func TestTableActionsOnMissingRecordReturnNotFound(t *testing.T) {
 	} {
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("%s action on missing record: status %d, want 404 (body %q)", name, rec.Code, rec.Body.String())
+		}
+		// It said "Page not found" over the page the person was still on, and
+		// left the row in the table to be tried again.
+		if got := strings.TrimSpace(rec.Body.String()); got != "This record no longer exists. It may have been deleted." {
+			t.Errorf("%s action on missing record says %q", name, got)
+		}
+		if got := rec.Header().Get("HX-Trigger"); !strings.Contains(got, `"refresh-table"`) {
+			t.Errorf("%s action on missing record leaves its row in the table: HX-Trigger %q", name, got)
 		}
 	}
 	if len(h.calls) != 0 {
@@ -331,7 +342,7 @@ func (l *levelLogger) Error(msg string, args ...any) {
 	l.errors = append(l.errors, fmt.Sprintf(msg, args...))
 }
 
-// Row, menu, click and bulk actions answer every failed record lookup with
+// Row, menu, click and bulk actions answered every failed record lookup with
 // 404, and the lookup was logged at debug level. That is right for a row that
 // was deleted after the page rendered, but it also hid real driver failures
 // (a database outage looked like stale rows).
@@ -366,8 +377,11 @@ func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
 		"click": h.post(t, withID(h.mux.route(t, "/row-click"), "2"), nil),
 		"bulk":  h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"2"}}),
 	} {
-		if rec.Code < 400 {
-			t.Errorf("%s action: status %d, want the action rejected", name, rec.Code)
+		if rec.Code != http.StatusInternalServerError {
+			t.Errorf("%s action: status %d, want 500", name, rec.Code)
+		}
+		if got := rec.Header().Get("HX-Trigger"); got != "" {
+			t.Errorf("%s action: a lookup that failed refreshes the table: %q", name, got)
 		}
 	}
 	logged := 0

@@ -81,6 +81,41 @@ func TestInitialStateHoldsOnlyKnownFiltersAndSortableColumns(t *testing.T) {
 	}
 }
 
+// A state saved in the browser can sort by a column that isn't sortable (one
+// that was before the app changed it), and restoring it showed a chip for a
+// sort the server ignores. The config lists the sortable columns, so the
+// browser restores a saved sort only for one of them.
+func TestTheTableConfigListsItsSortableColumns(t *testing.T) {
+	viewdefaults.RegisterDefaultViews()
+	name := columns.NewText[struct{}]("Name").Sortable().Resolve(&ctxdriver.Column{})
+	notes := columns.NewText[struct{}]("Notes").Resolve(&ctxdriver.Column{})
+	email := columns.NewText[struct{}]("Email").Sortable().Resolve(&ctxdriver.Column{})
+	instance := &coretable.TableInstance{
+		FEIDable:     id.StaticFEIDable("events"),
+		Columns:      []column.IColumnHeader{name, notes, email},
+		TableRequest: request.TableRequest{Page: 1, PerPage: 10},
+	}
+	var out bytes.Buffer
+	ctx := context.WithValue(context.Background(), ctxkeys.PanelPath, "/admin")
+	if err := tableview.NewTable(instance).Component().Render(ctx, &out); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(out.String()))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	raw, _ := doc.Find("[data-table-config]").Attr("data-table-config")
+	var config struct {
+		SortableColumns []string `json:"sortableColumns"`
+	}
+	if err := json.Unmarshal([]byte(raw), &config); err != nil {
+		t.Fatalf("config %q: %v", raw, err)
+	}
+	if want := []string{"Name", "Email"}; !reflect.DeepEqual(config.SortableColumns, want) {
+		t.Errorf("sortable columns = %v, want %v", config.SortableColumns, want)
+	}
+}
+
 type labelledRegionFilter struct{ regionFilter }
 
 func (labelledRegionFilter) GetLabel() string { return "City region" }

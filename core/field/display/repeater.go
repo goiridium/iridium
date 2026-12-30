@@ -3,13 +3,13 @@ package display
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 // RepeaterResolvable shows each item of a record's slice field (a []struct,
@@ -57,7 +57,9 @@ func (d *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 func (d *RepeaterResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	resolved := d.r.Resolve(ctx)
 	r, ok := resolved.(*repeater.RepeaterConcrete)
-	if !ok {
+	if !ok || r == nil {
+		// Another field from an app's override, or none: its resolver
+		// failed, which the form answers for.
 		return resolved
 	}
 	return &RepeaterConcrete{RepeaterConcrete: r, PlaceholderStr: d.placeholder.Get(ctx)}
@@ -93,7 +95,8 @@ func (d *RepeaterResolvable[T]) Relationship(relation field.Relationship) *Repea
 	return d
 }
 
-// Label sets the field's label. Without one, the label is the field's name.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName.
 func (d *RepeaterResolvable[T]) Label(label string) *RepeaterResolvable[T] {
 	d.r.Label(label)
 	return d
@@ -181,5 +184,5 @@ func (r *RepeaterConcrete) Component() templ.Component {
 	if r.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.DisplayRepeater, r)
+	return registry.MustResolveTypedView(viewname.DisplayRepeater, r)
 }

@@ -1,10 +1,14 @@
 package table
 
+import "github.com/goiridium/iridium/core/collections"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/field/fields"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "fmt"
 import "context"
+import "strconv"
 import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/count"
 
 type Footer struct {
     *table.TableFooterConcrete
@@ -18,7 +22,6 @@ func NewTableFooter(u *table.TableFooterConcrete) *Footer {
 
 templ (f *Footer) Component() {
     {{
-        paginationOptions := f.Paginator.GetPaginationOptions()
         firstOption := fmt.Sprintf("%d", f.Paginator.PerPage)
     }}
     <div class="ir-table-footer">
@@ -27,7 +30,7 @@ templ (f *Footer) Component() {
                 @component
             }
             if f.LeftText != "" {
-                <span>{ totalRecordsLabel(ctx, f.LeftText) }</span>
+                <span>{ i18n.T(ctx, "ui.table.total_records", f.LeftText) }</span>
             }
         </div>
 
@@ -35,11 +38,12 @@ templ (f *Footer) Component() {
             for _, component := range f.ViewHooks[table.HookFooterCentre] {
                 @component
             }
-            @fields.NewSelectConcrete("pagination").
-                Options(paginationOptions.Items()).
+            @perPageSelect(f.TableFEID).
+                Options(perPageOptions(ctx, f.Paginator.PerPageOptions)).
                 DefaultValue(firstOption).
                 Attributes(map[string]any{
-                    "x-init": "bindPagination()",
+                    "x-init":     "bindPagination()",
+                    "aria-label": i18n.T(ctx, "ui.table.per_page"),
                 }).
                 Component()
         </div>
@@ -53,10 +57,21 @@ templ (f *Footer) Component() {
     </div>
 }
 
-// totalRecordsLabel is the footer's record count, singular for one record.
-func totalRecordsLabel(ctx context.Context, total string) string {
-	if total == "1" {
-		return i18n.T(ctx, "ui.table.total_records_one")
+// perPageSelect is the footer's page-size select. Its id is its table's own,
+// so two tables on one page don't share one.
+func perPageSelect(tableFEID string) *fields.SelectConcrete {
+	perPage := fields.NewSelectConcrete("pagination")
+	if tableFEID != "" {
+		perPage.IDStr = fieldutil.SanitizeNameToID("pagination-" + tableFEID)
 	}
-	return i18n.T(ctx, "ui.table.total_records", total)
+	return perPage
+}
+
+// perPageOptions are the page sizes to choose from.
+func perPageOptions(ctx context.Context, sizes []uint) []collections.Pair[string, string] {
+	options := make([]collections.Pair[string, string], 0, len(sizes))
+	for _, size := range sizes {
+		options = append(options, collections.Option(strconv.FormatUint(uint64(size), 10), count.Text(ctx, int64(size))))
+	}
+	return options
 }

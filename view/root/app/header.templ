@@ -1,31 +1,107 @@
 package app
 
-import "github.com/goiridium/iridium/internal/registry"
-import "github.com/goiridium/iridium/bootstrap/views"
+import "strconv"
+import "github.com/goiridium/iridium-icons/icon/icons"
+import "github.com/goiridium/iridium/internal/viewname"
 import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/registry"
 
 templ SideBarHeader(hideCollapser bool) {
 	<header
 		class="ir-nav-header"
 		x-show="showSidebarHeader"
 		x-collapse
+		:data-top-bar-collapsed="topBarCollapsed"
+		@focusin="revealTopBar()"
+		@focusout="handleTopBarFocusOut($event)"
 	>
-		<div class="ir-nav-header-actions">
-			<div class="ir-nav-header-left">
-				@registry.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
-				if !hideCollapser {
-					@registry.MustResolveStaticView(views.SidebarCollapser)
-				}
-				@registry.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
-			</div>
-			<div class="ir-nav-header-centre">
-				@registry.MustResolveStaticView(hooks.CentreHeaderActions)
-			</div>
-			<div class="ir-nav-header-right">
-				@registry.MustResolveStaticView(hooks.RightHeaderActionsBefore)
-				{children...}
-				@registry.MustResolveStaticView(hooks.RightHeaderActionsAfter)
+		// Collapsed, the bar's controls keep their place in the tab order.
+		<div class="ir-nav-header-reveal" x-show="!topBarCollapsed" x-collapse.min.0px>
+			<div class="ir-nav-header-actions">
+				<div class="ir-nav-header-left">
+					@registry.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
+					if !hideCollapser {
+						@registry.MustResolveStaticView(viewname.SidebarCollapser)
+					}
+					@registry.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
+				</div>
+				<div class="ir-nav-header-centre">
+					@registry.MustResolveStaticView(hooks.CentreHeaderActions)
+				</div>
+				<div
+					class="ir-nav-header-right"
+					x-data="global_header_more"
+					@iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
+					@iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
+					@htmx:before:swap.window="closeWhenSwapReplacesMenu($event)"
+				>
+					@headerItem(foldControl) {
+						@registry.MustResolveStaticView(hooks.RightHeaderActionsBefore)
+					}
+					{ children... }
+					@headerItem(foldControl) {
+						@registry.MustResolveStaticView(hooks.RightHeaderActionsAfter)
+					}
+					@headerMore()
+				</div>
 			</div>
 		</div>
 	</header>
+}
+
+// Which of the bar's controls go into its "More" menu when they don't all fit
+// on its one line: the panel's actions first, from the last, then the
+// switchers and what an app adds, then the actions marked Priority. The
+// notification bell, which shows a count, always stays.
+const (
+	foldNever    = 0
+	foldAction   = 1
+	foldControl  = 2
+	foldPriority = 3
+)
+
+// headerItem is the box of one of the bar's controls. It takes no room of its
+// own, and goes into the menu with what it holds.
+templ headerItem(fold int) {
+	<div
+		class="ir-nav-header-item"
+		if fold != foldNever {
+			data-fold={ strconv.Itoa(fold) }
+		}
+	>
+		{ children... }
+	</div>
+}
+
+// headerMore is the menu at the end of the bar, unseen while everything fits
+// (static/js/components/header_more.js). What is in it can be anything an app
+// put in the bar, so it is a group of controls, not a menu to a screen reader.
+templ headerMore() {
+	<div class="ir-nav-header-more" x-ref="end" @focusout="closeWhenLeftFor($event.relatedTarget)">
+		<div @click.stop="toggleMenu($event)" @keydown="onTriggerKeydown($event)" x-ref="button">
+			<button
+				type="button"
+				class="ir-btn-icon-ghost"
+				aria-label={ i18n.T(ctx, "ui.navigation.more") }
+				aria-controls="ir-header-more"
+				:aria-expanded="expandedAttr"
+			>
+				@icons.Ellipsis.Component()
+			</button>
+		</div>
+		<div
+			id="ir-header-more"
+			class="ir-menu-panel ir-nav-header-menu"
+			role="group"
+			aria-label={ i18n.T(ctx, "ui.navigation.more") }
+			x-ref="menuPopover"
+			:data-open="openAttr"
+			@click="handleActionClick($event)"
+			@click.away="closeWhenLeftFor($event.target)"
+			@keydown="onMenuKeydown($event)"
+			@htmx:after:request="handleActionRequestFinished($event)"
+			@iridium:confirmation-cancelled.window="handleConfirmationCancelled($event)"
+		></div>
+	</div>
 }

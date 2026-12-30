@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"sort"
 
 	"github.com/a-h/templ"
@@ -16,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -68,6 +70,7 @@ func registerFormRecordPageResolvers[T core.Model]() {
 				}
 				model, _, err := driver.GetModelFromRequest[T](r, v.RecordParamStr, dr)
 				if err != nil {
+					recordlookup.Log("record page", err)
 					return nil, err
 				}
 				if model == nil {
@@ -173,6 +176,7 @@ func registerCustomPageResolvers() {
 						Slug:       v.SlugStr,
 						ContentObj: v.ContentObj,
 					},
+					AppContentBool: true,
 				}, nil
 			},
 		)
@@ -221,25 +225,13 @@ func resolvePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPageRe
 	)
 }
 
-// resolvePageWidgets resolves a page's widgets for this request. A hidden
-// widget is left out before its content (a table's rows, a form's record) is
-// loaded, and one whose content could not be resolved keeps its slot with the
-// inline rendering error.
-func resolvePageWidgets[Context ctxbase.CustomContext](ctx Context, widgets []widget.IWidgetResolvable) []widget.IWidgetConcrete {
-	resolved := make([]widget.IWidgetConcrete, 0, len(widgets))
-	for _, wid := range widgets {
-		if hideable, ok := wid.(interface {
-			HiddenFor(http.ResponseWriter, *http.Request) bool
-		}); ok && hideable.HiddenFor(ctx.GetWriter(), ctx.GetRequest()) {
-			continue
-		}
-		concrete := widget.OrUnavailable(wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()), wid.GetSlug())
-		if hidden, ok := concrete.(interface{ IsHidden() bool }); ok && hidden.IsHidden() {
-			continue
-		}
-		resolved = append(resolved, concrete)
+// resolvePageWidgets resolves the widgets in a page's header and footer for
+// this request.
+func resolvePageWidgets[Context ctxbase.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (header, footer []widget.IWidgetConcrete, err error) {
+	if len(v.HeaderWidgetsArr)+len(v.FooterWidgetsArr) == 0 {
+		return nil, nil, nil
 	}
-	return resolved
+	return widget.ResolveForPage(ctx.GetWriter(), ctx.GetRequest(), v.WidgetsOneAtATimeBool, v.HeaderWidgetsArr, v.FooterWidgetsArr)
 }
 
 // contentSize is a page's own content size, or else the DefaultScreenSize of
@@ -259,8 +251,10 @@ func resolveBasePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPa
 		}
 	}
 
-	headerWidgets := resolvePageWidgets(ctx, v.HeaderWidgetsArr)
-	footerWidgets := resolvePageWidgets(ctx, v.FooterWidgetsArr)
+	headerWidgets, footerWidgets, err := resolvePageWidgets(ctx, v)
+	if err != nil {
+		return nil, err
+	}
 
 	headerColumns := v.HeaderColumnsMap.Get(ctx)
 	footerColumns := v.FooterColumnsMap.Get(ctx)
@@ -330,15 +324,17 @@ func buildPageTabs(ctx ctxbase.CustomContext, tabs []IPanelPageTab) ([]PageTabCo
 			// metadata resolver. Hidden tabs stay in the resolved slice so the
 			// parent-first ordering remains stable, but do not require route
 			// parameters that are unavailable on the current request.
-			url, err := routes.Resolve(tab.GetSlug(), ctx.GetRequest())
+			link, err := routes.Resolve(tab.GetSlug(), ctx.GetRequest())
 			if err != nil {
 				// A visible tab must be linkable from every page sharing the
 				// strip. This is a configuration error, not a missing record,
 				// so it is reported as a server error rather than a 404.
 				return nil, fmt.Errorf("page tab %q cannot be linked from this page: %v", tab.GetSlug(), err)
 			}
-			concrete.URL = prefix + url
-			concrete.IsActive = currentPath == concrete.URL
+			concrete.URL = prefix + link
+			// A link's route values are escaped; the request's path is not.
+			path, err := url.PathUnescape(link)
+			concrete.IsActive = err == nil && currentPath == prefix+path
 		}
 		resolved = append(resolved, concrete)
 	}

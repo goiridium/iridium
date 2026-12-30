@@ -9,7 +9,10 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	coreactions "github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks"
+	"github.com/goiridium/iridium/core/layout/menu"
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/view/core/table/actions"
 )
@@ -51,5 +54,29 @@ func TestRowMenuTriggerHasAName(t *testing.T) {
 				t.Errorf("want one %s in %s", c.want, html)
 			}
 		})
+	}
+}
+
+// Each row's trigger answers for its items' shortcuts: a shut menu's items
+// aren't in the page.
+func TestRowMenuTriggerAnswersForItsItemsShortcuts(t *testing.T) {
+	viewdefaults.RegisterDefaultViews()
+	item := blocks.NewButton("duplicate")
+	item.ShortcutObj = shortcuts.NewShortcut("D")
+	rowMenu := &tableactions.RowGroupedActionsConcrete{
+		Trigger: *blocks.NewButton("Actions"),
+		Menu: menu.MenuConcrete{MenuActions: []*coreactions.MenuActionConcrete{
+			{IActionConcrete: &coreactions.ActionConcrete{ButtonObj: item}},
+		}},
+	}
+
+	var rendered bytes.Buffer
+	if err := actions.NewRowGroupedActions(rowMenu).Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	for _, want := range []string{`x-shortcut="runItemShortcut"`, `data-shortcuts="[{&#34;key&#34;:&#34;D&#34;}]"`} {
+		if !strings.Contains(rendered.String(), want) {
+			t.Errorf("no %s in %s", want, rendered.String())
+		}
 	}
 }

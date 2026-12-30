@@ -15,6 +15,19 @@ export async function delayFormRoutes(page: Page, delay = DELAY_MS, pattern = '*
   });
 }
 
+// Holds the form requests until the returned function is called, for a test
+// whose edits must all land while a request is in flight: on a busy machine
+// they can take longer than any fixed delay.
+export async function holdFormRoutes(page: Page, pattern = '**/form/**') {
+  let release!: () => void;
+  const released = new Promise<void>(resolve => { release = resolve; });
+  await page.route(pattern, async route => {
+    await released;
+    await route.continue();
+  });
+  return release;
+}
+
 // Records every error notification so a test can assert that none appeared.
 export async function recordErrorNotifications(page: Page) {
   await page.evaluate(() => {

@@ -23,13 +23,21 @@ type ITableFilterView interface {
 }
 
 // IFilterLabels is an optional capability implemented by option-based filters
-// (select, tab). It maps each stored filter value to the human-readable label
-// the user actually picked, so the "Active Filters" bar can show the label
-// (e.g. "Goodbye") instead of the raw stored key (e.g. "2"). Filters that don't
-// implement it simply fall back to displaying the raw value.
+// (select, tab, and a switch's on and off). It maps each stored filter value to
+// the human-readable label the user actually picked, so the "Active Filters"
+// bar can show the label (e.g. "Goodbye") instead of the raw stored key (e.g.
+// "2"). Filters that don't implement it simply fall back to displaying the raw
+// value.
 type IFilterLabels interface {
 	// GetValueLabels returns a value->label map for this filter's options.
 	GetValueLabels() map[string]string
+}
+
+// IClockFilter is an optional capability of time filters: ShowsAMPM reports
+// whether the filter's box shows its time as 2:30 PM. The value has it as
+// 14:30 all the same, so the "Active Filters" bar writes it as the box does.
+type IClockFilter interface {
+	ShowsAMPM() bool
 }
 
 // IOfferedValues is an optional capability of option-based filters (select,
@@ -37,6 +45,13 @@ type IFilterLabels interface {
 // this request. A requested value it doesn't offer never reaches the driver.
 type IOfferedValues interface {
 	Offers(value string) bool
+}
+
+// INormalizedValues is an optional capability of filters a person types a
+// value into (text): NormalizeValue returns the value the driver gets for one
+// a request sent. A value it makes empty never reaches the driver.
+type INormalizedValues interface {
+	NormalizeValue(value string) string
 }
 
 // IRequiredFilter is an optional capability for "non-dismissable" filters: ones

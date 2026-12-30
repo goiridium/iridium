@@ -1,5 +1,6 @@
 package blocks
 
+import "encoding/json"
 import "github.com/goiridium/iridium-icons/icon"
 import "strings"
 import "strconv"
@@ -59,10 +60,10 @@ func (b *Button) iconOnlyName() string {
     return b.GetTooltip()
 }
 
-// hasType reports whether the app set the button's type itself.
-func (b *Button) hasType() bool {
+// HasType reports whether the app's own attributes give a button its type.
+func HasType(attributes templ.Attributes) bool {
     for _, name := range []string{"type", ":type", "x-bind:type"} {
-        if _, ok := b.GetAttributes()[name]; ok {
+        if _, ok := attributes[name]; ok {
             return true
         }
     }
@@ -95,7 +96,7 @@ templ (b *Button) Element() {
         // A button without a type submits the form it is in; an action
         // button is a plain button unless the app gives it a type.
         <button
-            if !b.hasType() {
+            if !HasType(b.GetAttributes()) {
                 type="button"
             }
             class={ buttonClass }
@@ -124,13 +125,14 @@ templ (b *Button) Element() {
 
 // ShortcutAttrs emits the data-shortcut-* attributes plus the x-shortcut
 // directive when this button has a shortcut configured. The x-shortcut Alpine
-// directive (see static/js/utils/shortcut.js) registers a window keydown
-// listener that clicks this element on a match — and is a no-op when the
-// element is disabled or not visible, when a modal it is not in is open, and,
-// for a shortcut without Ctrl, Cmd or Alt, when the key was pressed in a
-// field. Returns nil (no attributes) when no
-// shortcut is set. Note: a hidden button is never rendered (Component returns
-// early), so its directive never attaches and the shortcut can't fire.
+// directive (see static/js/utils/shortcut.js) clicks this element when its key
+// is pressed — and is a no-op when the element is disabled or not visible, when
+// a modal it is not in is open, and, for a shortcut without Ctrl, Cmd or Alt,
+// when the key was typed into a field or is one a checkbox, radio or slider
+// uses. A press runs one button: of several with the same shortcut, the one
+// where the focus is. Returns nil (no attributes) when no shortcut is set.
+// Note: a hidden button is never rendered (Component returns early), so its
+// directive never attaches and the shortcut can't fire.
 func (b *Button) ShortcutAttrs() templ.Attributes {
 	return ShortcutAttrs(b.GetShortcut())
 }
@@ -147,6 +149,38 @@ func ShortcutAttrs(s *shortcuts.Shortcut) templ.Attributes {
 		"data-shortcut-ctrl":    strconv.FormatBool(s.Ctrl),
 		"data-shortcut-alt":     strconv.FormatBool(s.Alt),
 		"data-shortcut-shift":   strconv.FormatBool(s.Shift),
+	}
+}
+
+// MenuShortcutAttrs makes a menu's trigger answer for the shortcuts of the
+// menu's items, which are in the page only while it is open: on a key press,
+// x-shortcut runs the menu component's runItemShortcut. Returns nil when no
+// item has a shortcut.
+func MenuShortcutAttrs(items []*shortcuts.Shortcut) templ.Attributes {
+	type shortcut struct {
+		Key     string `json:"key"`
+		Primary bool   `json:"primary,omitempty"`
+		Meta    bool   `json:"meta,omitempty"`
+		Ctrl    bool   `json:"ctrl,omitempty"`
+		Alt     bool   `json:"alt,omitempty"`
+		Shift   bool   `json:"shift,omitempty"`
+	}
+	list := make([]shortcut, 0, len(items))
+	for _, s := range items {
+		if hasShortcutKey(s) {
+			list = append(list, shortcut{s.Key, s.Primary, s.Meta, s.Ctrl, s.Alt, s.Shift})
+		}
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	encoded, err := json.Marshal(list)
+	if err != nil {
+		return nil
+	}
+	return templ.Attributes{
+		"x-shortcut":     "runItemShortcut",
+		"data-shortcuts": string(encoded),
 	}
 }
 

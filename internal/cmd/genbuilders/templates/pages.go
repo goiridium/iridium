@@ -61,7 +61,17 @@ func (cpp *{{.Name}}) FooterWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 	return cpp
 }
 
-// HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
+// WidgetsOneAtATime loads the page's widgets in turn, in their order on the
+// page. Without it they load at the same time, so that the page takes as long
+// as its slowest widget: use it when their callbacks share something of the
+// request that only one of them may use at once, such as a database
+// transaction or a cache without a lock.
+func (cpp *{{.Name}}) WidgetsOneAtATime(on ...bool) *{{.Name}} {
+	cpp.PanelPageResolvable.WidgetsOneAtATimeBool = len(on) == 0 || on[0]
+	return cpp
+}
+
+// HeaderActions replaces the page's header actions, displayed on the right side of its header: pass them all in one call.
 {{if .Option3}}// An action without a driver of its own loads its record with the page form's.
 func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))

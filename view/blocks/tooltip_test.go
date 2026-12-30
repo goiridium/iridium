@@ -14,6 +14,7 @@ func TestTooltipTimingAndPlacement(t *testing.T) {
 		name      string
 		component templ.Component
 		want      []string
+		dontWant  []string
 	}{
 		{
 			name:      "ordinary tooltip keeps the standard delay",
@@ -33,6 +34,31 @@ func TestTooltipTimingAndPlacement(t *testing.T) {
 			want:      []string{`tabindex="0" role="img" aria-label="Field help"`, `role="tooltip"`},
 		},
 		{
+			// A menu item's tooltip was placed inside the menu, which
+			// scrolls, so the menu cut it off and the window's edge too.
+			name:      "a menu item's tooltip is fixed in place and sized to the window",
+			component: MenuTooltipTarget("Menu help", "menu-tooltip"),
+			want:      []string{`x-if="rendered"`, `x-anchor.fixed.top.shift.offset.8`, `:style="tooltipStyle()"`},
+		},
+		{
+			// The pointer passes through every other tooltip.
+			name:      "an info tooltip is one the pointer can rest on",
+			component: FieldTooltip("Field help"),
+			want:      []string{`data-tooltip-hoverable="true"`},
+		},
+		{
+			name:      "a menu item's tooltip lets the pointer through",
+			component: MenuTooltipTarget("Menu help", "menu-tooltip"),
+			dontWant:  []string{`data-tooltip-hoverable`},
+		},
+		{
+			// Fixed, a tooltip inside a table opens away from its trigger.
+			name:      "a tooltip beside its trigger in the page isn't fixed",
+			component: TooltipTarget("Filter help", "filter-tooltip"),
+			want:      []string{`x-anchor.top.shift.offset.8`},
+			dontWant:  []string{`x-anchor.fixed`},
+		},
+		{
 			name:      "mini-sidebar tooltip opens immediately on the right",
 			component: NavigationTooltipTarget("Navigation help", "navigation-tooltip"),
 			want:      []string{`data-tooltip-delay="0"`, `data-tooltip-mini-only="true"`, `x-anchor.right.offset.8`},
@@ -49,6 +75,11 @@ func TestTooltipTimingAndPlacement(t *testing.T) {
 			for _, want := range tt.want {
 				if !strings.Contains(output.String(), want) {
 					t.Errorf("expected rendered tooltip to contain %q, got %s", want, output.String())
+				}
+			}
+			for _, dontWant := range tt.dontWant {
+				if strings.Contains(output.String(), dontWant) {
+					t.Errorf("expected rendered tooltip not to contain %q, got %s", dontWant, output.String())
 				}
 			}
 		})

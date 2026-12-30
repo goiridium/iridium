@@ -9,6 +9,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	corenotification "github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/internal/registry"
 	notificationview "github.com/goiridium/iridium/view/core/notification"
@@ -33,7 +34,7 @@ func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {
 		t.Fatalf("expected notification content to be escaped: %s", html)
 	}
 	for _, expected := range []string{
-		"1 notification",
+		"Notifications: 1",
 		"hx-swap-oob=\"true\"",
 		"Mark all read",
 		"Clear all",
@@ -114,5 +115,29 @@ func TestPersistedSlideOverExposesStablePublicEvents(t *testing.T) {
 	}
 	if strings.Contains(html, "transition-opacity") || strings.Contains(html, "ir-persisted-notifications-slide-") {
 		t.Fatal("slide-over should open without transition state")
+	}
+}
+
+// The unread badge and the list's count are written for the reader's language.
+func TestPersistedNotificationCountsReadInTheReadersLanguage(t *testing.T) {
+	for locale, want := range map[string]struct{ badge, label, list string }{
+		"en": {">99+<", "Unread notifications: 1,234", "Notifications: 1,234"},
+		"de": {">99+<", "Ungelesene Benachrichtigungen: 1.234", "Benachrichtigungen: 1.234"},
+		"ar": {">٩٩+<", "الإشعارات غير المقروءة: ١٬٢٣٤", "الإشعارات: ١٬٢٣٤"},
+	} {
+		ctx := context.WithValue(context.Background(), ctxkeys.Locale, locale)
+		var badge, list bytes.Buffer
+		if err := notificationview.PersistedCount(1234).Render(ctx, &badge); err != nil {
+			t.Fatal(err)
+		}
+		if err := notificationview.PersistedList("/admin/ir/notifications", nil, 1234).Render(ctx, &list); err != nil {
+			t.Fatal(err)
+		}
+		if html := strings.Join(strings.Fields(badge.String()), " "); !strings.Contains(strings.ReplaceAll(html, " ", ""), want.badge) || !strings.Contains(html, want.label) {
+			t.Errorf("%s: the badge is %s, want %s labelled %q", locale, html, want.badge, want.label)
+		}
+		if !strings.Contains(list.String(), want.list) {
+			t.Errorf("%s: the list's count isn't %q: %s", locale, want.list, list.String())
+		}
 	}
 }

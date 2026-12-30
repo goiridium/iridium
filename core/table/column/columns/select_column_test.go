@@ -18,11 +18,13 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxtable"
+	coreDriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 func TestMain(m *testing.M) {
@@ -58,7 +60,7 @@ func inlineSelectRequest(value string) *http.Request {
 	req := httptest.NewRequest(http.MethodPost, "/events/table/inline/Status/1?feid=events", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.SetPathValue("column", "Status")
-	req.SetPathValue("id", "1")
+	req.SetPathValue(routes.TableRowParam, "1")
 	return req
 }
 
@@ -191,6 +193,39 @@ func TestSelectColumnInlineUpdateReportsFailedCallbacks(t *testing.T) {
 			}
 			if data[0].Status != "draft" {
 				t.Errorf("a failed edit stored %q", data[0].Status)
+			}
+		})
+	}
+}
+
+type failingInlineDriver struct {
+	coreDriver.IDriver[inlineSelectModel]
+	err error
+}
+
+func (d failingInlineDriver) FindByID(context.Context, string, ...string) (*inlineSelectModel, error) {
+	return nil, d.err
+}
+
+// An inline edit whose record's lookup the database refused answered as one of
+// a row deleted meanwhile does, and both with net/http's own "404 page not
+// found", in English whatever the user's language.
+func TestSelectColumnInlineUpdateTellsAFailedLookupFromAMissingRecord(t *testing.T) {
+	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
+	column, _ := newInlineSelectColumn(t, &data)
+	for name, c := range map[string]struct {
+		err    error
+		status int
+		body   string
+	}{
+		"deleted": {coreDriver.ErrNotFound, http.StatusNotFound, "This record no longer exists. It may have been deleted."},
+		"failed":  {errors.New("connection refused"), http.StatusInternalServerError, "Something went wrong"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			column.HandleInlineUpdate(recorder, inlineSelectRequest("published"), failingInlineDriver{err: c.err})
+			if got := strings.TrimSpace(recorder.Body.String()); recorder.Code != c.status || got != c.body {
+				t.Errorf("answered %d %q, want %d %q", recorder.Code, got, c.status, c.body)
 			}
 		})
 	}

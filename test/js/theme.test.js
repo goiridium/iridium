@@ -137,6 +137,26 @@ test('dark mode preserves classes used by the selected theme and application', (
     }
 });
 
+// From the dark theme, a page printed pale grey text and no lines.
+test('a page is light while it prints, and dark again after', t => {
+    const { document, window } = globalThis;
+    t.after(() => { Object.assign(globalThis, { document, window }); });
+    const names = new Set();
+    const toggle = (name, enabled) => (enabled ? names.add(name) : names.delete(name));
+    globalThis.document = { documentElement: { classList: { toggle }, toggleAttribute: toggle } };
+    globalThis.window = Object.assign(new EventTarget(), { matchMedia: () => ({ matches: true }) });
+    let darkMode;
+    registerDarkMode({ store(name, value) { darkMode = value; }, data() {} });
+
+    darkMode.init();
+    assert.deepEqual([...names], ['dark']);
+    globalThis.window.dispatchEvent(new Event('beforeprint'));
+    assert.deepEqual([...names].sort(), ['data-printing', 'light']);
+    assert.equal(darkMode.on, true, 'the reader is still in dark mode');
+    globalThis.window.dispatchEvent(new Event('afterprint'));
+    assert.deepEqual([...names], ['dark']);
+});
+
 test('browser theme colour follows the rendered application background', () => {
     let content = '';
     const body = {};

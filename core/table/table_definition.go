@@ -307,7 +307,8 @@ func (rt *TableDefinition[T]) Live(on ...bool) *TableDefinition[T] {
 	return rt
 }
 
-// LiveFn resolves whether event-driven background refreshes are enabled per request.
+// LiveFn decides whether event-driven background refreshes are enabled as the
+// table's page renders. An open page keeps the answer it was rendered with.
 func (rt *TableDefinition[T]) LiveFn(fn func(ctx *ctxdriver.Table) (bool, error)) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.LiveBool, fn)
 	return rt
@@ -322,7 +323,8 @@ func (rt *TableDefinition[T]) LivePulse(on ...bool) *TableDefinition[T] {
 	return rt
 }
 
-// LivePulseFn resolves whether the live indicator flashes per request.
+// LivePulseFn decides whether the live indicator flashes as the table's page
+// renders. An open page keeps the answer it was rendered with.
 func (rt *TableDefinition[T]) LivePulseFn(fn func(ctx *ctxdriver.Table) (bool, error)) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.LivePulseBool, fn)
 	return rt
@@ -369,7 +371,8 @@ func (rt *TableDefinition[T]) TitleIconFn(fn func(ctx *ctxdriver.Table) (*icon.I
 }
 
 // PerPage sets the page-size options shown in the table footer:
-// PerPage(25, 50, 100). The first is the default. Use this to tune for the
+// PerPage(25, 50, 100). The first is the default, which a link or a stored
+// state asking for any other size gets too. Use this to tune for the
 // expected row size — heavy rows want smaller page sizes, narrow rows
 // can fit more before scrolling becomes onerous.
 func (rt *TableDefinition[T]) PerPage(perPage ...uint) *TableDefinition[T] {
@@ -467,10 +470,11 @@ const (
 	rowActionsRoutes     = "table/row-actions"
 )
 
-// HeaderActions registers actions rendered as buttons in the table's
-// header bar.  These run at the table level, not per-row — typical
-// uses are "Create new", "Export CSV", "Refresh".  Each action's
-// callback fires on the table-level driver, not on a specific row.
+// HeaderActions replaces the table's header actions, rendered as buttons
+// in its header bar: pass them all in one call.  These run at the table
+// level, not per-row — typical uses are "Create new", "Export CSV",
+// "Refresh".  Each action's callback fires on the table-level driver, not
+// on a specific row.
 func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	rt.Actionable.RemoveSource(headerActionsRoutes)
 	for _, a := range actions {
@@ -527,8 +531,9 @@ func (rt *TableDefinition[T]) GroupedActions(a *tableactions.RowGroupedActionsRe
 	rt.Actionable.RemoveSource(groupedActionsRoutes)
 	for _, menuAction := range a.Menu.MenuActions {
 		menuAction.SetDriver(rt.actionModelDriver())
+		menuAction.SetRecordParam(routes2.TableRowParam)
 		menuAction.SetSlugResolver(coreRoutes.RequestSlugResolver)
-		rt.Actionable.PrefixedSubActionableFrom(groupedActionsRoutes, "/grouped-actions/{id}/", menuAction.GetActionable())
+		rt.Actionable.PrefixedSubActionableFrom(groupedActionsRoutes, "/grouped-actions/{"+routes2.TableRowParam+"}/", menuAction.GetActionable())
 	}
 	return rt
 }
@@ -1047,15 +1052,19 @@ func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxdriver.Table) (bool, err
 
 // LoadTableStateUsing loads a table's persisted state from your own store (a
 // user's saved view, say) when the table persists: it runs only with Persist
-// or a PersistFn that returns true, which it does not turn on itself.
+// or a PersistFn that returns true, which it does not turn on itself. It runs
+// when the table's page loads, and on each request the table sends as the user
+// searches, filters, sorts, pages or scrolls, so that only a changed state is
+// saved. A live refresh, which changes none, doesn't run it.
 func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxdriver.Table, feID string) (*request.TableRequest, error)) *TableDefinition[T] {
 	rt.LoadTableStateFn = fn
 	return rt
 }
 
-// SaveTableStateUsing saves a table's state to your own store when the user
-// changes it, if the table persists (Persist or PersistFn, which it does not
-// turn on itself).
+// SaveTableStateUsing saves a table's state to your own store when it differs
+// from the one LoadTableStateUsing returns, if the table persists (Persist or
+// PersistFn, which it does not turn on itself): as the user changes it, and
+// when they open a link that carries one.
 func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxdriver.Table, feID string, state request.TableRequest) error) *TableDefinition[T] {
 	rt.SaveTableStateFn = fn
 	return rt

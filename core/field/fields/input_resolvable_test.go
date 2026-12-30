@@ -3,6 +3,7 @@ package fields
 import (
 	"net/http"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -440,5 +441,26 @@ func TestTypedCallbacksReadTheStateAsTheTypeTheyName(t *testing.T) {
 	}
 	if len(got) != 2 || got[0] != "a" || got[1] != "b" {
 		t.Errorf("the callback got %v, want both selections", got)
+	}
+}
+
+// Two packages may each have a models.Item with a number field of the same
+// name. What the first form opened said of its field was then said of the
+// other's: one refused decimals, or took them and failed to store them.
+func TestIntegerFieldsOfModelsWithTheSameNameAreToldApart(t *testing.T) {
+	whole := func() reflect.Type {
+		type Item struct{ Quantity int }
+		return reflect.TypeFor[Item]()
+	}()
+	decimal := func() reflect.Type {
+		type Item struct{ Quantity float64 }
+		return reflect.TypeFor[Item]()
+	}()
+	if whole.String() != decimal.String() {
+		t.Fatalf("the models are named %s and %s, want the same name", whole, decimal)
+	}
+	if !integerModelField(whole, "Quantity") || integerModelField(decimal, "Quantity") {
+		t.Fatalf("an int is whole: %v, a float64 is whole: %v; want true and false",
+			integerModelField(whole, "Quantity"), integerModelField(decimal, "Quantity"))
 	}
 }

@@ -182,6 +182,17 @@ test('an option\'s text wraps between words', async ({ page }) => {
   expect(overflow, 'a word wider than the column still breaks').toBeLessThanOrEqual(1);
 });
 
+// A fieldset without a border only groups its fields: they, and the legend it
+// was given, start and end where the fields around it do.
+test('a fieldset without a border lines up with the fields around it', async ({ page }) => {
+  const parts = await layout(page, columns(`<div data-part="outside">Name</div>
+    <fieldset data-fieldset data-borderless><legend class="ir-fieldset-legend"><span data-part="legend">Address</span></legend>
+      <div data-grid class="grid-cols-1"><div data-grid-item data-part="inside">City</div></div></fieldset>`));
+  expect(parts.inside.left).toBe(parts.outside.left);
+  expect(parts.inside.right).toBe(parts.outside.right);
+  expect(parts.legend.left, 'its legend').toBe(parts.outside.left);
+});
+
 // A copyable value and a key-value table are as wide as their longest word:
 // the value was printed over the next columns, and the table ran off the page.
 test('a displayed value with a long word stays in its column', async ({ page }) => {

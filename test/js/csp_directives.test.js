@@ -23,7 +23,8 @@ const directive = /(?<=\s)(x-[\w:.-]+|@[\w:.-]+|:[\w.-]+)="([^"]*)"/g;
 const globalName = /(^|[^\w$.'"])(window|document|console|Math|JSON|Number|String|Object|Array|Date|parseInt|parseFloat|setTimeout|setInterval|localStorage|sessionStorage|navigator|location|history|fetch|alert|confirm|globalThis|htmx|Alpine)\b/;
 // Names the CSP build refuses to read or call when an expression runs (its
 // parser accepts them), so only a page that runs the expression would show it.
-const refusedName = /(^|[^\w$'"])(constructor|prototype|__proto__|__(?:define|lookup)[GS]etter__|setHTML(?:Unsafe)?|insertAdjacent(?:HTML|Element|Text)|setAttribute(?:NS|Node|NodeNS)?|createElement(?:NS)?|createDocumentFragment|createContextualFragment|appendChild|insertBefore|replaceChild|ownerDocument)\b/;
+// Iridium refuses the last three itself (static/js/utils/alpine_csp.js).
+const refusedName = /(^|[^\w$'"])(constructor|prototype|__proto__|__(?:define|lookup)[GS]etter__|setHTML(?:Unsafe)?|insertAdjacent(?:HTML|Element|Text)|setAttribute(?:NS|Node|NodeNS)?|createElement(?:NS)?|createDocumentFragment|createContextualFragment|appendChild|insertBefore|replaceChild|ownerDocument|setNamedItem(?:NS)?|nonce|detail\.ctx)\b/;
 
 function templFiles(dir) {
     return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -101,6 +102,9 @@ test('the scan reports names the CSP build refuses when an expression runs', () 
         'menu.insertAdjacentHTML(position, html)',
         '$el.ownerDocument.title',
         'item.constructor',
+        '$el.attributes.setNamedItem(attribute)',
+        '$refs.style.nonce',
+        '$event.detail.ctx.text',
     ]) {
         assert.match(problemWith({ name: '@click', expression }) ?? '', /refused by the CSP build/, expression);
     }

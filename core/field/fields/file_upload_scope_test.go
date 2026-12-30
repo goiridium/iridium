@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/internal/apptest"
 )
 
@@ -98,6 +99,23 @@ func TestASingleFileFieldsUploadReplacesItsFileInTheCount(t *testing.T) {
 	}
 	if ok, _ := uploader(true, nil).Validate(nil, upload, "draft"); ok {
 		t.Fatal("a multi-file field holding its limit accepted another file")
+	}
+}
+
+// A text file named as a picture was told "File MIME type text/plain;
+// charset=utf-8 is not allowed". The browser tells a file it refuses which
+// types the field takes, by the app's names for them if it has any.
+func TestARefusedFileIsToldTheTypesTheFieldTakes(t *testing.T) {
+	notes := []rules.FileRuleData{&files.FileMetadata{FilenameUnsafe: "notes.png", ExtensionUnSafe: ".png", MIMEType: "text/plain; charset=utf-8"}}
+	for want, labels := range map[string][]string{".jpg, .png": nil, "Photos": {"Photos"}} {
+		upload := &FileUploadConcrete{FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{
+			AllowedMIMETypesArr: []string{"image/jpeg", "image/png"},
+			AcceptLabelsArr:     labels,
+		}}
+		want = "The file's content isn't of the expected type: " + want
+		if err := upload.ValidateSave(nil, notes, nil); err == nil || err.Error() != want {
+			t.Errorf("a file refused by a field that names its types %q is told %q, want %q", labels, err, want)
+		}
 	}
 }
 

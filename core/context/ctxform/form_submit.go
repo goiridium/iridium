@@ -14,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/routeparam"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 // FormSubmit is the context for a form submission.
@@ -26,7 +27,10 @@ type FormSubmit[M core.Model] struct {
 	Operation      string
 	TargetID       string
 	RecordParamStr string
-	Driver         driver.IDriver[M]
+	// FieldIDPrefixStr starts the ids of the form's fields ("edit-") when the
+	// form shares its page with another.
+	FieldIDPrefixStr string
+	Driver           driver.IDriver[M]
 	// SubmitState is the request's draft.
 	SubmitState
 
@@ -45,7 +49,7 @@ type FormSubmit[M core.Model] struct {
 	recordErr           error
 	recordRelationships []string
 	recordResolverFn    func() (*M, error)
-	formModelFn         func() (*M, error)
+	formModelFn         func() (*M, []any, error)
 	stateReconcileFn    func(*M) error
 
 	// HaltFn is injected by the form lifecycle manager. It records a fatal
@@ -76,7 +80,11 @@ func (fs *FormSubmit[M]) RecordInstanceID() string {
 // Param returns a route value: the form's target record for its configured
 // parameter, and otherwise the value captured by the request's route. In a form
 // whose operation is set to create, a value the route has always comes first.
+// In a form opened from a table's row, "id" is the row's record ID.
 func (fs *FormSubmit[M]) Param(name string) string {
+	if name == "id" && fs.Context.Param(routes.TableRowParam) != "" {
+		name = routes.TableRowParam
+	}
 	value := fs.Context.Param(name)
 	if name == fs.RecordParamStr && fs.TargetID != "" && (value == "" || !fs.createsRecord) {
 		return fs.TargetID
@@ -438,8 +446,10 @@ func (fs *FormSubmit[M]) SetRecord(record *M) {
 	fs.recordErr = nil
 }
 
-// SetFormModelResolver binds the form lifecycle used by FormModel and Save.
-func (fs *FormSubmit[M]) SetFormModelResolver(fn func() (*M, error)) {
+// SetFormModelResolver binds the form lifecycle used by FormModel and Save. fn
+// returns the model, with pointers to its fields whose zero value the form
+// shows (see driver.WithZeros).
+func (fs *FormSubmit[M]) SetFormModelResolver(fn func() (model *M, zeros []any, err error)) {
 	fs.formModelFn = fn
 }
 
@@ -456,22 +466,36 @@ func (fs *FormSubmit[M]) SetSavedStateReconciler(fn func(*M) error) {
 // It returns the error of a builder callback that failed the request (a
 // field's DehydratedFn, say; see callbackerr) instead of a model built on the
 // zero value it left, so Save stores nothing then.
+//
+// The request's context then names the zeros the form shows (see
+// driver.WithZeros), for Save and for an Action that calls the driver itself:
+// ctx.Driver.Create(ctx.Request.Context(), model).
 func (fs *FormSubmit[M]) FormModel() (*M, error) {
 	if fs.formModelFn == nil {
 		return nil, errors.New("form model is unavailable before the form lifecycle is resolved")
 	}
-	model, err := fs.formModelFn()
+	model, zeros, err := fs.formModelFn()
 	if err != nil {
 		return nil, err
 	}
 	if err := callbackerr.Err(fs.requestContext()); err != nil {
 		return nil, err
 	}
+	if fs.Request != nil && len(zeros) > 0 {
+		fs.Request = fs.Request.WithContext(driver.WithZeros(fs.Request.Context(), zeros...))
+	}
 	return model, nil
 }
 
 // Save persists the current form model and caches the authoritative model
 // returned by the driver. Record-backed forms update; recordless forms create.
+// The draft then holds what was stored. In the form's Action, a field the
+// model has no field for (a select of related IDs, say) keeps the user's value
+// until the Action returns, so the Action can store it apart from the model.
+// When the record no longer exists (another person deleted it, or it left the
+// driver's scope, after the request loaded it), the error still wraps
+// driver.ErrNotFound and answers the request with 404, as a request for a
+// record that's gone does.
 func (fs *FormSubmit[M]) Save() (*M, error) {
 	if fs.Driver == nil {
 		return nil, errors.New("cannot save a form without a driver")
@@ -486,6 +510,9 @@ func (fs *FormSubmit[M]) Save() (*M, error) {
 		// The relationships the form loaded are the ones its fields edit; a
 		// driver that stores them apart from the record saves them too.
 		saved, err = fs.Driver.Update(driver.WithRelations(fs.requestContext(), fs.recordRelationships...), model)
+		if errors.Is(err, driver.ErrNotFound) {
+			err = recordGone{err}
+		}
 	} else {
 		saved, err = fs.Driver.Create(fs.requestContext(), model)
 	}
@@ -519,6 +546,16 @@ func (fs *FormSubmit[M]) Save() (*M, error) {
 	}
 	return saved[0], nil
 }
+
+// recordGone is an update whose record was gone by the time it was written:
+// a 404, not a server failure.
+type recordGone struct{ err error }
+
+func (e recordGone) Error() string   { return "save: the record no longer exists: " + e.err.Error() }
+func (e recordGone) Unwrap() error   { return e.err }
+func (e recordGone) HTTPStatus() int { return http.StatusNotFound }
+
+func (e recordGone) TranslationKey() string { return "errors.record_gone" }
 
 func (fs *FormSubmit[M]) requestContext() stdcontext.Context {
 	if fs.Request == nil {

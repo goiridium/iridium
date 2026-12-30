@@ -32,11 +32,11 @@ func TestLengthRulesRefuseLongWhitespaceValues(t *testing.T) {
 		accepted bool
 	}{
 		"text input with MaxLength(5), 50 spaces": {
-			schema:  fields.NewInput[lengthLimitedModel]("Code").MaxLength(5),
+			schema:  fields.NewInput[lengthLimitedModel]("Code").KeepSpaces().MaxLength(5),
 			control: "Code", value: strings.Repeat(" ", 50), accepted: false,
 		},
 		"text input with MinLength(3), two spaces": {
-			schema:  fields.NewInput[lengthLimitedModel]("Code").MinLength(3),
+			schema:  fields.NewInput[lengthLimitedModel]("Code").KeepSpaces().MinLength(3),
 			control: "Code", value: "  ", accepted: false,
 		},
 		"textarea with MaxLength(10), 50 line breaks": {
@@ -48,7 +48,7 @@ func TestLengthRulesRefuseLongWhitespaceValues(t *testing.T) {
 			control: "Code", value: "", accepted: true,
 		},
 		"text input with MaxLength(5), five spaces": {
-			schema:  fields.NewInput[lengthLimitedModel]("Code").MaxLength(5),
+			schema:  fields.NewInput[lengthLimitedModel]("Code").KeepSpaces().MaxLength(5),
 			control: "Code", value: "     ", accepted: true,
 		},
 	} {

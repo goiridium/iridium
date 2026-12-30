@@ -7,12 +7,12 @@ import (
 	"github.com/goiridium/iridium/core/field/fieldutil"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/goiridium/iridium/view/utils"
 )
@@ -84,7 +84,7 @@ func (rw *ChartWidgetResolvable[Context]) Component(w http.ResponseWriter, r *ht
 		return templ.NopComponent
 	}
 	comp, err := registry.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
-		w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,
+		w, r, resolvers.ChartWidgetResolver, viewname.ChartWidget, rw,
 	)
 	if err != nil {
 		logger.Error("chart widget resolve failed: " + err.Error())

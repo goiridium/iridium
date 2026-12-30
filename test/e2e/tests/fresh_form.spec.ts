@@ -35,10 +35,10 @@ async function waitForNewDraft(form: Locator, previous: string | null) {
 }
 
 /** Submits the form and waits for the save and for the fresh form. */
-async function save(page: Page, form: Locator) {
+async function save(page: Page, form: Locator, submit = form.locator('button[type="submit"]')) {
   const draft = await form.getAttribute('data-iridium-state-draft');
   const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
-  await form.locator('button[type="submit"]').click();
+  await submit.click();
   expect((await saved).status()).toBe(200);
   await waitForNewDraft(form, draft);
 }
@@ -230,6 +230,115 @@ test.describe('A create form after a save', () => {
   });
 });
 
+/** The steps of a form's wizard, and its buttons. */
+function wizardOf(form: Locator) {
+  return {
+    step: (index: number) => form.locator(`.ir-wizard-step-content[data-step-index="${index}"]`),
+    marker: (index: number) => form.locator(`.ir-wizard-step-marker[data-step-index="${index}"]`),
+    next: form.locator('.ir-wizard-btn-next'),
+    submit: form.locator('.ir-wizard-btn-submit'),
+  };
+}
+
+/** Walks the city's wizard to its last step, filling a field on each. */
+async function fillEveryStep(form: Locator, name: string) {
+  const wizard = wizardOf(form);
+  await form.locator('input[name="Name"]').fill(name);
+  await wizard.next.click();
+  await form.locator('select[name="Region"]').selectOption('kamloops');
+  await wizard.next.click();
+  await form.locator('textarea[name="Description"]').fill('On the bend');
+  await expect(wizard.step(2)).toBeVisible();
+}
+
+test.describe('A create form in a wizard, after a save', () => {
+  // The wizard kept its step through the morph into the fresh form, so the
+  // next city started on the last step, with its first steps behind it.
+  for (const { title, url, openForm } of [
+    { title: 'that reloads its page', url: '/test/city/create-steps', openForm: undefined },
+    { title: 'that stays in place', url: '/test/city/create-steps-in-place', openForm: undefined },
+    { title: 'in a modal that stays open', url: '/test/city/create-steps-in-modal', openForm: 'Add cities' },
+  ]) {
+    test(`starts on its first step: ${title}`, async ({ page }) => {
+      let form = contentForm(page);
+      if (openForm) {
+        await page.goto(url);
+        await page.getByRole('button', { name: openForm }).click();
+        form = page.locator('#global-modal form');
+        await expect(form).toBeVisible();
+        await waitForCoordinator(page, '#global-modal form');
+        await recordErrorNotifications(page);
+      } else {
+        await open(page, url);
+      }
+      const wizard = wizardOf(form);
+      await expect(wizard.step(0)).toBeVisible();
+
+      await fillEveryStep(form, 'Moncton');
+      await save(page, form, wizard.submit);
+      await expect(wizard.step(0)).toBeVisible();
+      await expect(wizard.step(2)).toBeHidden();
+      await expect(wizard.marker(0)).toHaveAttribute('data-state', 'current');
+      // A guided wizard: the steps ahead are locked again until Next opens them.
+      await expect(wizard.marker(2)).toHaveAttribute('aria-disabled', 'true');
+      await expect(wizard.submit).toBeHidden();
+      await expect(form.locator('input[name="Name"]')).toHaveValue('');
+      await expect(form.locator('select[name="Region"]')).toHaveValue('calgary');
+      expect(await createdName(page)).toBe('Moncton');
+      expect(await page.evaluate(() => (window as any).__iridiumErrors)).toEqual([]);
+
+      // The next city walks the wizard from its start.
+      await fillEveryStep(form, 'Gander');
+      await save(page, form, wizard.submit);
+      await expect(wizard.step(0)).toBeVisible();
+      expect(await createdName(page, FIRST_CREATED + 1)).toBe('Gander');
+    });
+  }
+
+  // Someone typing as the fresh form arrives (here, while the page reloads)
+  // isn't moved off the step they are typing on.
+  test('stays on the step the user typed in while it was loading', async ({ page }) => {
+    const url = '/test/city/create-steps';
+    await open(page, url);
+    const form = contentForm(page);
+    const wizard = wizardOf(form);
+    await fillEveryStep(form, 'Moncton');
+
+    let release = () => {};
+    const released = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**${url}`, async route => {
+      await released;
+      await route.continue();
+    });
+    const draft = await form.getAttribute('data-iridium-state-draft');
+    const reload = page.waitForRequest(r => new URL(r.url()).pathname === url);
+    await wizard.submit.click();
+    await reload;
+    await form.locator('textarea[name="Description"]').fill('Next to the river');
+    release();
+
+    await waitForNewDraft(form, draft);
+    await page.waitForTimeout(300);
+    await expect(wizard.step(2)).toBeVisible();
+    await expect(form.locator('textarea[name="Description"]')).toHaveValue('Next to the river');
+    await expect(form.locator('input[name="Name"]')).toHaveValue('');
+  });
+
+  // An edit form shows the record it saved: the user stays where they were.
+  test('of an edit form keeps its step', async ({ page }) => {
+    await open(page, '/test/city/1/edit-steps');
+    const form = contentForm(page);
+    const wizard = wizardOf(form);
+    await fillEveryStep(form, 'Moncton');
+
+    await save(page, form, wizard.submit);
+    await page.waitForTimeout(300);
+    await expect(wizard.step(2)).toBeVisible();
+    await expect(form.locator('textarea[name="Description"]')).toHaveValue('On the bend');
+    expect(await createdName(page, 1)).toBe('Moncton');
+  });
+});
+
 test.describe('What the user types is kept', () => {
   test('while the fresh form is still loading after a save', async ({ page }) => {
     await open(page, CREATE_URL);
@@ -260,6 +369,7 @@ test.describe('What the user types is kept', () => {
     await expect(form).toHaveAttribute('data-iridium-form-dirty', 'true');
     await save(page, form);
     expect(await createdName(page, FIRST_CREATED + 1)).toBe('Gander');
+    expect(await page.evaluate(() => (window as any).__iridiumErrors)).toEqual([]);
   });
 
   test('by a live refresh of the fresh form', async ({ page }) => {
@@ -296,5 +406,56 @@ test.describe('What the user types is kept', () => {
     await waitForNewDraft(form, draft);
     await page.waitForTimeout(300);
     await expect(name).toHaveValue('Moncton');
+  });
+});
+
+// The page reload that follows a save brings the fresh draft. A request made
+// before it was in went out for the draft the save used up, and the server
+// refused it: "This form can no longer be continued".
+test.describe('A request made while the fresh form loads', () => {
+  test('waits for it, and the next city saves', async ({ page }) => {
+    const url = '/test/city/create-another';
+    await open(page, url);
+    const form = contentForm(page);
+    const name = form.locator('input[name="Name"]');
+    const population = form.locator('input[name="Population"]');
+    await name.fill('Moncton');
+
+    const live: number[] = [];
+    page.on('response', response => {
+      if (response.url().includes('/form/live')) live.push(response.status());
+    });
+    let release = () => {};
+    const released = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**${url}`, async route => {
+      await released;
+      await route.continue();
+    });
+    const draft = await form.getAttribute('data-iridium-state-draft');
+    const reload = page.waitForRequest(request => new URL(request.url()).pathname === url);
+    await form.locator('button[type="submit"]').click();
+    await reload;
+    // A live field, typed in before the fresh form is in. Its request is
+    // made once the field's delay has passed.
+    await page.evaluate(() => {
+      document.body.addEventListener('htmx:config:request', (event: any) => {
+        if (event.detail?.ctx?.sourceElement?.name === 'Population') (window as any).__populationRequested = true;
+      });
+    });
+    await population.fill('9000');
+    await page.waitForFunction(() => (window as any).__populationRequested);
+    release();
+
+    await waitForNewDraft(form, draft);
+    // Sent once the fresh form is in, for its draft.
+    await expect.poll(() => live).toEqual([200]);
+    await expect(population).toHaveValue('9000');
+    await expect(name).toHaveValue('');
+    expect(await createdName(page)).toBe('Moncton');
+
+    await name.fill('Gander');
+    await save(page, form);
+    expect(await createdName(page, FIRST_CREATED + 1)).toBe('Gander');
+    expect(await page.evaluate(() => (window as any).__iridiumErrors)).toEqual([]);
   });
 });

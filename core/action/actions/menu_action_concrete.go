@@ -2,8 +2,8 @@ package actions
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type MenuActionConcrete struct {
@@ -24,5 +24,5 @@ func (mac *MenuActionConcrete) GetGroupName() string {
 }
 
 func (mac *MenuActionConcrete) Component() templ.Component {
-	return registry.MustResolveTypedView(views.MenuAction, mac)
+	return registry.MustResolveTypedView(viewname.MenuAction, mac)
 }

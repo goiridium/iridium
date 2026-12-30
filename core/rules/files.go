@@ -121,15 +121,22 @@ func BlockedExtensions(extensions []string) *FileRule {
 // one of those generic names (plain text, XML, a zip archive, binary data)
 // must also have one of the declared type's usual extensions (.csv, .json,
 // .svg, .docx, .doc, ...): application/msword takes a .doc file but not a
-// program, and the xlsx type a .xlsx file but not any zip archive.
-func AllowedMIMETypes(mimeTypes []string) *FileRule {
+// program, and the xlsx type a .xlsx file but not any zip archive. The message
+// lists names, the words the user knows the types by, or their FileTypeNames
+// when it is given none.
+func AllowedMIMETypes(mimeTypes []string, names ...string) *FileRule {
 	return &FileRule{
 		PerFile: true,
 		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if !mimeTypeAllowed(f.GetMIMEType(), f.GetExtension(), mimeTypes) {
-					return NewValidationError(Message(ctx, "validation.file_mime_not_allowed", f.GetMIMEType()))
+				if mimeTypeAllowed(f.GetMIMEType(), f.GetExtension(), mimeTypes) {
+					continue
 				}
+				taken := names
+				if len(taken) == 0 {
+					taken = FileTypeNames(ctx, mimeTypes)
+				}
+				return NewValidationError(Message(ctx, "validation.file_mime_not_allowed", strings.Join(taken, ", ")))
 			}
 			return nil
 		},
@@ -307,16 +314,30 @@ var sizeUnits = []string{"ui.size.bytes", "ui.size.kilobytes", "ui.size.megabyte
 // readableSize writes a size as the user reads it: in the largest unit it is
 // at least one of, with at most one decimal, in the locale's words and
 // decimal separator ("5 MB", "1,5 Mo").
-func readableSize(ctx ctxrules.ICtxRule, bytes int64) string {
+func readableSize(ctx any, bytes int64) string {
+	return roundedSize(ctx, bytes, math.Round)
+}
+
+func roundedSize(ctx any, bytes int64, round func(float64) float64) string {
 	value := float64(bytes)
 	unit := 0
 	for value >= 1024 && unit < len(sizeUnits)-1 {
 		value /= 1024
 		unit++
 	}
-	number := strconv.FormatFloat(math.Round(value*10)/10, 'f', -1, 64)
+	number := strconv.FormatFloat(round(value*10)/10, 'f', -1, 64)
 	if separator := i18n.T(ctx, "ui.number.decimal_separator"); separator != "" && separator != "." {
 		number = strings.Replace(number, ".", separator, 1)
 	}
+	if bytes == 1 {
+		return i18n.T(ctx, "ui.size.bytes_one")
+	}
 	return i18n.T(ctx, sizeUnits[unit], number)
+}
+
+// TooLongMessage is the validation message for a value of size bytes, more than
+// the limit bytes a form holds of one. The size is rounded up and the limit
+// down, so a value just over the limit doesn't read as just as long.
+func TooLongMessage(ctx any, size, limit int) string {
+	return Message(ctx, "validation.max_bytes", roundedSize(ctx, int64(size), math.Ceil), roundedSize(ctx, int64(limit), math.Floor))
 }

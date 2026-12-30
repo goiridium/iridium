@@ -1,12 +1,16 @@
 package report_test
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/internal/apptest"
 )
@@ -34,6 +38,16 @@ func recordReports(t *testing.T) *reported {
 	return got
 }
 
+// logged keeps the lines the logger is given.
+type logged struct{ lines []string }
+
+func (l *logged) keep(msg string, args ...any) { l.lines = append(l.lines, fmt.Sprintf(msg, args...)) }
+
+func (l *logged) Debug(msg string, args ...any) { l.keep(msg, args...) }
+func (l *logged) Info(msg string, args ...any)  { l.keep(msg, args...) }
+func (l *logged) Warn(msg string, args ...any)  { l.keep(msg, args...) }
+func (l *logged) Error(msg string, args ...any) { l.keep(msg, args...) }
+
 type gone struct{}
 
 func (gone) Error() string   { return "record 7 is gone" }
@@ -60,6 +74,62 @@ func TestServerErrorsReachTheReporter(t *testing.T) {
 	}
 	if report.Status(gone{}) != http.StatusNotFound || report.Status(cause) != http.StatusInternalServerError {
 		t.Fatal("Status doesn't read the status an error declares")
+	}
+}
+
+// A browser drops a request it no longer needs (the live update before the
+// last one), and the query it was waiting for fails with that: no failure to
+// report.
+func TestACancelledRequestIsNotReported(t *testing.T) {
+	got := recordReports(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	request := httptest.NewRequest(http.MethodPost, "/admin/orders", nil).WithContext(ctx)
+	cancelled := fmt.Errorf("find record: %w", context.Canceled)
+
+	report.Failed(request, "form live update", cancelled)
+	if len(got.errors) != 1 {
+		t.Fatalf("reported %v; a cancellation the browser didn't ask for is a failure", got.errors)
+	}
+	cancel()
+	report.Failed(request, "form live update", cancelled)
+	report.Failed(request, "form live update", errors.New("connection refused"))
+	if len(got.errors) != 2 || errors.Is(got.errors[1], context.Canceled) {
+		t.Fatalf("reported %v, want the failure that isn't the cancellation", got.errors)
+	}
+}
+
+// A line said what failed but not where: "form action failed" and the
+// driver's words, with nothing to tell one form from another. It names the
+// route by its pattern, as the address may hold a secret.
+func TestTheLogNamesTheRoute(t *testing.T) {
+	recordReports(t)
+	log, previous, previousLevel := &logged{}, logger.Log, logger.GetLevel()
+	logger.SetLogger(log)
+	logger.SetLevel(config.LogLevelWarn)
+	t.Cleanup(func() {
+		logger.SetLogger(previous)
+		logger.SetLevel(previousLevel)
+	})
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /reset/{token}", func(_ http.ResponseWriter, r *http.Request) {
+		report.Failed(r, "form action", errors.New("duplicate key"))
+		report.Failed(r, "form action", gone{})
+		report.Error(r, &report.Panic{Value: "boom", Stack: []byte("goroutine 1")})
+	})
+	mux.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/reset/a-secret", nil))
+	report.Error(httptest.NewRequest(http.MethodGet, "/a-secret", nil), errors.New("no route"))
+	report.Error(nil, errors.New("no request"))
+
+	want := []string{
+		"form action failed: duplicate key (POST /reset/{token})",
+		"form action failed (404): record 7 is gone (POST /reset/{token})",
+		"panic: boom (POST /reset/{token})\ngoroutine 1",
+		"no route",
+		"no request",
+	}
+	if !slices.Equal(log.lines, want) {
+		t.Fatalf("logged %q, want %q", log.lines, want)
 	}
 }
 

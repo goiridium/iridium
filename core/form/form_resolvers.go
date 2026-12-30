@@ -9,7 +9,6 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -497,6 +496,7 @@ func newFormSubmitContext[T core.Model](
 
 	ctx := ctxform.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetID, dr, relationships...)
 	ctx.RecordParamStr = v.RecordParamStr
+	ctx.FieldIDPrefixStr = v.FieldIDPrefixStr
 	*ctxform.Erase(ctx).CreatesRecord = creates
 	ctx.SetState(formstate.NewWithIdentity(formstate.Identity{Operation: op, RecordID: targetID}))
 	if fillModel != nil {
@@ -721,7 +721,7 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 		return nil, err
 	}
 	candidateFEID := checkpointFEID(ctx, v)
-	candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID, false)
+	candidateState, formDefinition, changedPaths, err := prepareStatefulSubmission(ctx, v, data, candidateFEID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -731,8 +731,10 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 	}
 	// A form that became disabled while open (the record was locked
 	// meanwhile) re-renders disabled; its fields refuse further edits.
+	// The fields the user changed or touched are validated, as a live update
+	// validates them, so a refresh keeps the errors a refused save showed.
 	lifecycleManager := newFormLifecycle(
-		formDefinition, ctx, options.NewIgnoreAllFieldValidation(), candidateState,
+		formDefinition, ctx, options.NewCustomFieldValidation(append(changedPaths, data.Meta.Touched...)...), candidateState,
 	)
 	lifecycleManager.setDefinitionResolver(func() *anyFormDefinition {
 		return resolveFormDefinitionReadOnly(ctx, v)
@@ -745,7 +747,6 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 		return nil, err
 	}
 	results := lifecycleManager.resolveForm()
-	results.TouchedFields = collections.SetOf[string](data.Meta.Touched...)
 	if !results.AllValidationPassed {
 		markValidationResponse(ctx)
 	}
@@ -768,7 +769,6 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 		GridColumnsMap:           formDefinition.GridColumnsMap,
 		DisabledBool:             formDefinition.DisabledBool,
 		CardBool:                 formDefinition.CardBool,
-		TouchedFields:            data.Meta.Touched,
 		HideFooterBool:           formDefinition.HideFooterBool,
 		ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 		SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
@@ -897,9 +897,6 @@ func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 	}
 
-	// Combine the user's touched fields and any touched fields from the resolution set
-	touched := results.TouchedFields.Union(collections.SetOf[string](data.Meta.Touched...))
-
 	if !results.AllValidationPassed {
 		markValidationResponse(ctx)
 	}
@@ -914,7 +911,6 @@ func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 		GridColumnsMap:           formDefinition.GridColumnsMap,
 		DisabledBool:             formDefinition.DisabledBool,
 		CardBool:                 formDefinition.CardBool,
-		TouchedFields:            touched.ToSlice(),
 		HideFooterBool:           formDefinition.HideFooterBool,
 		ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 		SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
@@ -996,6 +992,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	}
 
 	if halted || !results.AllValidationPassed {
+		results.TouchedFields = checkedFields(lifecycleManager, results)
 		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
 		if err != nil {
 			return nil, err
@@ -1014,7 +1011,6 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 			GridColumnsMap:           formDefinition.GridColumnsMap,
 			DisabledBool:             formDefinition.DisabledBool,
 			CardBool:                 formDefinition.CardBool,
-			TouchedFields:            data.Meta.Touched,
 			HideFooterBool:           formDefinition.HideFooterBool,
 			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
@@ -1048,8 +1044,27 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	}
 
 	lifecycleManager.setActionPreparation(func() (func(), error) {
+		// The answer carries the draft. One that is too large for it is
+		// refused now, and not once the record is stored.
+		codec, err := formStateCodec(erasedConfig(ctx))
+		if err != nil {
+			return nil, err
+		}
+		if err := codec.CheckSize(lifecycleManager.State); err != nil {
+			return nil, err
+		}
 		return prepareActionFileReferences(ctx, lifecycleManager)
 	})
+	stays := func() bool {
+		definition := lifecycleManager.definition
+		header := ctx.Base.Writer.Header()
+		// A hook that refreshes a widget has chosen what the save renders
+		// again: the page stays as it is.
+		reloads := definition.ReloadAfterSubmitBool && !ctxbase.RefreshesWidget(header)
+		return (definition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !reloads)) &&
+			!hasNavigationResponse(header)
+	}
+	lifecycleManager.staysAfterAction = func() bool { return stays() && !createdRecordOutsideRoute(ctx) }
 	results, err = lifecycleManager.RunPreparedActionLifecycle()
 	if err != nil {
 		var he *HaltError
@@ -1062,10 +1077,14 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	if lifecycleManager.definition != nil {
 		formDefinition = lifecycleManager.definition
 	}
+	// The action may have resolved the fields again, so bind their spans to
+	// the grid for every form this response renders, including one that
+	// stays after the save.
+	for _, resolvedField := range results.Fields {
+		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
+	}
 	if halted || !results.AllValidationPassed {
-		for _, resolvedField := range results.Fields {
-			fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
-		}
+		results.TouchedFields = checkedFields(lifecycleManager, results)
 		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
 		if err != nil {
 			return nil, err
@@ -1081,7 +1100,6 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 			GridColumnsMap:           formDefinition.GridColumnsMap,
 			DisabledBool:             formDefinition.DisabledBool,
 			CardBool:                 formDefinition.CardBool,
-			TouchedFields:            results.TouchedFields.ToSlice(),
 			HideFooterBool:           formDefinition.HideFooterBool,
 			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
@@ -1107,8 +1125,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 
 	navigationResponse := hasNavigationResponse(ctx.Base.Writer.Header())
 	var rerendered *FormConcrete
-	stays := (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse
-	if stays && createdRecordOutsideRoute(ctx) {
+	if stays() && createdRecordOutsideRoute(ctx) {
 		// The save moved this create draft to the new record, but the
 		// form still posts to a create route that cannot address it.
 		// Answer with a fresh create draft instead: a "create another"
@@ -1116,7 +1133,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 		// redirects to its edit page from the action.
 		return v.resolveFill(ctx.Base.Writer, ctx.Base.Request)
 	}
-	if stays {
+	if stays() {
 		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
 		if err != nil {
 			return nil, err
@@ -1132,7 +1149,6 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 			GridColumnsMap:           formDefinition.GridColumnsMap,
 			DisabledBool:             formDefinition.DisabledBool,
 			CardBool:                 formDefinition.CardBool,
-			TouchedFields:            results.TouchedFields.ToSlice(),
 			HideFooterBool:           formDefinition.HideFooterBool,
 			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),

@@ -73,9 +73,11 @@ type Panel struct {
 	authMiddleware         []func(next http.Handler) http.Handler
 	sseMiddleware          []func(next http.Handler) http.Handler
 	baseMux                *http.ServeMux
+	subMux                 *http.ServeMux
 	routeObserver          func(string)
 	appContext             func(context.Context) context.Context
 	muxStack               *wrapper.PanelMuxStack
+	routeMux               wrapper.IMux
 	LoginMux               wrapper.IMux
 	UserMenuObj            *menu.MenuResolvable[*ctxpanel.PanelMenu, any]
 	HeaderActionsArr       []*actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]
@@ -172,13 +174,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	// The nav bar is resolved once per request, alongside the header actions
 	// and user menu it renders. Resolve runs only on shell-rendering paths
 	// (full page loads and the nav-refresh fragment).
-	navElements := make([]pages.IPanelNavElement, 0, len(a.panelItems))
-	for _, item := range a.panelItems {
-		navElements = append(navElements, item)
-	}
 	navBar := navigation.NewNavBarWithContext(
 		a.path,
-		navElements,
+		a.navElements(),
 		ctxpanel.NewPanelPageContext(r, w),
 		concreteMenu,
 		concreteActions,
@@ -306,8 +304,10 @@ func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 
 // HideTopBar removes the page header when the panel uses left-side navigation
 // in the traditional sidebar style (the modern style has no top bar on a
-// desktop). HideTopBar(false) shows it again, unless RevealTopBar made it
-// revealable.
+// desktop). What the header holds goes with it: the header actions, the
+// notification bell, the theme and sidebar position switchers and the collapse
+// button. The user menu, in the sidebar, stays, and so does a phone's header.
+// HideTopBar(false) shows it again, unless RevealTopBar made it revealable.
 func (a *Panel) HideTopBar(on ...bool) *Panel {
 	if len(on) > 0 && !on[0] {
 		if a.topBarVisibility == TopBarHidden {
@@ -320,8 +320,10 @@ func (a *Panel) HideTopBar(on ...bool) *Panel {
 	return a
 }
 
-// RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page,
-// in the traditional sidebar style. RevealTopBar(false) shows it again, unless HideTopBar hid it.
+// RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page
+// or Tab reaches one of its controls, in the traditional sidebar style. On a touch screen, which
+// has no pointer to approach with, the header stays out. RevealTopBar(false) shows it again,
+// unless HideTopBar hid it.
 func (a *Panel) RevealTopBar(on ...bool) *Panel {
 	if len(on) > 0 && !on[0] {
 		if a.topBarVisibility == TopBarRevealable {
@@ -544,6 +546,7 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	}
 
 	subMux := http.NewServeMux()
+	a.subMux = subMux
 
 	// Mux-generated 404 and 405 responses have no registered route to supply
 	// middleware. Give them the panel's response handling without authentication.
@@ -561,7 +564,7 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		if a.appContext != nil {
 			r = r.WithContext(a.appContext(r.Context()))
 		}
-		if redirectCrossPanelNavigation(w, r, a) {
+		if loadNewBuild(w, r) || redirectCrossPanelNavigation(w, r, a) {
 			return
 		}
 		ctx := r.Context()
@@ -596,23 +599,34 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	base.Handle(a.path+"/{path...}", mountHandler)
 	base.Handle(a.path, mountHandler)
 
-	rootMux := wrapper.NewGeneralMux(subMux).ObserveRoutes(a.path, a.routeObserver).WithMiddleware(a.middleware...)
-	panelMux := rootMux.WithMiddleware(a.panelMiddleware...)
-	authMux := panelMux.WithMiddleware(a.authMiddleware...)
-
-	a.muxStack = &wrapper.PanelMuxStack{Root: rootMux, Panel: panelMux, Auth: authMux}
+	routeMux := wrapper.NewGeneralMux(subMux).ObserveRoutes(a.path, a.routeObserver)
+	if a.appContext != nil {
+		routeMux.InContext(a.appContext(context.Background()))
+	}
+	a.routeMux = routeMux
+	a.muxStack = a.muxTiers()
 	return a.muxStack
 }
 
+// muxTiers returns the panel's tiers of middleware on its routes, with first
+// ahead of the panel's and the auth middleware. Each ends in the one that
+// writes a response's toasts, which goes beneath Compression.
+func (a *Panel) muxTiers(first ...func(http.Handler) http.Handler) *wrapper.PanelMuxStack {
+	root := a.routeMux.WithMiddleware(a.middleware...).WithMiddleware(first...)
+	panel := root.WithMiddleware(a.panelMiddleware...)
+	auth := panel.WithMiddleware(a.authMiddleware...)
+	return &wrapper.PanelMuxStack{
+		Root:  root.WithMiddleware(notification.InResponse),
+		Panel: panel.WithMiddleware(notification.InResponse),
+		Auth:  auth.WithMiddleware(notification.InResponse),
+	}
+}
+
 func (a *Panel) registerPages() {
-	stack := a.generateStack()
+	a.generateStack()
 	// The same tiers, with every request marked as a standalone page first,
 	// so panel middleware (Spa) can tell it renders a document of its own.
-	standalone := &wrapper.PanelMuxStack{
-		Root:  stack.Root.WithMiddleware(page.MarkStandalone),
-		Panel: stack.Root.WithMiddleware(append([]func(http.Handler) http.Handler{page.MarkStandalone}, a.panelMiddleware...)...),
-		Auth:  stack.Root.WithMiddleware(append(append([]func(http.Handler) http.Handler{page.MarkStandalone}, a.panelMiddleware...), a.authMiddleware...)...),
-	}
+	standalone := a.muxTiers(page.MarkStandalone)
 	for _, p := range a.pages {
 		p.RegisterRoutes(standalone.MuxFor(p))
 	}
@@ -637,7 +651,28 @@ func (a *Panel) registerPanelItems() {
 	}
 }
 
+// logHiddenTopBar warns at startup about a panel whose hidden top bar takes
+// controls with it that the app asked for.
+func (a *Panel) logHiddenTopBar() {
+	traditional := a.sidebarStyle == SidebarTraditional || a.sidebarStyleFn != nil
+	if a.topBarVisibility != TopBarHidden || a.topBarRevealableFn != nil || a.navStyle != NavLeft || !traditional {
+		return
+	}
+	var gone []string
+	if len(a.HeaderActionsArr)+len(a.HeaderTemplComponents) > 0 {
+		gone = append(gone, "header actions")
+	}
+	if a.persistedNotifications != nil {
+		gone = append(gone, "notification bell")
+	}
+	if len(gone) == 0 {
+		return
+	}
+	logger.Warn("The panel at %s hides its top bar (HideTopBar), so with the traditional sidebar a desktop shows no %s. RevealTopBar keeps the bar within reach, and SidebarModern shows its controls in the sidebar.", a.path, strings.Join(gone, " or "))
+}
+
 func (a *Panel) RegisterRoutes() {
+	a.logHiddenTopBar()
 	a.generateStack()
 	a.registerPages()
 	a.registerPanelItems()
@@ -648,6 +683,7 @@ func (a *Panel) RegisterRoutes() {
 
 	// Register all nested actions
 	a.Execute(a.generateStack().Auth)
+	a.registerHome()
 }
 
 func (a *Panel) registerSSE() {
@@ -687,10 +723,14 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 
 	identify := func(r *http.Request) (*http.Request, sseIdentity) {
 		var authorized *http.Request
+		broker := sse.From(r.Context())
 		probe := tools.ChainHandlers(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-			authorized = r
+			authorized = r.WithContext(sse.NewContext(r.Context(), broker))
 		}), chain...)
-		probe.ServeHTTP(&discardResponseWriter{header: http.Header{}}, r)
+		// Without a broker: the cookies the middleware sets here never reach
+		// the browser, so CSRF would find the browser's new user at every
+		// check, and end its other streams each time.
+		probe.ServeHTTP(&discardResponseWriter{header: http.Header{}}, r.WithContext(sse.NewContext(r.Context(), nil)))
 
 		identity := sseIdentity{authorized: authorized != nil}
 		subject := r
@@ -715,6 +755,9 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		request := r
 		if authorized != nil {
 			request = sse.WithAuthorized(authorized)
+			// The stream goes by the cookies the browser still has, so that
+			// CSRF ends it with the browser's others.
+			request.Header["Cookie"] = original.Header["Cookie"]
 		}
 		if identity != (sseIdentity{}) {
 			request = sse.WithRecheck(request, func() bool {

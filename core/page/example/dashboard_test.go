@@ -17,4 +17,8 @@ func TestDefaultDashboardRegistersAsPanelItem(t *testing.T) {
 	if len(registered.GetPanelPages()) != 1 {
 		t.Fatalf("registered %d panel pages, want 1", len(registered.GetPanelPages()))
 	}
+	// Without one, a new app's collapsed sidebar shows a letter for it.
+	if dashboard.GetNavigationIcon() == nil {
+		t.Error("the dashboard has no icon in the sidebar")
+	}
 }

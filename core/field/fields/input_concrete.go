@@ -6,14 +6,15 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/rules"
 
 	"github.com/goiridium/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type InputConcrete struct {
@@ -23,6 +24,8 @@ type InputConcrete struct {
 	IntegerBool bool
 	// PatternRule is the server rule mirroring PatternStr.
 	PatternRule rules.IRule
+	// KeepSpacesBool saves the spaces around the text as typed.
+	KeepSpacesBool bool
 }
 
 func NewInputConcrete(name string) *InputConcrete {
@@ -87,6 +90,25 @@ func (i *InputConcrete) VisualPassword(on ...bool) *InputConcrete {
 	return i
 }
 
+// KeepSpaces saves the spaces around the text as they were typed. By default
+// a text input drops them.
+func (i *InputConcrete) KeepSpaces(on ...bool) *InputConcrete {
+	i.KeepSpacesBool = len(on) == 0 || on[0]
+	return i
+}
+
+// KeepsSpaces reports whether the field saves the spaces around its text.
+// Text that is masked keeps them, as nobody could see them go.
+func (i *InputConcrete) KeepsSpaces() bool {
+	return i.KeepSpacesBool || i.VisualPasswordBool || i.GetType() == config.PasswordInputType.String()
+}
+
+// TakesWholeNumbers reports whether the field is a number input for whole
+// numbers alone.
+func (i *InputConcrete) TakesWholeNumbers() bool {
+	return i.IntegerBool && i.GetType() == config.NumberInputType.String()
+}
+
 // Text set the html input type to 'text'. This is the default input type.
 func (i *InputConcrete) Text() *InputConcrete {
 	i.TypeStr = config.TextInputType.String()
@@ -118,9 +140,12 @@ func (i *InputConcrete) NumericStep(step float64) *InputConcrete {
 	return i
 }
 
-// Autocomplete includes the html 'autocomplete' attribute to the input element.
-func (i *InputConcrete) Autocomplete(on ...bool) *InputConcrete {
-	i.AutocompleteBool = len(on) == 0 || on[0]
+// Autocomplete tells browsers and password managers what the input holds, in the autofill tokens of its
+// autocomplete attribute: Autocomplete("username"), Autocomplete("shipping", "street-address"). Without tokens
+// it lets the browser fill the input in as it sees fit ("on"); Autocomplete("off"), the default, asks it not to.
+// An autocomplete of your own in Attributes takes its place.
+func (i *InputConcrete) Autocomplete(tokens ...string) *InputConcrete {
+	i.AutocompleteStr = bfield.Autocomplete(tokens...)
 	return i
 }
 
@@ -232,17 +257,21 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 
 	switch i.TypeStr {
 	case config.NumberInputType.String():
-		outRules = append(outRules, rules.Numeric())
-		if i.IntegerBool {
-			outRules = append(outRules, rules.Integer())
+		// The browser counts steps from min when the input renders one.
+		base := 0.0
+		if i.HasMinValue() {
+			base = i.MinValueFlt
 		}
-		outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
-		if i.NumericStepFlt > 0 {
-			// The browser counts steps from min when the input renders one.
-			base := 0.0
-			if i.HasMinValue() {
-				base = i.MinValueFlt
+		between := rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt)
+		if i.TakesWholeNumbers() {
+			outRules = append(outRules, rules.Integer(), ofWholeNumbers(between))
+			if i.NumericStepFlt > 0 {
+				outRules = append(outRules, ofWholeNumbers(rules.StepFrom(base, i.NumericStepFlt)))
 			}
+			break
+		}
+		outRules = append(outRules, rules.Numeric(), between)
+		if i.NumericStepFlt > 0 {
 			outRules = append(outRules, rules.StepFrom(base, i.NumericStepFlt))
 
 			// Its steps carry the minimum's decimals as well as the step's.
@@ -274,11 +303,23 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 	return outRules
 }
 
+// ofWholeNumbers runs rule on whole numbers only. Any other text in a field of
+// them is told "Must be an integer", which says all there is to correct.
+func ofWholeNumbers(rule *rules.Rule) *rules.Rule {
+	integer := rules.Integer()
+	return &rules.Rule{ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
+		if integer.Validate(ctx, value) != nil {
+			return nil
+		}
+		return rule.Validate(ctx, value)
+	}}
+}
+
 func (i *InputConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.FormInput, i)
+	return registry.MustResolveTypedView(viewname.FormInput, i)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

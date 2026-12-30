@@ -1,5 +1,7 @@
 import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover, swapReplacesAny } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
+import { focusMenuItem, handleMenuKeydown, menuTrigger, openingKey } from '../utils/menu_keys.js';
+import { shortcutItem } from '../utils/shortcut.js';
 
 const MENU_LEAVE_DURATION = 100;
 
@@ -21,29 +23,66 @@ export default () => ({
         });
     },
 
-    toggleMenu() {
+    // The id of the trigger, which names a menu without a title.
+    get menuTriggerId() {
+        return `menu-trigger-${this.menuId}`;
+    },
+
+    // A click from the keyboard (Enter or Space on the trigger) opens the
+    // menu at its first item.
+    toggleMenu(event) {
         if (this.dropdownOpen) {
             this.closeMenu();
         } else {
-            const requestId = ++this.openRequestId;
-            announcePopoverOpen({ id: this.menuId, type: 'menu', origin: this.$el });
-            this.clearMenuRemovalTimer();
-            this.menuRendered = true;
-            this.$nextTick(() => {
-                if (requestId === this.openRequestId && this.menuRendered) this.dropdownOpen = true;
-            });
-            this.$nextTick(() => {
-                this.processMenuContent();
-                this.pointerDistanceCloser?.start();
-            });
+            this.openMenu(event?.detail === 0 ? 'first' : '');
         }
     },
 
-    closeMenu() {
+    // openMenu opens the menu, focusing its first or last item when asked, or
+    // opening the submenu of a trigger in it.
+    openMenu(focusItem = '') {
+        const requestId = ++this.openRequestId;
+        announcePopoverOpen({ id: this.menuId, type: 'menu', origin: this.$el });
+        this.clearMenuRemovalTimer();
+        this.menuRendered = true;
+        this.$nextTick(() => {
+            if (requestId === this.openRequestId && this.menuRendered) this.dropdownOpen = true;
+        });
+        this.$nextTick(() => {
+            this.processMenuContent();
+            this.pointerDistanceCloser?.start();
+            if (focusItem) {
+                focusMenuItem(() => this.$refs.menuPopover, focusItem,
+                    () => requestId === this.openRequestId && this.dropdownOpen);
+            }
+        });
+    },
+
+    // The arrow keys on the trigger open the menu at its first or last item.
+    onTriggerKeydown(event) {
+        const item = openingKey(event);
+        if (!item) return;
+        event.preventDefault();
+        if (this.dropdownOpen) {
+            focusMenuItem(() => this.$refs.menuPopover, item, () => this.dropdownOpen);
+        } else {
+            this.openMenu(item);
+        }
+    },
+
+    onMenuKeydown(event) {
+        handleMenuKeydown(event, this.$refs.menuPopover, menuTrigger(this.$refs.button), () => this.closeMenu(false));
+    },
+
+    // A menu that closes with focus inside it gives focus back to its
+    // trigger, unless the focus is about to go elsewhere.
+    closeMenu(returnFocus = true) {
+        const hadFocus = Boolean(this.$refs?.menuPopover?.contains?.(globalThis.document?.activeElement));
         this.openRequestId++;
         this.dropdownOpen = false;
         this.pointerDistanceCloser?.stop();
         this.scheduleMenuRemoval();
+        if (hadFocus && returnFocus) menuTrigger(this.$refs?.button)?.focus();
     },
 
     scheduleMenuRemoval() {
@@ -77,6 +116,25 @@ export default () => ({
         }, 0);
     },
 
+    // Runs the item whose shortcut was pressed, which the trigger answers for
+    // with the menu open or shut. A shut menu opens to show an item's submenu.
+    // For any other item it is rendered unseen, and stays until the item is
+    // done, as an open one does.
+    runItemShortcut(event) {
+        this.clearMenuRemovalTimer();
+        this.menuRendered = true;
+        this.$nextTick(() => {
+            this.processMenuContent();
+            const item = shortcutItem(this.$refs.menuPopover, event);
+            if (item?.closest('[data-submenu-trigger]') && !this.dropdownOpen) {
+                this.openMenu(item);
+                return;
+            }
+            item?.click();
+            if (!this.dropdownOpen && !this.actionUsesHtmx(item)) this.scheduleMenuRemoval();
+        });
+    },
+
     handleActionRequestFinished(event) {
         const action = event.detail?.ctx?.sourceElement;
         if (!action || !this.$refs.menuPopover?.contains(action)) return;
@@ -107,6 +165,7 @@ export default () => ({
         if (!this.dropdownOpen) return;
         if (isDifferentPopover(event, this.menuId)) {
             this.closeMenu();
+            event.preventDefault();
         }
     },
 

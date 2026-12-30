@@ -2,9 +2,9 @@ package columns
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type CustomColumnInstance[T core.Model] struct {
@@ -13,7 +13,7 @@ type CustomColumnInstance[T core.Model] struct {
 }
 
 func (ccc *CustomColumnInstance[T]) Component() templ.Component {
-	return instanceView(views.CustomColumn, ccc, (*CustomColumnInstance[T]).cell)
+	return instanceView(viewname.CustomColumn, ccc, (*CustomColumnInstance[T]).cell)
 }
 
 // cell returns the column's cell, as a custom column's view renders it.

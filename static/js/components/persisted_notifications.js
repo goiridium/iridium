@@ -21,7 +21,7 @@ export default () => ({
         this._returnFocus = active && active !== document.body ? active : null;
         this.slideOverOpen = true;
         this.$nextTick(() => {
-            document.body.dispatchEvent(new CustomEvent('persisted-notifications-opened'));
+            document.body.dispatchEvent(new CustomEvent('persisted-notifications-opened', { bubbles: true }));
             // Focus moves into the dialog without scrolling. x-trap's own
             // first focus (off: .noautofocus) scrolled the frame to bring a
             // header button into view while the panel was still sliding in

@@ -611,6 +611,8 @@ func (i *TimeResolvable[T]) CustomConfigFn(fn func(fieldContext *ctxform.Field[T
 	return i
 }
 
+// DisplayFormat sets the text the box shows, in flatpickr's tokens ("D, M j, Y"). Without one a date is
+// 2026-06-15, and a time follows the picker's clock: 2:30 PM, or 14:30 with Time24Hr.
 func (i *TimeResolvable[T]) DisplayFormat(format string) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.DisplayFormatStr, format)
 	return i
@@ -621,6 +623,7 @@ func (i *TimeResolvable[T]) DisplayFormatFn(fn func(fieldContext *ctxform.Field[
 	return i
 }
 
+// Time24Hr gives the picker a 24-hour clock, and shows its time as 14:30 in the box instead of 2:30 PM.
 func (i *TimeResolvable[T]) Time24Hr(on ...bool) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.Time24HrBool, len(on) == 0 || on[0])
 	return i
@@ -723,6 +726,9 @@ func (i *TimeResolvable[T]) DefaultMinuteFn(fn func(fieldContext *ctxform.Field[
 	return i
 }
 
+// AllowInput lets the user type into the box, as the field displays its dates. Text that isn't a date the field takes
+// stays in the box, with a message that says what is wrong, and the form isn't saved until the user corrects it or
+// empties the box. ValidationMessages can word that message, under "validation.datetime".
 func (i *TimeResolvable[T]) AllowInput(on ...bool) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.AllowInputBool, len(on) == 0 || on[0])
 	return i
@@ -879,7 +885,8 @@ func (r *TimeResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Dura
 	return r
 }
 
-// Label allows you to set a custom label for your field.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName, "City" for Address.City.
 func (r *TimeResolvable[T]) Label(label string) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r

@@ -50,6 +50,9 @@ func (n *FieldNode) HoldsTime()   { n.HoldsState(reflect.TypeFor[time.Time]()) }
 // must read them all, as a list.
 func (n *FieldNode) HoldsMany() { n.state.many = true }
 
+// HoldsSeveral reports whether the field holds several values (HoldsMany).
+func (n *FieldNode) HoldsSeveral() bool { return n.state.many }
+
 // NoteStateType records that builder set a typed callback whose state is read
 // as an S on a field of a T form. CheckStateTypes reports a type the field
 // can't hold.

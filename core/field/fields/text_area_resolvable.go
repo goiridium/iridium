@@ -50,13 +50,20 @@ func (i *TextAreaResolvable[T]) ResizableFn(fn func(fieldContext *ctxform.Field[
 	return i
 }
 
+// MaxLength is the most characters the text area takes. A form takes at most
+// FormStateLimits.MaxStringBytes of one value (64 KB unless the app's config
+// says otherwise), so a longer limit stops the app as it starts, and a text
+// area without one refuses a longer text on its field. A longer text that the
+// record already holds is shown, and kept until someone changes it.
 func (i *TextAreaResolvable[T]) MaxLength(maxLength int) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&i.MaxLengthInt, maxLength)
+	i.FieldNode().SetMaxLength(maxLength)
 	return i
 }
 
 func (i *TextAreaResolvable[T]) MaxLengthFn(fn func(fieldContext *ctxform.Field[T]) (int, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&i.MaxLengthInt, fn)
+	i.FieldNode().SetMaxLength(0)
 	return i
 }
 
@@ -177,7 +184,8 @@ func (r *TextAreaResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.
 	return r
 }
 
-// Label allows you to set a custom label for your field.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName, "City" for Address.City.
 func (r *TextAreaResolvable[T]) Label(label string) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
@@ -635,6 +643,25 @@ func (ir *TextAreaResolvable[T]) Single() *TextAreaResolvable[T] {
 func (ir *TextAreaResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("SingleFn", fn), rules.Single()))
 	return ir
+}
+
+// Unique fails when another record has this field's value ("This value is
+// already taken"). The form's driver looks for one on every save, and when a
+// live update brings a new value. The record being edited and an empty value
+// don't count. Text is compared as the driver compares it: SQLite and Postgres
+// tell upper and lower case apart, MySQL usually doesn't.
+//
+// It tells the user, but can't promise: two people may save one value at the
+// same time, and a record outside the driver's scope (another tenant's, a
+// deleted one) isn't seen. Keep the column's unique index, whose refusal shows
+// the general error.
+//
+// The field must be a column of the form's model holding one text, number or
+// bool, and the form needs a driver; otherwise the app doesn't start.
+func (r *TextAreaResolvable[T]) Unique() *TextAreaResolvable[T] {
+	r.FieldNode().SetUnique()
+	r.CustomValidationRulesArr = append(r.CustomValidationRulesArr, rules.Unique[T]())
+	return r
 }
 
 // ValidateFn adds a custom validator to this field. The text of the error it

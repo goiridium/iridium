@@ -28,6 +28,12 @@ type TextFilterConcrete[T core.Model] struct {
 	DebounceMsInt uint
 }
 
+// NormalizeValue drops the spaces around a typed value, which pasted text
+// often carries and the values it should match don't.
+func (tfc *TextFilterConcrete[T]) NormalizeValue(value string) string {
+	return strings.TrimSpace(value)
+}
+
 func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
 	concrete := &TextFilterConcrete[T]{
 		UniversalFilter: NewUniversalFilter[T](name),
@@ -126,8 +132,10 @@ func (tfc *TextFilterConcrete[T]) NumericStep(step float64) *TextFilterConcrete[
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) Autocomplete(on ...bool) *TextFilterConcrete[T] {
-	tfc.AutocompleteBool = len(on) == 0 || on[0]
+// Autocomplete sets the filter's autofill tokens, as an input field's does: "on" without any, off unless it is
+// called.
+func (tfc *TextFilterConcrete[T]) Autocomplete(tokens ...string) *TextFilterConcrete[T] {
+	tfc.AutocompleteStr = bfield.Autocomplete(tokens...)
 	return tfc
 }
 
@@ -249,10 +257,6 @@ func (tfc *TextFilterConcrete[T]) GetInline() bool {
 
 func (tfc *TextFilterConcrete[T]) GetNumericStep() float64 {
 	return tfc.NumericStepFlt
-}
-
-func (tfc *TextFilterConcrete[T]) IsAutocompleted() bool {
-	return tfc.AutocompleteBool
 }
 
 func (tfc *TextFilterConcrete[T]) IsDisabled() bool {

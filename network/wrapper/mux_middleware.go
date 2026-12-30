@@ -1,6 +1,7 @@
 package wrapper
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/goiridium/iridium/core/tools"
@@ -30,3 +31,5 @@ func (m *MiddlewareMux) Handle(path string, handler http.Handler) {
 func (m *MiddlewareMux) HandleFunc(path string, fn func(http.ResponseWriter, *http.Request)) {
 	m.Handle(path, http.HandlerFunc(fn))
 }
+
+func (m *MiddlewareMux) appContext() context.Context { return ContextOf(m.parent) }

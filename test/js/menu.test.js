@@ -157,3 +157,61 @@ test('a swap whose targets cannot be read still closes the panel menu', () => {
 
     assert.equal(menu.dropdownOpen, false);
 });
+
+// A shut menu's items aren't in the page, so the key of one did nothing.
+test("an item's shortcut runs it from a shut panel menu, which stays unseen until the item is done", () => {
+    for (const [kind, usesHtmx] of [['a request', true], ['a link', false]]) {
+        const menu = createMenu();
+        const callbacks = [];
+        const clicked = [];
+        let removals = 0;
+        const item = (name, dataset, props = {}) => ({
+            dataset, disabled: false, getAttribute: () => null,
+            closest: selector => (usesHtmx && selector.includes('[hx-post]') ? {} : null),
+            click() { clicked.push(name); },
+            ...props,
+        });
+        const items = [
+            item('pin', { shortcutKey: 'P' }),
+            item('disabled', { shortcutKey: 'D' }, { disabled: true }),
+            item('delete', { shortcutKey: 'D' }),
+        ];
+        menu.$nextTick = callback => callbacks.push(callback);
+        menu.$refs = { menuPopover: { querySelectorAll: () => items, contains: el => items.includes(el) } };
+        menu.processMenuContent = () => {};
+        menu.scheduleMenuRemoval = () => { removals++; };
+
+        menu.runItemShortcut({ key: 'd' });
+        assert.equal(menu.menuRendered, true, kind);
+        assert.deepEqual(clicked, [], `${kind}: clicked before the menu was in the page`);
+        callbacks.forEach(callback => callback());
+
+        assert.deepEqual(clicked, ['delete'], kind);
+        assert.equal(menu.dropdownOpen, false, `${kind}: the menu opened`);
+        assert.equal(removals, usesHtmx ? 0 : 1, kind);
+        if (usesHtmx) menu.handleActionRequestFinished({ detail: { ctx: { sourceElement: items[2] } } });
+        assert.equal(removals, 1, `${kind}: the menu stayed in the page`);
+    }
+});
+
+// The key of an item that opens a submenu did nothing.
+test("a submenu's shortcut opens it, in the panel menu that opens for it", () => {
+    for (const wasOpen of [true, false]) {
+        const menu = createMenu();
+        const steps = [];
+        const trigger = {
+            dataset: { shortcutKey: 'M' }, disabled: false, getAttribute: () => null,
+            closest: selector => (selector === '[data-submenu-trigger]' ? trigger : null),
+            click() { steps.push('clicked'); },
+        };
+        menu.dropdownOpen = wasOpen;
+        menu.$nextTick = callback => callback();
+        menu.$refs = { menuPopover: { querySelectorAll: () => [trigger] } };
+        menu.processMenuContent = () => {};
+        menu.scheduleMenuRemoval = () => steps.push('removed');
+        menu.openMenu = item => steps.push(item === trigger ? 'opened at it' : 'opened');
+
+        menu.runItemShortcut({ key: 'm' });
+        assert.deepEqual(steps, wasOpen ? ['clicked'] : ['opened at it']);
+    }
+});

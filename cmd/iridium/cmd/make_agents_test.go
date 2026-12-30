@@ -127,16 +127,93 @@ func TestMakeAgentsNewClaudeImportsTheAppsAgentsFile(t *testing.T) {
 	}
 }
 
-// A CLAUDE.md that already imports the guide needs no iridium_claude.md.
-func TestMakeAgentsLeavesAClaudeFileThatImportsTheGuide(t *testing.T) {
-	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "CLAUDE.md"), "Ours.\n@AGENTS.md\n")
-	resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
-	if err := executeCmd(t, MakeAgentsCmd, dir); err != nil {
-		t.Fatal(err)
+// Many repositories make CLAUDE.md a link to AGENTS.md, or the other way
+// round. --force wrote the guide, then wrote CLAUDE.md through the link, over
+// it: the one file left held only "@AGENTS.md", importing itself, and both
+// were reported written. The guide stays, and the link with it.
+func TestMakeAgentsForceKeepsTheGuideWhenClaudeLinksToAgents(t *testing.T) {
+	for name, link := range map[string][2]string{
+		"CLAUDE.md links to AGENTS.md": {"AGENTS.md", "CLAUDE.md"},
+		"AGENTS.md links to CLAUDE.md": {"CLAUDE.md", "AGENTS.md"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			target, linked := link[0], link[1]
+			writeFile(t, filepath.Join(dir, target), "Our rules.\n")
+			if err := os.Symlink(target, filepath.Join(dir, linked)); err != nil {
+				t.Skipf("can't make a link here: %v", err)
+			}
+			resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+			if err := executeCmd(t, MakeAgentsCmd, dir, "--force"); err != nil {
+				t.Fatal(err)
+			}
+			for _, file := range []string{"AGENTS.md", "CLAUDE.md"} {
+				if got := readFile(t, filepath.Join(dir, file)); !strings.HasSuffix(got, iridium.AgentsGuide) {
+					t.Errorf("%s reads %.80q, want the guide", file, got)
+				}
+			}
+			if info, err := os.Lstat(filepath.Join(dir, linked)); err != nil || info.Mode()&os.ModeSymlink == 0 {
+				t.Errorf("%s is no longer a link: %v", linked, err)
+			}
+		})
 	}
-	if _, err := os.Stat(filepath.Join(dir, "iridium_claude.md")); err == nil {
-		t.Error("iridium_claude.md written although CLAUDE.md imports AGENTS.md")
+}
+
+// After an upgrade, make:agents took the guide it had written itself for the
+// app's own AGENTS.md, and put the new one beside it: agents went on reading
+// the old one, or both. It replaces its own, and says from which release.
+func TestMakeAgentsReplacesTheGuideItWrote(t *testing.T) {
+	dir := t.TempDir()
+	old := "<!-- Written by `iridium make:agents` from Iridium v0.3.0-alpha.9. Rerun it with --force after upgrading Iridium. -->\n\n# The old guide\n"
+	writeFile(t, filepath.Join(dir, "AGENTS.md"), old)
+	claude := "@AGENTS.md\n\nOur own rules.\n"
+	writeFile(t, filepath.Join(dir, "CLAUDE.md"), claude)
+	resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+
+	run := func() string {
+		t.Helper()
+		var out strings.Builder
+		MakeAgentsCmd.SetArgs([]string{dir})
+		MakeAgentsCmd.SetOut(&out)
+		t.Cleanup(func() { MakeAgentsCmd.SetOut(nil) })
+		if err := MakeAgentsCmd.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if out := run(); !strings.Contains(out, "v0.3.0-alpha.9") || strings.Contains(out, "⚠️") {
+		t.Errorf("the output doesn't name the release replaced, or warns:\n%s", out)
+	}
+	// The guide this release wrote is its own too.
+	if out := run(); strings.Contains(out, "⚠️") {
+		t.Errorf("the output warns about the guide it has just written:\n%s", out)
+	}
+	if got := readFile(t, filepath.Join(dir, "AGENTS.md")); !strings.HasSuffix(got, iridium.AgentsGuide) {
+		t.Errorf("AGENTS.md is not this release's guide: %.200s", got)
+	}
+	if got := readFile(t, filepath.Join(dir, "CLAUDE.md")); got != claude {
+		t.Errorf("CLAUDE.md was changed: %q", got)
+	}
+	for _, name := range []string{"iridium_agents.md", "iridium_claude.md"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			t.Errorf("%s was written beside Iridium's own AGENTS.md", name)
+		}
+	}
+}
+
+// A CLAUDE.md that already imports the guide needs no iridium_claude.md.
+// Claude Code reads an import with ./ the same, and make:agents missed it.
+func TestMakeAgentsLeavesAClaudeFileThatImportsTheGuide(t *testing.T) {
+	for _, line := range []string{"@AGENTS.md", "@./AGENTS.md"} {
+		dir := t.TempDir()
+		writeFile(t, filepath.Join(dir, "CLAUDE.md"), "Ours.\n"+line+"\n")
+		resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+		if err := executeCmd(t, MakeAgentsCmd, dir); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "iridium_claude.md")); err == nil {
+			t.Errorf("iridium_claude.md written although CLAUDE.md imports the guide with %s", line)
+		}
 	}
 }
 

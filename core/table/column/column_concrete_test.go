@@ -71,6 +71,27 @@ func TestColumnSizingConfiguration(t *testing.T) {
 	}
 }
 
+// A column without a label was headed with its key: "PublishedAt",
+// "Address.City".
+func TestAHeadingThatIsNotSetIsTheKeyInWords(t *testing.T) {
+	for key, want := range map[string]string{
+		"PublishedAt":  "Published at",
+		"CategoryID":   "Category ID",
+		"Address.City": "City",
+		"Total (CAD)":  "Total (CAD)",
+	} {
+		if got := column.NewColumn[searchModel](key).GetLabel(); got != want {
+			t.Errorf("NewColumn(%q) is headed %q, want %q", key, got, want)
+		}
+		if got := columns.NewText[searchModel](key).LabelStr.Get(&ctxdriver.Column{}); got != want {
+			t.Errorf("NewText(%q) is headed %q, want %q", key, got, want)
+		}
+	}
+	if got := columns.NewText[searchModel]("PublishedAt").Label("PublishedAt").LabelStr.Get(&ctxdriver.Column{}); got != "PublishedAt" {
+		t.Errorf("the app's own heading became %q", got)
+	}
+}
+
 func TestColumnIsSearchable(t *testing.T) {
 	t.Run("not searchable by default", func(t *testing.T) {
 		c := column.NewColumn[searchModel]("name")

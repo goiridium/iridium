@@ -13,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 type refundNote struct {
@@ -62,7 +63,7 @@ func TestAFormForAnotherModelOnARecordNeedsAnOperation(t *testing.T) {
 				}()
 				// A menu's items are served under the row's route.
 				if strings.Contains(test.name, "menu") {
-					test.actions = traits.NewActionable().PrefixedSubActionable("/grouped-actions/{id}/", test.actions)
+					test.actions = traits.NewActionable().PrefixedSubActionable("/grouped-actions/{"+routes.TableRowParam+"}/", test.actions)
 				}
 				serveActionRoutes(test.actions)
 			}()

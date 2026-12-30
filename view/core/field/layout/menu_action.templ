@@ -37,7 +37,7 @@ templ (ma *MenuAction) Component() {
     }
 
 	if ma.GetTooltip() != "" {
-		@blocks.TooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
+		@blocks.MenuTooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
 			@ma.MenuButton()
 		}
 	} else {
@@ -46,11 +46,12 @@ templ (ma *MenuAction) Component() {
 }
 
 // A menu item shows its action's style as data-style (a destructive item is
-// coloured as a danger), and a link action is a link.
+// coloured as a danger), and a link action is a link. Either is a menuitem.
 templ (ma *MenuAction) MenuButton() {
 	{{ itemClass, itemAttrs := blocks.MergeClass("ir-menu-item", ma.GetAttributes()) }}
 	if ma.IsHTMLLink() {
 		<a class={ itemClass }
+		    role="menuitem"
 		    if ma.GetStyle() != "" {
 		        data-style={ string(ma.GetStyle()) }
 		    }
@@ -66,7 +67,12 @@ templ (ma *MenuAction) MenuButton() {
 			@ma.menuItemContent()
 		</a>
 	} else {
-		<button class={ itemClass }
+		<button
+		    if !blocks.HasType(itemAttrs) {
+		        type="button"
+		    }
+		    class={ itemClass }
+		    role="menuitem"
 		    name={ ma.GetName() }
 		    if ma.GetStyle() != "" {
 		        data-style={ string(ma.GetStyle()) }
@@ -100,13 +106,13 @@ templ (ma *MenuAction) menuItemContent() {
 
 // SubmenuTrigger is a menu item that opens a submenu. It runs nothing: its
 // global_menu_submenu wrapper opens the submenu on hover, click, Enter,
-// Space or the right arrow.
+// Space or the right arrow. Its shortcut clicks it.
 templ (ma *MenuAction) SubmenuTrigger() {
 	if ma.IsHidden() {
 		{{ return }}
 	}
 	if ma.GetTooltip() != "" {
-		@blocks.TooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
+		@blocks.MenuTooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
 			@ma.submenuTriggerButton()
 		}
 	} else {
@@ -117,6 +123,7 @@ templ (ma *MenuAction) SubmenuTrigger() {
 templ (ma *MenuAction) submenuTriggerButton() {
 	{{ itemClass, itemAttrs := blocks.MergeClass("ir-menu-item ir-menu-submenu-trigger", ma.GetAttributes()) }}
 	<button type="button" class={ itemClass }
+	    role="menuitem"
 	    name={ ma.GetName() }
 	    data-submenu-trigger
 	    aria-haspopup="menu"
@@ -126,6 +133,9 @@ templ (ma *MenuAction) submenuTriggerButton() {
 	    }
 	    disabled?={ma.IsDisabled()}
 	    { csp.WithHTMXNonce(ctx, itemAttrs)... }
+	    if ma.GetShortcut() != nil {
+	        { blocks.ShortcutAttrs(ma.GetShortcut())... }
+	    }
 	>
 		@ma.menuItemContent()
 		<span class="ir-menu-submenu-chevron" aria-hidden="true">

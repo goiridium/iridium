@@ -131,13 +131,17 @@ test.describe('Modern sidebar', () => {
   // and dropped the group headings, and the mark and the user button had
   // other places in it, so everything slid and jumped as the sidebar opened
   // and closed. The title also came back beside the mark while it narrowed.
+  // An entry without an icon has its first letter in the icon's place.
   test('nothing in the rail moves while the sidebar opens and closes', async ({ page }) => {
     await gotoModern(page);
     await page.evaluate(() => {
       const w = window as any;
+      document.querySelector('[data-sidebar-section] [data-sidebar-list]')!.insertAdjacentHTML('beforeend',
+        '<li data-sidebar-item data-letter><a data-sidebar-link class="flex items-center"><span data-sidebar-label>Reports</span></a></li>');
       const tracked: Record<string, string> = {
         mark: '.ir-nav-top-icon-box',
         entry: '[data-sidebar-section] [data-sidebar-link] svg',
+        letter: '[data-letter] [data-sidebar-label]',
         avatar: '[data-sidebar-footer] footer .ir-menu-button-avatar',
         pin: '[data-sidebar-pin]',
       };
@@ -145,11 +149,14 @@ test.describe('Modern sidebar', () => {
       w.__titleWhileCollapsed = 0;
       w.__watching = true;
       const watch = () => {
+        const aside = document.querySelector('[data-sidebar]') as HTMLElement;
+        const labelled = aside.dataset.sidebarState === 'full' && !aside.hasAttribute('data-sidebar-resizing');
         for (const name of Object.keys(tracked)) {
+          // Once its label is back, the letter is part of it.
+          if (name === 'letter' && labelled) continue;
           const r = document.querySelector(tracked[name])!.getBoundingClientRect();
           (w.__places[name] ||= new Set()).add(`${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`);
         }
-        const aside = document.querySelector('[data-sidebar]') as HTMLElement;
         const title = document.querySelector('.ir-nav-top-title') as HTMLElement;
         if (aside.dataset.sidebarState === 'mini' && title.getBoundingClientRect().width > 0 &&
             parseFloat(getComputedStyle(title).opacity) > 0) {
@@ -176,6 +183,40 @@ test.describe('Modern sidebar', () => {
     });
     for (const [name, list] of Object.entries(seen.places)) expect(list, name).toHaveLength(1);
     expect(seen.title).toBe(0);
+  });
+
+  // Collapsed, a group's heading is a short rule that divides it from what is
+  // above. The first group's divided nothing: it sat alone at the top.
+  test('the first group in the rail has no rule above it', async ({ page }) => {
+    await gotoModern(page);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+    const rules = await page.locator('[data-sidebar-section]').evaluate(section => {
+      const first = section.querySelector('[role="group"]')!;
+      section.append(first.cloneNode(true));
+      return [...section.querySelectorAll('[data-sidebar-group-label]')].map(label => ({
+        first: label.parentElement === section.firstElementChild,
+        rule: getComputedStyle(label, '::before').content !== 'none',
+      }));
+    });
+    expect(rules).toEqual([{ first: true, rule: false }, { first: false, rule: true }]);
+  });
+
+  // The row of controls under the user button was empty and still drew its
+  // line.
+  test('without its pin button the collapsed sidebar shows no row of controls', async ({ page }) => {
+    await gotoModern(page);
+    // HideCollapser leaves the button out.
+    await page.locator('.ir-sidebar-pin').evaluate(pin => pin.closest('.ir-action-tooltip-wrapper')!.remove());
+    const row = page.locator('[data-sidebar-controls]');
+    const avatar = sidebar(page).getByRole('button', { name: 'User', exact: true }).locator('.ir-menu-button-avatar');
+    const avatarTop = () => avatar.evaluate(el => Math.round(el.getBoundingClientRect().top));
+    await expect(row).toBeHidden();
+    const collapsed = await avatarTop();
+
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await expect(row).toBeVisible();
+    expect(await avatarTop(), 'the user button stays under the pointer').toBe(collapsed);
   });
 
   test('a pointer passing on its way to the content does not open it', async ({ page }) => {
@@ -317,6 +358,36 @@ test.describe('Modern sidebar', () => {
     await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
     await expect.poll(() => label(guide)).toBe('"Guide"');
     expect(await label(bell)).toBe('"Notifications"');
+  });
+
+  // The drawer lies over the page. A dialog opened from its user menu was
+  // behind it, and a swipe across an open dialog slid the drawer over it.
+  test("a phone's drawer and a dialog keep out of each other's way", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await gotoModern(page);
+    await page.getByRole('button', { name: 'Collapse or expand the sidebar' }).filter({ visible: true }).first().click();
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+
+    await sidebar(page).locator('.ir-menu-button').filter({ visible: true }).click();
+    await page.getByRole('menuitem', { name: 'Send feedback' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+    await expect(dialog).toBeVisible();
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'hidden');
+    // Nothing covers the field.
+    await dialog.getByLabel('Feedback').click();
+    await page.keyboard.type('Very good');
+
+    await dialog.evaluate(element => {
+      const send = (type: string, x: number) => element.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), {
+        touches: type === 'touchstart' ? [{ clientX: x, clientY: 120 }] : [],
+        changedTouches: [{ clientX: x, clientY: 120 }],
+      }));
+      send('touchstart', 60);
+      send('touchend', 300);
+    });
+    await page.waitForTimeout(300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'hidden');
+    await expect(dialog.getByLabel('Feedback')).toHaveValue('Very good');
   });
 
   test('phones keep the top bar and drawer, without the frame', async ({ page }) => {

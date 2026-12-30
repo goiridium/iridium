@@ -148,6 +148,16 @@ export function snapshotFormState(form) {
     return snapshot;
 }
 
+// The form as the server rendered it. An upload field's files become controls
+// only once the field has started, which is after the form's first snapshot.
+function renderedSnapshot(form) {
+    const snapshot = snapshotFormState(form);
+    for (const field of form.querySelectorAll?.('[data-current-files][data-locked="false"]') || []) {
+        snapshot.set(controlStateKey(form, field), JSON.parse(field.dataset.currentFiles).filter(Boolean));
+    }
+    return snapshot;
+}
+
 function snapshotEntries(snapshot) {
     if (snapshot instanceof Map) return snapshot.entries();
     return Object.entries(snapshot || {});
@@ -247,8 +257,23 @@ export function queueFormStateCommand(form, command) {
         ...(command.item_id ? { item_id: String(command.item_id) } : {}),
         ...(command.order ? { order: Array.from(command.order, item => String(item)) } : {}),
     };
+    // Of two orders of the same rows in a row, only the later one counts.
+    const last = form.__iridiumFormStateCommands.at(-1);
+    if (queued.type === 'reorder' && last?.type === 'reorder' && last.path === queued.path) {
+        form.__iridiumFormStateCommands.pop();
+    }
     form.__iridiumFormStateCommands.push(queued);
     return queued;
+}
+
+// The order last asked for a repeater's rows while the server hasn't answered
+// yet, or null. The page can show an older one until it does.
+export function pendingRowOrder(form, path) {
+    const commands = [
+        ...(form?.__iridiumFormStateCoordinator?.active?.commands || []),
+        ...(form?.__iridiumFormStateCommands || []),
+    ];
+    return commands.filter(command => command.type === 'reorder' && command.path === path).pop()?.order || null;
 }
 
 function lockedControls(form) {
@@ -404,9 +429,13 @@ function formForContext(ctx) {
         (ctx?.target?.matches?.('form') ? ctx.target : null);
 }
 
+function requestMethod(ctx) {
+    return String(ctx?.request?.method || '').toUpperCase();
+}
+
 function stateRequestForContext(ctx, form) {
     if (!form || !formStateToken(form)) return false;
-    const method = String(ctx?.request?.method || '').toUpperCase();
+    const method = requestMethod(ctx);
     if (method === 'GET' || method === 'HEAD' || method === 'DELETE') return false;
 
     const source = ctx?.sourceElement;
@@ -462,6 +491,57 @@ function responseNeedsSwap(ctx) {
 	return reswap !== 'none';
 }
 
+// Where a caret belongs once a value is replaced: text the two values share
+// before it keeps its offset, text they share after it keeps its distance from
+// the end, and anything else puts it after the text that changed.
+export function caretAfterChange(before, after, offset) {
+    if (before === after) return offset;
+    let prefix = 0;
+    while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+    if (offset <= prefix) return offset;
+    let suffix = 0;
+    while (suffix < before.length - prefix && suffix < after.length - prefix &&
+        before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+    if (before.length - offset <= suffix) return after.length - (before.length - offset);
+    return after.length - suffix;
+}
+
+// Writing a control's value moves its caret to the end when the value changes,
+// so a hook that rewrites a field (upper case, say) sent the rest of a word
+// typed in the middle of it to the end. The field being typed in keeps its caret.
+function keepingCaret(form, write) {
+    const active = globalThis.document?.activeElement;
+    if (!active || !controlsFor(form).includes(active)) return write();
+    let before, start, end;
+    try {
+        before = String(active.value ?? '');
+        start = active.selectionStart;
+        end = active.selectionEnd;
+    } catch (_) {
+        return write();
+    }
+    if (start == null || end == null) return write();
+    const result = write();
+    const after = String(active.value ?? '');
+    const nextStart = caretAfterChange(before, after, start);
+    const nextEnd = caretAfterChange(before, after, end);
+    if (active.selectionStart !== nextStart || active.selectionEnd !== nextEnd) {
+        try { active.setSelectionRange(nextStart, nextEnd, active.selectionDirection); } catch (_) {}
+    }
+    return result;
+}
+
+// A text input is saved without the spaces around its text, and one for whole
+// numbers as its digits. The box being typed in keeps what it holds: the space
+// between two words comes last for a moment, and so does the 1 of 1e12.
+function typingAround(control, value) {
+    if (control !== globalThis.document?.activeElement ||
+        String(control.tagName || '').toLowerCase() !== 'input') return false;
+    const typed = String(control.value ?? '').trim();
+    return typed === value ||
+        (control.type === 'number' && typed !== '' && value !== '' && Number(typed) === Number(value));
+}
+
 function applySnapshotValues(form, snapshot) {
     if (!form || !snapshot) return new Map(snapshotEntries(snapshot));
     const unapplied = new Map();
@@ -502,7 +582,8 @@ function applySnapshotValues(form, snapshot) {
             });
         } else {
             controls.forEach((control, index) => {
-                control.value = String(values[index] ?? '');
+                const value = String(values[index] ?? '');
+                if (!typingAround(control, value)) control.value = value;
             });
         }
     }
@@ -607,7 +688,7 @@ export function createFormStateCoordinator(form) {
     // made after dispatch and carry them into the next request.
     const coordinator = {
         form,
-        acceptedSnapshot: snapshotFormState(form),
+        acceptedSnapshot: renderedSnapshot(form),
         acceptedRevision: Number(form.dataset?.iridiumStateRevision || 0),
         draftID: form.dataset?.iridiumStateDraft || '',
         acceptedServerDirty: form.dataset?.iridiumStateDirty === 'true',
@@ -624,6 +705,9 @@ export function createFormStateCoordinator(form) {
         // The state keys of the fields edited since the last save; null
         // before one. See showFreshForm.
         editedSinceSave: null,
+        // Set while a saved form waits for the page reload that brings its
+        // fresh draft. See awaitFreshDraft.
+        freshDraftWait: null,
         listeners: [],
 
         prepareRequest(formData, ctx, kind = requestKind(ctx, form)) {
@@ -676,6 +760,16 @@ export function createFormStateCoordinator(form) {
             }
         },
 
+        // Tells the form's component that a save waits for uploads, or no
+        // longer does. The time stays on the form for a component that Alpine
+        // sets up meanwhile.
+        noteUploadsWait(waiting) {
+            if (waiting) form.__iridiumUploadsWaitSince = Date.now();
+            else if (form.__iridiumUploadsWaitSince) delete form.__iridiumUploadsWaitSince;
+            else return;
+            form.dispatchEvent?.(new CustomEvent('iridium:form-uploads-wait'));
+        },
+
         clearQueuedSubmit() {
             this.submitAwaitingUploads = false;
             this.markQueuedSubmit();
@@ -705,13 +799,25 @@ export function createFormStateCoordinator(form) {
                 if (this.settledRestoration) this.settledRestoration.edited.add(key);
                 // Only on input: a change event can come after a save, for
                 // typing that the save took.
-                if (event.type === 'input') this.editedSinceSave?.add(key);
+                if (event.type === 'input') {
+                    this.editedSinceSave?.add(key);
+                    this.freshDraftWait?.edited.add(key);
+                }
             }
             // Edits are not requests. A live control's own HTMX trigger is
             // held by onConfigRequest while another request runs; any other
             // edit stays in the DOM, survives the response via the pending
             // snapshot, and travels with the next request. Replaying it
             // through another field's trigger would name the wrong field.
+        },
+
+        // Whether the form holds something that isn't saved: the server's
+        // draft has changes, or something was typed since it was sent. A
+        // password is in no snapshot: one that is there was just typed.
+        hasUnsavedEdits() {
+            return this.acceptedServerDirty
+                || snapshotsChangedSince(snapshotFormState(form), this.acceptedSnapshot).size > 0
+                || controlsFor(form).some(control => control.dataset?.iridiumUnretained !== undefined && control.value !== '');
         },
 
         lockForSubmit(request) {
@@ -721,6 +827,10 @@ export function createFormStateCoordinator(form) {
                 const type = String(control.type || '').toLowerCase();
                 return usableControl(control) || ['submit', 'button'].includes(type);
             });
+            // A control loses focus when it is disabled. The one that had it
+            // takes it back when the request ends (unlockRequest).
+            const focused = globalThis.document?.activeElement;
+            if (request.lockedControls.includes(focused)) request.focusedControl = focused;
             request.lockedControls.forEach(control => { control.disabled = true; });
             if (form.dataset) form.dataset.iridiumStateSubmitting = 'true';
             this.clearQueuedSubmit();
@@ -729,6 +839,14 @@ export function createFormStateCoordinator(form) {
         unlockRequest(request) {
             request?.lockedControls?.forEach(control => { control.disabled = false; });
             if (form.dataset) delete form.dataset.iridiumStateSubmitting;
+            // Unless something took focus meanwhile, such as the page's heading
+            // after a save or the first field a save refused.
+            const focused = request?.focusedControl;
+            if (request) request.focusedControl = null;
+            const active = globalThis.document?.activeElement;
+            if (focused?.isConnected && !focused.disabled && (!active || active === globalThis.document.body)) {
+                focused.focus?.({ preventScroll: true });
+            }
         },
 
         // Ends a settled request: unlocks the form and lets the next one run.
@@ -746,6 +864,11 @@ export function createFormStateCoordinator(form) {
         // it. The save took those values: show the new draft's, except in a
         // field the user has edited since. A form given a new draft without
         // a save (an action reloaded the page) keeps what the user typed.
+        //
+        // A create form's new draft is a fresh form for the next record. A
+        // morph keeps what a layout remembers too, such as a wizard's step,
+        // so iridium:form-fresh tells the layouts to start over. Not while
+        // the user is typing in the form: that keeps them where they are.
         showFreshForm() {
             const edited = this.editedSinceSave;
             if (!edited) return;
@@ -759,7 +882,75 @@ export function createFormStateCoordinator(form) {
             // request that edits no field would name them, and the server
             // would report the required ones.
             delete form.__iridiumFormStateTouched;
-            if (!edited.size) form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
+            if (edited.size) return;
+            form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
+            if (form.dataset?.iridiumStateCreates === 'true') form.dispatchEvent?.(new CustomEvent('iridium:form-fresh'));
+        },
+
+        // A save answered with HX-Location used up the form's draft: the
+        // server refuses its token from then on. The page reload that follows
+        // brings the fresh draft, and until it is in, each request for the
+        // form waits for it. A request queued during the save is dropped:
+        // the save sent what it was for.
+        awaitFreshDraft(save) {
+            this.stopWaitingForFreshDraft();
+            if (!globalThis.document?.body?.addEventListener) return;
+            this.pendingIntent = null;
+            // edited holds the state keys of the fields typed in meanwhile.
+            const wait = { save, draftID: this.draftID, reload: null, edited: new Set() };
+            // htmx starts the reload as it reads the save's response, before
+            // the save's request ends: a GET whose target holds the form.
+            const stopStarted = onHtmxEvent('htmx:config:request', event => {
+                const ctx = event.detail?.ctx;
+                if (requestMethod(ctx) !== 'GET' || !ctx.target?.contains?.(form)) return;
+                wait.reload = ctx;
+                stopStarted();
+            });
+            const stopFinished = onHtmxEvent('htmx:finally:request', event => {
+                const ctx = event.detail?.ctx;
+                if (ctx === save) {
+                    stopStarted();
+                    // Nothing reloads the form, so no fresh draft is coming.
+                    if (!wait.reload) this.stopWaitingForFreshDraft(true);
+                    return;
+                }
+                if (ctx !== wait.reload) return;
+                // A new draft is taken over by reconcileRenderedCheckpoint.
+                // Without one (the reload failed), the held request is sent,
+                // and the server says why the form cannot continue.
+                if (!connected(form)) this.stopWaitingForFreshDraft();
+                else if (renderedFormCheckpoint(form).draftID === wait.draftID) this.stopWaitingForFreshDraft(true);
+            });
+            wait.stop = () => {
+                stopStarted();
+                stopFinished();
+            };
+            this.freshDraftWait = wait;
+        },
+
+        // Lets the form's requests through again; with send, the one held
+        // for the fresh draft as well.
+        stopWaitingForFreshDraft(send = false) {
+            const wait = this.freshDraftWait;
+            if (!wait) return;
+            this.freshDraftWait = null;
+            wait.stop();
+            if (send) this.schedulePendingFlush();
+        },
+
+        // The fresh draft lacks what the user typed while it loaded, which
+        // the form kept (showFreshForm): those fields are unsaved and touched
+        // in it, and the request held for the fresh draft is sent to carry
+        // them. With nothing typed, that request was for the saved draft (a
+        // second click on Submit), so it is dropped.
+        resumeAfterFreshDraft(wait, held) {
+            this.stopWaitingForFreshDraft();
+            wait.edited.forEach(key => this.acceptedSnapshot.delete(key));
+            this.touchedStable = new Set(wait.edited);
+            form.__iridiumFormStateTouchedStable = this.touchedStable;
+            if (!held || !wait.edited.size) return;
+            this.pendingIntent = held;
+            this.schedulePendingFlush();
         },
 
         reconcileRenderedCheckpoint() {
@@ -768,12 +959,16 @@ export function createFormStateCoordinator(form) {
             const draftChanged = Boolean(checkpoint.draftID && checkpoint.draftID !== this.draftID);
             const revisionAdvanced = checkpoint.revision > this.acceptedRevision;
             if (!checkpoint.token || (!draftChanged && !revisionAdvanced)) return false;
+            // Only the fresh draft ends the wait for it.
+            const wait = this.freshDraftWait;
+            if (wait && !draftChanged) return false;
+            const held = this.pendingIntent;
 
             // A successful form action can reload its page through HTMX while
             // morphing preserves the original form node. The server-rendered
             // checkpoint now defines a new draft, so stale local commands and
             // recovery state must not cross that draft boundary.
-            this.acceptedSnapshot = snapshotFormState(form);
+            this.acceptedSnapshot = renderedSnapshot(form);
             this.acceptedRevision = checkpoint.revision;
             this.draftID = checkpoint.draftID || this.draftID;
             this.acceptedServerDirty = checkpoint.dirty;
@@ -785,6 +980,7 @@ export function createFormStateCoordinator(form) {
             delete form.__iridiumFormStateCommands;
             delete form.__iridiumFormStateRecovery;
             if (form.dataset) delete form.dataset.iridiumStateRecovery;
+            if (wait) this.resumeAfterFreshDraft(wait, held);
             return true;
         },
 
@@ -869,7 +1065,7 @@ export function createFormStateCoordinator(form) {
         recoverPendingState() {
             const recovery = form.__iridiumFormStateRecovery;
             if (!recovery?.snapshot) return true;
-            const remaining = applySnapshotValues(form, recovery.snapshot);
+            const remaining = keepingCaret(form, () => applySnapshotValues(form, recovery.snapshot));
             if (remaining.size) {
                 recovery.snapshot = remaining;
                 if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
@@ -933,9 +1129,11 @@ export function createFormStateCoordinator(form) {
             // response checkpoint is handed back to the coordinator. Restore
             // the accepted server projection first, then put newer local edits
             // back on top of it.
-            if (afterSwap) dropLockedEdits(form, request.accepted.locked, request.pendingSnapshot);
-            applySnapshotValues(form, request.accepted?.snapshot);
-            const unapplied = applySnapshotValues(form, request.pendingSnapshot);
+            const unapplied = keepingCaret(form, () => {
+                if (afterSwap) dropLockedEdits(form, request.accepted.locked, request.pendingSnapshot);
+                applySnapshotValues(form, request.accepted?.snapshot);
+                return applySnapshotValues(form, request.pendingSnapshot);
+            });
             if (unapplied.size) {
                 form.__iridiumFormStateRecovery = {
                     snapshot: unapplied,
@@ -996,9 +1194,11 @@ export function createFormStateCoordinator(form) {
             next.pendingIntent = this.pendingIntent;
             next.touchedStable = new Set(this.touchedStable);
             next.form.__iridiumFormStateTouchedStable = next.touchedStable;
-            dropLockedEdits(replacement, request.accepted.locked, request.pendingSnapshot);
-            applySnapshotValues(replacement, request.accepted?.snapshot);
-            next.unappliedPending = applySnapshotValues(replacement, request.pendingSnapshot);
+            next.unappliedPending = keepingCaret(replacement, () => {
+                dropLockedEdits(replacement, request.accepted.locked, request.pendingSnapshot);
+                applySnapshotValues(replacement, request.accepted?.snapshot);
+                return applySnapshotValues(replacement, request.pendingSnapshot);
+            });
             next.settledRestoration = {
                 accepted: cloneSnapshot(request.accepted?.snapshot),
                 pending: cloneSnapshot(request.pendingSnapshot),
@@ -1040,7 +1240,7 @@ export function createFormStateCoordinator(form) {
                 if (!restoration.edited.has(key)) protectedSnapshot.set(key, values);
             }
 
-            const unapplied = applySnapshotValues(form, protectedSnapshot);
+            const unapplied = keepingCaret(form, () => applySnapshotValues(form, protectedSnapshot));
             if (unapplied.size) {
                 form.__iridiumFormStateRecovery = {
                     snapshot: unapplied,
@@ -1054,16 +1254,18 @@ export function createFormStateCoordinator(form) {
         },
 
         dispatchPending() {
-            if (this.active || this.pendingDispatch || !this.pendingIntent) return;
+            if (this.active || this.pendingDispatch || this.freshDraftWait || !this.pendingIntent) return;
             const intent = this.pendingIntent;
             this.submitAwaitingUploads = intent.kind === 'submit';
             this.pendingIntent = null;
             const run = () => {
                 this.pendingDispatch = false;
+                this.noteUploadsWait(false);
                 this.dispatchIntent(intent);
             };
             if (intent.kind === 'submit') {
                 this.pendingDispatch = true;
+                if (form.__iridiumPendingUploads?.size) this.noteUploadsWait(true);
                 waitForFormStateUploads(form).then(run, () => run());
                 return;
             }
@@ -1136,8 +1338,11 @@ export function createFormStateCoordinator(form) {
             const ctx = event.detail?.ctx;
             const intent = requestIntent(ctx, form);
             const uploading = intent.kind === 'submit' && (form.__iridiumPendingUploads?.size || 0) > 0;
-            if (!this.active && !uploading) return;
+            if (!this.active && !uploading && !this.freshDraftWait) return;
             event.preventDefault?.();
+            // A save that waits for uploads sends the form as it is by then,
+            // so pressing Submit again asks for nothing more.
+            if (intent.kind === 'submit' && this.pendingDispatch) return;
             this.queueIntent(intent);
             if (!this.active) this.dispatchPending();
         },
@@ -1149,7 +1354,7 @@ export function createFormStateCoordinator(form) {
             if (event.defaultPrevented) return;
             const ctx = event.detail?.ctx;
             const intent = requestIntent(ctx, form);
-            if (this.active) {
+            if (this.active || this.freshDraftWait) {
                 event.preventDefault?.();
                 this.queueIntent(intent);
                 return;
@@ -1178,6 +1383,7 @@ export function createFormStateCoordinator(form) {
             const saved = successful && request.kind === 'submit' && !request.accepted.dirty;
             // A submit locks the form's controls: edits come after this.
             if (saved) this.editedSinceSave = new Set();
+            if (saved && ctx?.response?.headers?.get?.('HX-Location')) this.awaitFreshDraft(ctx);
             if (!request.waitingForSwap && saved && !request.pendingSnapshot.size) {
                 form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
             }
@@ -1224,6 +1430,7 @@ export function createFormStateCoordinator(form) {
         },
 
         destroy() {
+            this.stopWaitingForFreshDraft();
             this.requests.clear();
             this.active = null;
             this.pendingIntent = null;
@@ -1231,6 +1438,7 @@ export function createFormStateCoordinator(form) {
             this.listeners = [];
             delete form.__iridiumFormStateCommands;
             delete form.__iridiumPendingUploads;
+            delete form.__iridiumUploadsWaitSince;
             delete form.__iridiumFormStateTouchedStable;
             delete form.__iridiumFormStateRecovery;
             delete form.__iridiumFormStateCoordinator;

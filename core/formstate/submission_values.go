@@ -3,7 +3,9 @@ package formstate
 // ValidateSubmittedValues applies the request bounds to the ordinary complete
 // control map before a form lifecycle can copy any browser value into draft
 // state. It intentionally does not decide whether a control is authorised;
-// the authenticated submission contract owns that decision.
+// the authenticated submission contract owns that decision. Nor does it refuse
+// a value for its length (Limits.TooLong): only that value's field is refused,
+// not the form.
 func ValidateSubmittedValues(values map[string][]string, limits Limits) error {
 	limits = limits.withDefaults()
 	if len(values) > limits.MaxFields {
@@ -20,10 +22,7 @@ func ValidateSubmittedValues(values map[string][]string, limits Limits) error {
 			return ErrTooLarge
 		}
 		for _, item := range items {
-			if len(item) > limits.MaxStringBytes {
-				return ErrTooLarge
-			}
-			if err := validateString(item, limits.MaxStringBytes); err != nil {
+			if err := validateString(item, 0); err != nil {
 				return err
 			}
 		}

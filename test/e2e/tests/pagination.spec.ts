@@ -1,4 +1,5 @@
 import { test, expect, Page } from '../fixtures';
+import { ringCutBy } from '../support/focus_ring';
 
 /**
  * Pagination E2E tests - verifies per-page selector and pagination controls.
@@ -22,8 +23,8 @@ test.describe('Pagination - per-page selector', () => {
   test('per-page selector is present on the table page', async ({ page }) => {
     await gotoTable(page);
 
-    // The per-page select uses id="pagination" (from data-select-config)
-    const paginationContainer = page.locator('#pagination-container, [data-select-config*="pagination"]');
+    // The per-page select is the footer's select.
+    const paginationContainer = page.locator('.ir-table-footer .ir-select');
     await expect(paginationContainer.first()).toBeAttached();
   });
 
@@ -31,7 +32,7 @@ test.describe('Pagination - per-page selector', () => {
     await gotoTable(page);
 
     // The global_select renders the current value; default per-page is 10
-    const paginationEl = page.locator('#pagination-container');
+    const paginationEl = page.locator('.ir-table-footer .ir-select');
     await expect(paginationEl).toContainText('10');
   });
 
@@ -39,7 +40,7 @@ test.describe('Pagination - per-page selector', () => {
     await gotoTable(page);
 
     // The data-select-config attribute encodes the available options
-    const config = await page.locator('#pagination-container').getAttribute('data-select-config');
+    const config = await page.locator('.ir-table-footer .ir-select').getAttribute('data-select-config');
     expect(config).not.toBeNull();
     expect(config).toContain('25');
     expect(config).toContain('50');
@@ -52,7 +53,7 @@ test.describe('Pagination - per-page selector', () => {
     await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 }).catch(() => {});
 
     // Open the per-page select by clicking the container
-    const paginationEl = page.locator('#pagination-container');
+    const paginationEl = page.locator('.ir-table-footer .ir-select');
 
     // Listen for the HTMX table data request triggered by per-page change
     const requestPromise = page.waitForRequest(
@@ -63,7 +64,7 @@ test.describe('Pagination - per-page selector', () => {
     // Use Alpine's $store or programmatically change the per-page value
     // Since global_select is an Alpine component, simulate selecting 25 via evaluate
     await page.evaluate(() => {
-      const el = document.querySelector('#pagination-container') as HTMLElement;
+      const el = document.querySelector('.ir-table-footer .ir-select') as HTMLElement;
       if (!el) return;
       // Dispatch a custom event that the select uses internally to signal a value change
       // (global_select listens for 'select-value-change' or similar)
@@ -91,9 +92,9 @@ test.describe('Pagination - display', () => {
   test('table footer shows total record count', async ({ page }) => {
     await gotoTable(page);
 
-    // "Total: N records" text in the footer
+    // "Records: N" text in the footer
     const footer = page.locator('table + *, .table-footer, tfoot, [class*="footer"]').first();
-    await expect(page.locator('body')).toContainText('Total:');
+    await expect(page.locator('body')).toContainText('Records:');
   });
 
   test('table shows at most 10 rows by default', async ({ page }) => {
@@ -240,6 +241,93 @@ test.describe('Pagination - keyboard', () => {
     await pressForPage(page, 'Home', '1');
     await expect(firstRow).toContainText('Auckland');
   });
+
+  // A page change replaces the pager with the rest of the table's content, so
+  // focus fell to the page's body and a keyboard user started again from the
+  // top. The control pressed keeps it, or the current page when it's gone.
+  const focusKey = (page: Page) => page.evaluate(() => {
+    const active = document.activeElement as HTMLElement | null;
+    return active?.dataset.focusKey ?? active?.tagName;
+  });
+
+  test('the pager keeps focus when it changes the page', async ({ page }) => {
+    // Room for the page numbers, which the pager shows from 480 pixels.
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+
+    await page.locator('[data-focus-key="page-next"]').focus();
+    await pressForPage(page, 'Enter', '2');
+    await expect.poll(() => focusKey(page)).toBe('page-next');
+
+    const third = page.locator('[data-focus-key="page-3"]');
+    await expect(third).toBeVisible();
+    await third.focus();
+    await pressForPage(page, 'Enter', '3');
+    await expect.poll(() => focusKey(page)).toBe('page-3');
+    await expect(third).toHaveAttribute('aria-current', 'page');
+
+    // Next is disabled on the last page.
+    await page.locator('[data-focus-key="page-next"]').focus();
+    await pressForPage(page, 'End', '15');
+    await expect.poll(() => focusKey(page)).toBe('page-15');
+  });
+
+  // The pager's controls drew no focus ring, so a keyboard user couldn't see
+  // which one Enter would press.
+  test('the pager shows which of its controls has focus', async ({ page }) => {
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+    // What is drawn: an outline's width counts only when it has a style.
+    const look = (key: string) => page.locator(`[data-focus-key="${key}"]`).evaluate(control => {
+      const style = getComputedStyle(control);
+      const outline = style.outlineStyle === 'none' ? 'no outline' : `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`;
+      return `${outline}, shadow ${style.boxShadow}`;
+    });
+    const tabTo = async (key: string) => {
+      await page.locator('input[data-table-search]').focus();
+      for (let i = 0; i < 60 && await focusKey(page) !== key; i++) await page.keyboard.press('Tab');
+      expect(await focusKey(page)).toBe(key);
+    };
+
+    for (const key of ['page-2', 'page-next']) {
+      const unfocused = await look(key);
+      await tabTo(key);
+      await expect.poll(() => look(key)).not.toBe(unfocused);
+    }
+
+    // The current page, which takes focus when its number is pressed.
+    const current = await look('page-1');
+    await tabTo('page-2');
+    await pressForPage(page, 'Enter', '2');
+    await expect.poll(() => focusKey(page)).toBe('page-2');
+    await expect.poll(() => look('page-2')).not.toBe(current);
+  });
+
+  // The footer cell the pager sits in hides what overflows it and was as tall
+  // as the pager's buttons, so it cut a focused control's ring off on three
+  // sides.
+  test("the pager's focus ring has room to be seen", async ({ page }) => {
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+    for (const key of ['page-1', 'page-2', 'page-next']) {
+      expect(await ringCutBy(page.locator(`[data-focus-key="${key}"]`), 3), key).toEqual([]);
+    }
+  });
+
+  test('a pager too narrow for its page numbers keeps focus on the last page', async ({ page }) => {
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+    // The page's CSP refuses a style element; a style set from script is fine.
+    await page.locator('[data-table-root]').evaluate(table => { (table as HTMLElement).style.maxWidth = '640px'; });
+    await expect(page.locator('[data-focus-key="page-1"]')).toBeHidden();
+
+    await page.locator('[data-focus-key="page-next"]').focus();
+    await pressForPage(page, 'End', '15');
+    await expect.poll(() => focusKey(page)).toBe('page-previous');
+  });
 });
 
 // -----------------------------------------------------------------------
@@ -258,5 +346,33 @@ test.describe('Pagination - URL state', () => {
     expect(response?.status()).toBe(200);
     await page.waitForLoadState('load');
     await expect(page.locator('table')).toBeVisible();
+  });
+
+  // A page the server refused, as it does once the user loses access, left
+  // the table holding it: the address named page 2 over page 1's rows, and
+  // Next, which asks for page 2 again, sent nothing.
+  test('a page the server refuses can be asked for again', async ({ page }) => {
+    await gotoTable(page);
+    const table = page.locator('[data-table-root]');
+    const firstRow = () => table.locator('tbody tr').first().innerText();
+    const onPageTwo = () => /[?&]([\w-]+_)?page=2(&|$)/.test(page.url());
+    const pageOne = await firstRow();
+
+    let refuse = true;
+    await page.route('**/table/data**', route => refuse ? route.fulfill({ status: 403, body: 'Access denied' }) : route.continue());
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes('table/data') && response.status() === 403),
+      table.getByRole('button', { name: 'Next', exact: true }).click(),
+    ]);
+    await expect.poll(onPageTwo).toBe(false);
+    expect(await firstRow()).toBe(pageOne);
+
+    refuse = false;
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes('table/data') && response.status() === 200, { timeout: 5_000 }),
+      table.getByRole('button', { name: 'Next', exact: true }).click(),
+    ]);
+    await expect.poll(firstRow).not.toBe(pageOne);
+    await expect.poll(onPageTwo).toBe(true);
   });
 });

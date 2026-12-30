@@ -48,9 +48,19 @@ func TestSizeLimitsAreReadable(t *testing.T) {
 	}
 }
 
+// A limit of one byte read "1 bytes".
+func TestASizeOfOneByteIsSingular(t *testing.T) {
+	for locale, want := range map[string]string{"en": "(1 byte)", "fr": "(1 octet)", "de": "(1 Byte)", "ja": "1バイト"} {
+		err := MaxFileSize(1).ValidationCallback(localeFieldContext(locale), []FileRuleData{testFile{size: 2}})
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v; want it to name %q", locale, err, want)
+		}
+	}
+}
+
 // Same and Prohibits named the other field by its form path ("Password",
 // "Items[0].Secret"). They name it by its label when the rule's context can
-// tell it, and by the path otherwise.
+// tell it, and by the path's last part in words otherwise.
 func TestSameAndProhibitsNameTheOtherFieldByItsLabel(t *testing.T) {
 	ctx := NewFieldContextWithData(map[string][]string{"Password": {"secret"}})
 	ctx.LabelFn = func(path string) (string, bool) {
@@ -67,8 +77,8 @@ func TestSameAndProhibitsNameTheOtherFieldByItsLabel(t *testing.T) {
 			t.Errorf("%s: %v; want the other field's label", name, err)
 		}
 	}
-	unlabelled := NewFieldContextWithData(map[string][]string{"Password": {"secret"}})
-	if err := Same("Password").ValidationCallback(unlabelled, []string{"other"}); err == nil || !strings.Contains(err.Error(), "Password") {
-		t.Errorf("without labels: %v; want the path", err)
+	unlabelled := NewFieldContextWithData(map[string][]string{"Items[0].SecretCode": {"secret"}})
+	if err := Same("Items[0].SecretCode").ValidationCallback(unlabelled, []string{"other"}); err == nil || !strings.Contains(err.Error(), "Secret code") || strings.Contains(err.Error(), "Items") {
+		t.Errorf("without labels: %v; want the name in words", err)
 	}
 }

@@ -5,7 +5,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
@@ -13,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -38,7 +38,7 @@ func NewStandaloneFormPage[T core.Model](name string, slug string, f *form.FormD
 				Slug:       slug,
 				ContentObj: f.Component(),
 			}
-			return registry.ResolveTypedView(views.BasePage, PageInstance)
+			return registry.ResolveTypedView(viewname.BasePage, PageInstance)
 		},
 	}
 }

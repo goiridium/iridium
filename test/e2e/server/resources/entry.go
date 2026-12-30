@@ -85,7 +85,8 @@ func InsertEntries(db *gorm.DB, after float64, count int) error {
 	return db.Create(&entries).Error
 }
 
-// NewEntryResource has the long tables. They are left out of the sidebar.
+// NewEntryResource has the long tables, and a live paged one of the same
+// entries. They are left out of the sidebar.
 func NewEntryResource(db *gorm.DB) resource.IResource[Entry] {
 	source := gormdriver.New[Entry](db)
 	return resource.New[Entry]("Entry").
@@ -109,6 +110,17 @@ func NewEntryResource(db *gorm.DB) resource.IResource[Entry] {
 				)).
 				Title("Entries (infinite, selectable)").
 				Description("Three thousand rows to select and sort"),
+			pages.NewPanelTablePage[Entry]("paged", "paged", table.New[Entry](source).
+				ID("paged-entries").
+				Live().
+				DefaultSort("Rank", driver.Ascending).
+				PerPage(10).
+				Columns(
+					columns.NewText[Entry]("Name"),
+					columns.NewText[Entry]("Detail"),
+				)).
+				Title("Entries (paged)").
+				Description("Ten rows to a page"),
 			pages.NewPanelTablePage[Entry]("huge", "huge", table.New[Entry](generatedEntries{}).
 				ID("huge-entries").
 				InfiniteScroll().

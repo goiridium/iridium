@@ -1,5 +1,12 @@
 package fields
 
+import (
+	"maps"
+
+	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/internal/words"
+)
+
 // LabelID is the id of a field's label. Controls the label can't point at
 // with for (the custom select's trigger, the file upload, a repeater's group)
 // name it in aria-labelledby instead.
@@ -28,4 +35,31 @@ func labelTarget(field ViewFormField) string {
 // can't activate; its trigger names the label in aria-labelledby.
 func (s *Select) LabelTargetID() string {
 	return ""
+}
+
+// nameAttributes are the attributes that name a control. An app can set one in
+// the Attributes of a field without a label.
+var nameAttributes = []string{"aria-label", "aria-labelledby"}
+
+type namedField interface {
+	GetName() string
+	GetLabel() string
+}
+
+// withName returns attrs with a name for the control of a field that shows no
+// label: the field's name in words, as its default label is. A name already in
+// attrs stays. attrs is copied, never changed.
+func withName(field namedField, attrs templ.Attributes) templ.Attributes {
+	if field.GetLabel() != "" {
+		return attrs
+	}
+	for _, key := range nameAttributes {
+		if _, named := attrs[key]; named {
+			return attrs
+		}
+	}
+	named := make(templ.Attributes, len(attrs)+1)
+	maps.Copy(named, attrs)
+	named["aria-label"] = words.Label(field.GetName())
+	return named
 }

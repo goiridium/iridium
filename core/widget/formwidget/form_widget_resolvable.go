@@ -6,7 +6,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxwidget"
@@ -15,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -23,15 +23,20 @@ type FormWidgetResolvable[M core.Model] struct {
 	Form *form.FormResolvable[M]
 }
 
+// New creates a widget that shows a form on a page. The ids of the form's
+// fields start with slug ("notes-FirstName"), so they differ from those of the
+// page's other forms.
 func New[M core.Model](slug string, definition *form.FormDefinitionResolvable[M]) *FormWidgetResolvable[M] {
 	RegisterFormWidgetResolvers[M]()
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
 	}
-	return &FormWidgetResolvable[M]{
+	rw := &FormWidgetResolvable[M]{
 		WidgetResolvable: *widget.NewWidget[*ctxwidget.Widget](slug),
 		Form:             form.NewFormResolvable(slug, definition),
 	}
+	rw.Form.SharePage(slug)
+	return rw
 }
 
 func (rw *FormWidgetResolvable[M]) Resolve(ctx *ctxwidget.Widget) widget.IWidgetConcrete {
@@ -54,7 +59,7 @@ func (rw *FormWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Requ
 		return templ.NopComponent
 	}
 	return registry.MustResolveComponentFromResolvableWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxwidget.Widget](
-		w, r, resolvers.FormWidgetResolver, views.FormWidget, rw,
+		w, r, resolvers.FormWidgetResolver, viewname.FormWidget, rw,
 	)
 }
 

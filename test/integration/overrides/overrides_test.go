@@ -89,7 +89,7 @@ func countResolver[T any, M any, C ctxbase.CustomContext](name string) func() in
 
 // countView overrides the view name for one model's payload type with one
 // that counts its calls and renders Iridium's own.
-func countView[U any](name string) func() int64 {
+func countView[U any](name views.Name[U]) func() int64 {
 	var calls atomic.Int64
 	bootstrap.OverrideView(name, func(u U) (templ.Component, error) {
 		calls.Add(1)

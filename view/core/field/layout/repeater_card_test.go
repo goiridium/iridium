@@ -44,7 +44,7 @@ func TestRepeaterCardButtonsHaveNames(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	for selector, want := range map[string]string{
-		"[data-repeater-handle]":    "Drag to reorder item",
+		"[data-repeater-handle]":    "Drag to reorder item, or use the up and down arrows",
 		"[data-repeater-duplicate]": "Duplicate item",
 		"[data-repeater-remove]":    "Remove item",
 	} {

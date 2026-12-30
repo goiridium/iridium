@@ -75,16 +75,19 @@ templ (s *Select) Component() {
                     @s.HiddenInput()
                     @s.SelectButton()
 
+                    // An id may start with a digit (a modal's starts with its action's
+                    // slug), which a "#" selector can't name.
                     if s.IsSearchingRemote() {
                         <span
                             id={ id + "-search-relay" }
+                            x-ref="searchRelay"
                             aria-hidden="true"
                             style="display:none"
                             hx-post={ s.GetRemoteSearchURL() }
                             hx-trigger={ fmt.Sprintf("iridium-search-%s", id) }
-                            hx-include={ "#" + id + "-search, closest form" }
+                            hx-include={ fmt.Sprintf("[id='%s-search'], closest form", id) }
                             hx-swap="innerHTML"
-                            hx-target={ "#" + id + "-listbox" }
+                            hx-target={ fmt.Sprintf("[id='%s-listbox']", id) }
                             hx-push-url="false"
                             { csp.HTMXNonceAttrs(ctx)... }
                         ></span>
@@ -142,6 +145,7 @@ templ (s *Select) SelectButton() {
         // input that holds the value.
         multiClass, _ := blocks.MergeClass("ir-select-trigger multi", s.GetAttributes())
         singleClass, _ := blocks.MergeClass("ir-select-trigger single", s.GetAttributes())
+        triggerName := selectTriggerName(s)
         triggerTabIndex := "0"
         if s.IsDisabled() {
             triggerTabIndex = "-1"
@@ -156,6 +160,7 @@ templ (s *Select) SelectButton() {
             if s.GetLabel() != "" {
                 aria-labelledby={ LabelID(id) }
             }
+            { triggerName... }
             tabindex={ triggerTabIndex }
             aria-haspopup="listbox"
             :aria-expanded="open"
@@ -226,6 +231,7 @@ templ (s *Select) SelectButton() {
             if s.GetLabel() != "" {
                 aria-labelledby={ LabelID(id) }
             }
+            { triggerName... }
             tabindex={ triggerTabIndex }
             aria-haspopup="listbox"
             :aria-expanded="open"
@@ -284,7 +290,7 @@ templ (s *Select) HiddenInput() {
         id := s.GetID()
         currentKeys, _ := s.GetAlpineOptions()
         initialKey, extraKeys := selectHiddenKeys(currentKeys)
-        _, hiddenAttrs := blocks.MergeClass("", s.GetAttributes())
+        _, hiddenAttrs := blocks.MergeClass("", withoutSelectName(s.GetAttributes()))
     }}
     <input
         hidden
@@ -354,7 +360,7 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
 			:tabindex="disabled ? -1 : 0"
             class="cursor-pointer"
         >
-            <span class="truncate">{ item.Value }</span>
+            <span class="min-w-0 wrap-anywhere">{ item.Value }</span>
 
             <span x-show="selected" x-cloak x-transition.opacity class="flex shrink-0 items-center justify-center">
                 @icons.Check.Component()
@@ -379,7 +385,7 @@ templ ClientSelectOptions() {
 			:tabindex="disabled ? -1 : 0"
 			class="cursor-pointer"
 		>
-			<span class="truncate" dir="auto" x-text="value"></span>
+			<span class="min-w-0 wrap-anywhere" dir="auto" x-text="value"></span>
 
 			<span x-show="selected" x-cloak x-transition.opacity class="flex shrink-0 items-center justify-center">
 				@icons.Check.Component()

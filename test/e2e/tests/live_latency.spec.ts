@@ -5,6 +5,7 @@ import {
   failOnErrorNotifications,
   formRequests,
   gotoForm,
+  holdFormRoutes,
   multipartValue,
   waitForIdle,
 } from '../support/live_form';
@@ -165,6 +166,23 @@ test('rapid typing in a live input converges on the final value', async ({ page 
   expect(multipartValue(last.body, 'Population')).toEqual(['12345']);
 });
 
+// The server keeps a text input's value without the spaces around it, and its
+// answer to "Ada " took the space from the box.
+test('a space typed after a word is still there for the next word', async ({ page }) => {
+  await delayFormRoutes(page);
+  await gotoForm(page, '/test/city/colour');
+  const requests = formRequests(page);
+  const name = page.locator('input[name="Name"]');
+
+  await name.pressSequentially('Ada ');
+  await waitForIdle(page);
+  expect(requests.length).toBeGreaterThan(0);
+  await name.pressSequentially('Lovelace');
+  await waitForIdle(page);
+
+  await expect(name).toHaveValue('Ada Lovelace');
+});
+
 test('a live field changed and changed back does not disturb the form', async ({ page }) => {
   await gotoLive(page, 0);
   const requests = formRequests(page);
@@ -190,19 +208,30 @@ test('a live field changed and changed back does not disturb the form', async ({
 for (const state of ['readonly', 'disabled']) {
   test(`an edit made while a request makes its field ${state} is dropped`, async ({ page }) => {
     await gotoForm(page, '/test/city/locking');
-    await delayFormRoutes(page);
+    // The answer waits for the edits. Behind a fixed delay it could come
+    // first on a busy machine, and the locked select closed its list before
+    // the test could pick from it.
+    const release = await holdFormRoutes(page);
     const choose = (name: string, value: string) => page.locator(`label:has(input[name="${name}"][value="${value}"])`).click();
     const name = page.locator('input[name="Name"]');
     const featured = page.locator('input[name="Featured"][role="switch"]');
     const round = page.locator('input[name="Description"][value="round"]');
     const size = page.locator('.ir-field-wrapper:has([name="Notes"]) .ir-select-trigger');
 
+    const locking = page.waitForRequest(request => request.url().includes('/form/live'));
     await choose('Region', state);
+    await locking;
     await name.fill('Typed meanwhile');
     await featured.click();
     await choose('Description', 'square');
     await size.click();
     await page.getByRole('option', { name: 'Large' }).click();
+    // Every edit shows before the answer goes through.
+    await expect(name).toHaveValue('Typed meanwhile');
+    await expect(featured).not.toBeChecked();
+    await expect(round).not.toBeChecked();
+    await expect(size).toHaveText('Large');
+    release();
     await waitForIdle(page);
 
     const expectRendered = async () => {
@@ -217,6 +246,50 @@ for (const state of ['readonly', 'disabled']) {
     await waitForIdle(page);
     await expectRendered();
     await expect(name).toBeEditable();
+  });
+}
+
+// The answer locks the select while its list is open. The list closes, but
+// stays on screen while it fades out, and a click on an option in that time
+// must not choose it.
+for (const [state, configKey] of [['readonly', 'readOnly'], ['disabled', 'disabled']]) {
+  test(`an option clicked as a request makes its select ${state} is not chosen`, async ({ page }) => {
+    await gotoForm(page, '/test/city/locking');
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/form/live**', async route => {
+      await held;
+      await route.continue();
+    });
+    const size = page.locator('.ir-field-wrapper:has([name="Notes"]) .ir-select-trigger');
+
+    await page.locator(`label:has(input[name="Region"][value="${state}"])`).click();
+    await size.click();
+    await expect(page.getByRole('option', { name: 'Large' })).toBeVisible();
+
+    // Once the answer that locks the select has settled, click Large while
+    // the list is still on screen.
+    await page.evaluate(configKey => {
+      const onSettle = () => {
+        const select = document.querySelector('[x-data="global_select"]:has(input[name="Notes"])');
+        if (!JSON.parse(select?.getAttribute('data-select-config') || '{}')[configKey]) return;
+        document.removeEventListener('htmx:after:settle', onSettle, true);
+        setTimeout(() => {
+          const large = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+            .find(option => option.textContent?.trim() === 'Large' && option.getClientRects().length > 0);
+          large?.click();
+          (window as any).__clickedLarge = Boolean(large);
+        }, 0);
+      };
+      document.addEventListener('htmx:after:settle', onSettle, true);
+    }, configKey);
+    release();
+    await page.waitForFunction(() => (window as any).__clickedLarge !== undefined);
+    expect(await page.evaluate(() => (window as any).__clickedLarge)).toBe(true);
+    await waitForIdle(page);
+
+    await expect(size).toHaveText('Small');
+    await expect(page.locator('input[name="Notes"]')).toHaveValue('small');
   });
 }
 

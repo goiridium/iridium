@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
+	"uuid"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -70,8 +72,10 @@ func escapeLike(value string) string {
 	return likeEscaper.Replace(value)
 }
 
-// holdsText reports whether a model field is Go text, so its column needs no
-// cast before LOWER and LIKE. A column without a model field is cast.
+// holdsText reports whether a model field is text in the database, so its
+// column needs no cast before LOWER and LIKE: Go text that no type tag makes
+// another type of column. A string tagged type:uuid is a uuid column, which
+// Postgres has no LOWER for. A column without a model field is cast.
 func holdsText(field *schema.Field) bool {
 	if field == nil {
 		return false
@@ -80,7 +84,7 @@ func holdsText(field *schema.Field) bool {
 	if typ.Kind() == reflect.Pointer {
 		typ = typ.Elem()
 	}
-	return typ.Kind() == reflect.String
+	return typ.Kind() == reflect.String && field.DataType == schema.String
 }
 
 // textType is the type a column is cast to for the default search, in the
@@ -297,6 +301,27 @@ func (d *GormDriver[T]) CheckFilter(name string) error {
 	return err
 }
 
+// CheckColumn returns an error when the model's field name has no column: one
+// tagged gorm:"-", or a relation (see driver.IColumnChecker).
+func (d *GormDriver[T]) CheckColumn(name string) error {
+	if d.db == nil {
+		return nil
+	}
+	var zero T
+	return checkColumn(d.db.Model(&zero), name)
+}
+
+func checkColumn(query *gorm.DB, name string) error {
+	modelSchema := querySchema(query)
+	if modelSchema == nil {
+		return nil
+	}
+	if field := modelSchema.LookUpField(name); field == nil || field.DBName == "" {
+		return fmt.Errorf("gormdriver: %s has no column for the field %s", modelSchema.Name, name)
+	}
+	return nil
+}
+
 func (d *GormDriver[T]) globalQuery() GormGlobalQuery {
 	d.queryMu.RLock()
 	defer d.queryMu.RUnlock()
@@ -367,11 +392,12 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
+	if len(d.idsTheKeyHolds([]string{id})) == 0 {
+		return nil, fmt.Errorf("item with ID %q %w: the key can't hold it", id, driver.ErrNotFound)
+	}
 	var result T
 	query := d.scopedQuery(ctx, &result, relations)
-	tableName := d.schemaTableName()
-	pkColumn := d.primaryKeyColumn()
-	err := query.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).First(&result).Error
+	err := query.Where(d.keyIs(id)).First(&result).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, fmt.Errorf("item with ID %s %w: %w", id, driver.ErrNotFound, err)
 	}
@@ -393,7 +419,7 @@ func (d *GormDriver[T]) FindByIDs(ctx context.Context, ids []string, relations .
 	}
 	var rows []T
 	query := d.scopedQuery(ctx, new(T), relations)
-	err := query.Where(fmt.Sprintf("%s.%s IN ?", d.schemaTableName(), d.primaryKeyColumn()), ids).Find(&rows).Error
+	err := query.Where(d.keyIn(ids)).Find(&rows).Error
 	if err != nil {
 		return nil, err
 	}
@@ -417,9 +443,9 @@ func (d *GormDriver[T]) LookupDriver() driver.IDriver[T] {
 	return d
 }
 
-// idsTheKeyHolds leaves out the ids the primary key's type can't hold, such
-// as letters for an integer key. No record has such an id, and a database
-// that checks the cast would otherwise fail the whole query on one.
+// idsTheKeyHolds leaves out the ids the primary key can't hold, such as
+// letters for an integer key. No record has such an id, and a database that
+// checks the cast would otherwise fail the whole query on one.
 func (d *GormDriver[T]) idsTheKeyHolds(ids []string) []string {
 	key := d.primaryKeyField()
 	if key == nil {
@@ -427,17 +453,17 @@ func (d *GormDriver[T]) idsTheKeyHolds(ids []string) []string {
 	}
 	held := make([]string, 0, len(ids))
 	for _, id := range ids {
-		if keyHolds(key, id) {
+		if keyHolds(d.db, key, id) {
 			held = append(held, id)
 		}
 	}
 	return held
 }
 
-// keyHolds reports whether a value of the key column's Go type can be id. A
-// key of a type GORM doesn't classify (a database type set by tag, say) holds
+// keyHolds reports whether the key can be id, going by its Go type and by
+// the type its column has. A key of a type GORM doesn't classify holds
 // anything, and the database decides.
-func keyHolds(key *schema.Field, id string) bool {
+func keyHolds(db *gorm.DB, key *schema.Field, id string) bool {
 	// GORM picks the integer column from the field's size as these bands do.
 	bits := 64
 	switch {
@@ -448,18 +474,35 @@ func keyHolds(key *schema.Field, id string) bool {
 	case key.Size > 16 && key.Size <= 32:
 		bits = 32
 	}
-	var err error
-	switch key.DataType {
-	case schema.Int:
-		_, err = strconv.ParseInt(id, 10, bits)
-	case schema.Uint:
-		_, err = strconv.ParseUint(id, 10, bits)
-	case schema.Float:
-		_, err = strconv.ParseFloat(id, 64)
-	case schema.Bool:
-		_, err = strconv.ParseBool(id)
+	// A type tag ("type:bigint") takes the place of the Go type in DataType.
+	for _, dataType := range []schema.DataType{key.GORMDataType, key.DataType} {
+		var err error
+		switch dataType {
+		case schema.Int:
+			_, err = strconv.ParseInt(id, 10, bits)
+		case schema.Uint:
+			_, err = strconv.ParseUint(id, 10, bits)
+		case schema.Float:
+			_, err = strconv.ParseFloat(id, 64)
+		case schema.Bool:
+			_, err = strconv.ParseBool(id)
+		}
+		if err != nil {
+			return false
+		}
 	}
-	return err == nil
+	// SQLite keeps any text in a column of any type.
+	if db.Name() == "sqlite" {
+		return true
+	}
+	if !utf8.ValidString(id) || strings.ContainsRune(id, 0) {
+		return false
+	}
+	if columnType := db.Migrator().FullDataTypeOf(key).SQL; strings.HasPrefix(strings.ToLower(columnType), "uuid") {
+		_, err := uuid.Parse(id)
+		return err == nil
+	}
+	return true
 }
 
 // scopedQuery starts a query on model with the driver's global query and the
@@ -486,7 +529,7 @@ func (d *GormDriver[T]) scopedQuery(ctx context.Context, model *T, relations []s
 			if !isRelationshipPath(querySchema(query), rel) {
 				continue
 			}
-			query = query.Preload(rel)
+			query = preloadInKeyOrder(query, rel)
 		}
 	}
 	return query
@@ -508,17 +551,81 @@ func isRelationshipPath(s *schema.Schema, path string) bool {
 	return true
 }
 
+// preloadInKeyOrder preloads the relationship at path, a list's rows in the
+// order of their primary key. Without an ORDER BY a database returns them as
+// it holds them, and Postgres moves a row it rewrites, so a form's repeater
+// would list a record's lines in a new order after each save.
+func preloadInKeyOrder(query *gorm.DB, path string) *gorm.DB {
+	var relationship *schema.Relationship
+	s := querySchema(query)
+	for name := range strings.SplitSeq(path, ".") {
+		if s == nil {
+			return query.Preload(path)
+		}
+		r, ok := s.Relationships.Relations[name]
+		if !ok {
+			return query.Preload(path)
+		}
+		relationship, s = r, r.FieldSchema
+	}
+	if relationship == nil || (relationship.Type != schema.HasMany && relationship.Type != schema.Many2Many) ||
+		relationship.FieldSchema == nil || relationship.FieldSchema.PrioritizedPrimaryField == nil {
+		return query.Preload(path)
+	}
+	key := relationship.FieldSchema.PrioritizedPrimaryField.DBName
+	return query.Preload(path, func(db *gorm.DB) *gorm.DB {
+		return db.Order(clause.OrderByColumn{Column: clause.Column{Table: clause.CurrentTable, Name: key}})
+	})
+}
+
+// relationshipPrefix returns the relationships a dotted field passes through:
+// "Customer.Company" for "Customer.Company.Name", "Lines" for "Lines[0].Note",
+// and "" for a field of an embedded or serialized struct ("Address.City"),
+// which GORM refuses to preload.
+func relationshipPrefix(s *schema.Schema, path string) string {
+	var names []string
+	for name := range strings.SplitSeq(path, ".") {
+		if i := strings.Index(name, "["); i != -1 {
+			name = name[:i]
+		}
+		if s == nil {
+			break
+		}
+		relationship, ok := s.Relationships.Relations[name]
+		if !ok {
+			break
+		}
+		names = append(names, name)
+		s = relationship.FieldSchema
+	}
+	return strings.Join(names, ".")
+}
+
+// Create inserts the records, and the model's associations with them unless
+// the driver has a global query and did not call WithAssociations. It refuses
+// a record whose text key is still empty after GORM's hooks, or one with such
+// a related row, unless the key has a default. It refuses a record that would
+// take a stored row from another one (see refuseTakenRows).
+//
+// A zero in a column with a default is stored as the default, as GORM does,
+// unless ctx names its field as one that was chosen (driver.WithZeros).
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
 	var zero T
-	query := d.db.WithContext(ctx).Model(&zero)
-	if d.omitsAssociations() {
-		query = query.Omit(clause.Associations)
-	}
-	query = d.applyScope(query)
-	err := query.Create(v).Error
+	model, records, related := querySchema(d.db.Model(&zero)), rows(reflect.ValueOf(v)), !d.omitsAssociations()
+	err := createKeyed(d.db.WithContext(ctx), model, records, related, func(tx *gorm.DB) error {
+		query := tx.Model(&zero)
+		if related {
+			if err := refuseTakenRows(tx, model, records); err != nil {
+				return err
+			}
+		} else {
+			query = query.Omit(clause.Associations)
+		}
+		return insert(d.applyScope(query), model, v, records, related)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -532,18 +639,75 @@ func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	return v, nil
 }
 
+// createKeyed runs create, which inserts records, structs of the model s, and
+// with related set their related rows. GORM fills keys in as it inserts, so a
+// record that starts without one goes in within a transaction, and out again
+// if its key was left empty (see refuseEmptyKey).
+func createKeyed(db *gorm.DB, s *schema.Schema, records []reflect.Value, related bool, create func(tx *gorm.DB) error) error {
+	if emptyKey(db.Statement.Context, s, records, related) == nil {
+		return create(db)
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		return refuseEmptyKey(tx, s, records, related, create(tx))
+	})
+}
+
+// refuseEmptyKey answers for an insert of records that ended with err. One
+// whose text key was still empty took the key "", which only one row can have:
+// the next is a duplicate of it, or takes the row from the record it is under.
+// It is refused with what its model lacks.
+func refuseEmptyKey(tx *gorm.DB, s *schema.Schema, records []reflect.Value, related bool, err error) error {
+	if err != nil && !isDuplicate(tx, err) {
+		return err
+	}
+	key := emptyKey(tx.Statement.Context, s, records, related)
+	if key == nil {
+		return err
+	}
+	refusal := fmt.Errorf("gormdriver: the new %s's %s is empty: fill it in in a BeforeCreate hook, or give its column a default", key.Schema.Name, key.Name)
+	return errors.Join(refusal, err)
+}
+
+// emptyKey returns the text key that is empty in one of records, or with
+// related set in a row GORM inserts with them. Only the app or its hooks can
+// fill such a key in: the database numbers integer keys, and gives a key with
+// a default its own.
+func emptyKey(ctx context.Context, s *schema.Schema, records []reflect.Value, related bool) *schema.Field {
+	var empty *schema.Field
+	eachInserted(ctx, s, records, related, func(s *schema.Schema, _ *schema.Relationship, _ string, row reflect.Value) bool {
+		if len(s.PrimaryFields) != 1 || givesKeys(s) {
+			return true
+		}
+		key := s.PrimaryFields[0]
+		if _, zero := key.ValueOf(ctx, row); zero && (key.GORMDataType == schema.String || key.GORMDataType == schema.Bytes) {
+			empty = key
+		}
+		return empty == nil
+	})
+	return empty
+}
+
+// isDuplicate reports whether err is the database refusing a key that is taken.
+func isDuplicate(db *gorm.DB, err error) bool {
+	if translator, ok := db.Dialector.(gorm.ErrorTranslator); ok {
+		err = translator.Translate(err)
+	}
+	return errors.Is(err, gorm.ErrDuplicatedKey)
+}
+
 // Update saves each record's columns, within the driver's scope. Given a
 // context from driver.WithRelations (an edit form passes the relationships
 // its fields read), it also saves the record's edits to those relationships
 // (see saveRelationships), unless the driver has a global query and did not
 // call WithAssociations. It returns the records as stored, with the named
 // relationships loaded. The writes share one transaction.
+//
+// The model's GORM hooks run on each record as they do for db.Save (see
+// updateRecord).
 func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
-	tableName := d.schemaTableName()
-	pkColumn := d.primaryKeyColumn()
 	idFieldName := core.GetIDFieldName[T]()
 	relations := driver.RelationsOf(ctx)
 	var owned []*schema.Relationship
@@ -559,17 +723,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 			}
 			id := core.GetID(item)
 
-			var zero T
-			query := d.applyScope(tx.Model(&zero))
-
-			cpy := *item
-			if idFieldName != "" {
-				if f := reflect.ValueOf(&cpy).Elem().FieldByName(idFieldName); f.IsValid() && f.CanSet() {
-					f.SetZero()
-				}
-			}
-
-			var stored T
+			var zero, stored T
 			if len(owned) > 0 {
 				// Read before the write: what the relationships held is what
 				// the edits are compared with.
@@ -577,7 +731,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 				for _, rel := range owned {
 					load = load.Preload(rel.Name)
 				}
-				if err := load.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).Take(&stored).Error; err != nil {
+				if err := load.Where(d.keyIs(id)).Take(&stored).Error; err != nil {
 					if errors.Is(err, gorm.ErrRecordNotFound) {
 						return fmt.Errorf("update: record with id %s %w in driver scope", id, driver.ErrNotFound)
 					}
@@ -585,21 +739,15 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 				}
 			}
 
-			result := query.Select("*")
+			query := d.applyScope(tx.Model(&zero)).Select("*")
 			if idFieldName != "" {
-				result = result.Omit(idFieldName)
+				query = query.Omit(idFieldName)
 			}
-			result = result.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).Updates(&cpy)
-			if result.Error != nil {
-				return result.Error
-			}
-			if result.RowsAffected != 1 {
-				return fmt.Errorf("update: record with id %s %w in driver scope", id, driver.ErrNotFound)
-			}
-			if len(owned) > 0 {
-				if err := saveRelationships(tx, reflect.ValueOf(item).Elem(), reflect.ValueOf(&stored).Elem(), owned); err != nil {
-					return err
-				}
+			lookup := d.applyScope(tx.Model(&zero)).Where(d.keyIs(id))
+			// The hooks may change the record, so they get a copy.
+			record := *item
+			if err := updateRecord(tx, query.Where(d.keyIs(id)), lookup, id, reflect.ValueOf(&record).Elem(), reflect.ValueOf(&stored).Elem(), owned); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -619,7 +767,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	var zero T
 	reloadQuery := d.scopedQuery(ctx, &zero, relations)
 	var reloaded []T
-	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
+	if err := reloadQuery.Where(d.keyIn(ids)).Find(&reloaded).Error; err != nil {
 		return nil, err
 	}
 
@@ -646,19 +794,21 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	return v, nil
 }
 
+// Upsert inserts the records, or updates every column of those whose key is
+// stored already. It refuses an empty text key as Create does: the next record
+// without one would be written over it. It takes a zero in a column with a
+// default as Create does, over a stored record too.
 func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
-	tableName := d.schemaTableName()
-	pkColumn := d.primaryKeyColumn()
 
 	var zero T
 	globalQuery := d.globalQuery()
-	omitAssociations := d.omitsAssociations()
+	model, records, related := querySchema(d.db.Model(&zero)), rows(reflect.ValueOf(v)), !d.omitsAssociations()
 	upsert := func(tx *gorm.DB) error {
 		query := tx.Model(&zero)
-		if omitAssociations {
+		if !related {
 			query = query.Omit(clause.Associations)
 		}
 		if globalQuery != nil {
@@ -667,16 +817,18 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 			}
 			query = applyGrouped(query, globalQuery)
 		}
-		return query.Clauses(clause.OnConflict{UpdateAll: true}).Create(v).Error
+		return insert(query.Clauses(clause.OnConflict{UpdateAll: true}), model, v, records, related)
 	}
 	var err error
 	if globalQuery != nil {
 		// The check and the write share a transaction. Under the database's
 		// default isolation that narrows, but doesn't close, the window for
 		// another transaction to create or move a record with the same key.
-		err = d.db.WithContext(ctx).Transaction(upsert)
+		err = d.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			return refuseEmptyKey(tx, model, records, related, upsert(tx))
+		})
 	} else {
-		err = upsert(d.db.WithContext(ctx))
+		err = createKeyed(d.db.WithContext(ctx), model, records, related, upsert)
 	}
 	if err != nil {
 		return nil, err
@@ -694,7 +846,7 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	reloadQuery := d.db.WithContext(ctx).Model(&reloadZero)
 	reloadQuery = d.applyScope(reloadQuery)
 	var reloaded []T
-	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
+	if err := reloadQuery.Where(d.keyIn(ids)).Find(&reloaded).Error; err != nil {
 		return nil, err
 	}
 
@@ -769,6 +921,9 @@ func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuer
 	return nil
 }
 
+// Delete deletes the records, within the driver's scope. The model's
+// BeforeDelete and AfterDelete hooks run on each of them, in one transaction
+// with the delete.
 func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	if err := contextErr(ctx); err != nil {
 		return err
@@ -786,6 +941,7 @@ func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	// for a model whose key is zero. With a global query the scope's WHERE
 	// would then be the only condition, and every row in the scope would go.
 	keys := make([]any, 0, len(v))
+	records := make([]*T, 0, len(v))
 	for _, item := range v {
 		if item == nil {
 			continue
@@ -795,17 +951,23 @@ func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 			return fmt.Errorf("delete: a %T without a primary key cannot be deleted", zero)
 		}
 		keys = append(keys, key)
+		records = append(records, item)
 	}
 	if len(keys) == 0 {
 		return errors.New("delete: no records to delete")
 	}
 
-	query := d.db.WithContext(ctx).Model(&zero)
-	query = d.applyScope(query)
-	return query.Where(clause.IN{
-		Column: clause.Column{Table: clause.CurrentTable, Name: primaryKey.DBName},
-		Values: keys,
-	}).Delete(&zero).Error
+	remove := func(tx *gorm.DB) error {
+		return deleteRecords(d.applyScope(tx.Model(&zero)).Where(clause.IN{
+			Column: clause.Column{Table: clause.CurrentTable, Name: primaryKey.DBName},
+			Values: keys,
+		}), records, &zero)
+	}
+	if hasDeleteHooks(statement.Schema) {
+		// What a hook writes goes with the delete, or not at all.
+		return d.db.WithContext(ctx).Transaction(remove)
+	}
+	return remove(d.db.WithContext(ctx))
 }
 
 func contextErr(ctx context.Context) error {
@@ -828,10 +990,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 	for _, field := range request.Fields {
 		relationship := field.Relationship
 		if relationship == "" && strings.Contains(field.Name, ".") {
-			relationship = strings.Split(field.Name, ".")[0]
-			if i := strings.Index(relationship, "["); i != -1 {
-				relationship = relationship[:i]
-			}
+			relationship = relationshipPrefix(querySchema(query), field.Name)
 		}
 		if relationship != "" {
 			relations[relationship] = struct{}{}
@@ -840,16 +999,19 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 
 	for rel := range relations {
 		_, isPreloaded := query.Statement.Preloads[rel]
+		// A path through a relationship the global query joins is left to the
+		// join: preloading it would load the joined one a second time.
+		first, _, _ := strings.Cut(rel, ".")
 		var isJoined bool
 		for _, i := range query.Statement.Joins {
-			if i.Name == rel {
+			if i.Name == rel || i.Name == first {
 				isJoined = true
 				break
 			}
 		}
 
 		if !isPreloaded && !isJoined {
-			query = query.Preload(rel)
+			query = preloadInKeyOrder(query, rel)
 		}
 	}
 
@@ -863,7 +1025,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 		if len(filter.Values) == 0 {
 			continue
 		}
-		if custom := filterQueries[filter.Name]; custom != nil {
+		if custom := filterQueries[filter.Name]; custom != nil && !filter.Exact {
 			query = applyGrouped(query, func(q *gorm.DB) *gorm.DB { return custom(q, filter) })
 			continue
 		}
@@ -963,6 +1125,27 @@ func cloneQueryMap[K comparable, V any](source map[K]V) map[K]V {
 	return result
 }
 
+// keyIs matches the record whose primary key is id, and keyIn those whose key
+// is among ids. GORM writes the key's column and table, quoted as the
+// database needs, so a table named with a word SQL reserves (group, as GORM's
+// singular naming names a Group model's table) or with capitals (which
+// Postgres folds to lower case unless quoted) is found.
+func (d *GormDriver[T]) keyIs(id string) clause.Expression {
+	return clause.Eq{Column: d.keyColumn(), Value: id}
+}
+
+func (d *GormDriver[T]) keyIn(ids []string) clause.Expression {
+	values := make([]any, len(ids))
+	for i, id := range ids {
+		values[i] = id
+	}
+	return clause.IN{Column: d.keyColumn(), Values: values}
+}
+
+func (d *GormDriver[T]) keyColumn() clause.Column {
+	return clause.Column{Table: clause.CurrentTable, Name: d.primaryKeyColumn()}
+}
+
 func (d *GormDriver[T]) primaryKeyColumn() string {
 	if key := d.primaryKeyField(); key != nil {
 		return key.DBName
@@ -979,18 +1162,6 @@ func (d *GormDriver[T]) primaryKeyField() *schema.Field {
 		return statement.Schema.PrioritizedPrimaryField
 	}
 	return nil
-}
-
-// schemaTableName returns the model's resolved database table name, honoring
-// TableName() methods and gorm:"table:..." tags via GORM's schema parser.
-// Falls back to the naming strategy when the schema can't be parsed.
-func (d *GormDriver[T]) schemaTableName() string {
-	var zero T
-	statement := &gorm.Statement{DB: d.db}
-	if err := statement.Parse(&zero); err == nil && statement.Schema != nil && statement.Schema.Table != "" {
-		return statement.Schema.Table
-	}
-	return d.db.NamingStrategy.TableName(reflect.TypeOf(zero).Name())
 }
 
 func (d *GormDriver[T]) getNestedFieldValue(modelValue reflect.Value, colName string) reflect.Value {
