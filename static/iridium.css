@@ -4795,8 +4795,11 @@ html[data-iridium-animation-mode="none"] {
     border-start-end-radius: var(--ir-table-inner-radius);
   }
 
+  /* Clipped, not hidden, so that the selection bar in it sticks to the page
+     that scrolls. Clipping doesn't let it shrink to a container of a fixed
+     height: min-h-0 does. */
   .ir-table-container-infinite {
-    @apply text-card-foreground flex flex-col overflow-hidden;
+    @apply text-card-foreground flex min-h-0 flex-col overflow-clip;
   }
 
   /* While a filter, search, sort or page change replaces a table's rows, the
@@ -5334,9 +5337,20 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* The selection bar, open while rows are selected. Closed, it holds an empty
-     status and has no height. */
+     status and has no height. A row can be selected far below the top of its
+     table, so the bar stays in view, under the page's top bar. */
   .ir-table-selection-bar[data-table-bar] {
-    @apply flex flex-wrap items-center gap-x-4 px-4 py-1 border-b bg-muted/40 text-xs text-muted-foreground;
+    @apply sticky top-0 z-30 flex flex-wrap items-center gap-x-4 px-4 py-1 border-b text-xs text-muted-foreground;
+    background-color: color-mix(in oklab, var(--color-muted) 40%, var(--color-card));
+  }
+
+  [data-main]:has(> .ir-nav-header:not([hidden])) .ir-table-selection-bar[data-table-bar] {
+    top: var(--ir-nav-header-height, 3.5rem);
+  }
+
+  /* What takes the focus in a row stops below the bar, not behind it. */
+  .ir-table-selection-bar[data-table-bar] ~ .ir-table-content-wrapper :is(tr, a, button, input) {
+    scroll-margin-top: 2.5rem;
   }
 
   .ir-table-selection-count {

@@ -1,4 +1,4 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, type Locator, type Page } from '../fixtures';
 
 /**
  * While rows are selected, a bar above them counts them and offers to select
@@ -106,6 +106,46 @@ for (const [size, viewport] of [['in a wide window', { width: 1280, height: 720 
       await clickPlace(1, []);
       const after = (await boxes(page).nth(1).boundingBox())!;
       expect(Math.abs(after.y + after.height / 2 - places[1].y), 'the rows are back where they were').toBeLessThan(1);
+    });
+  }
+}
+
+// The bar opened at the top of its table, out of view for someone who ticked a
+// row far below: only the row's own box showed that anything was selected.
+for (const [size, viewport] of [['in a wide window', { width: 1280, height: 600 }], ['on a phone', { width: 390, height: 700 }]] as const) {
+  for (const [kind, url] of [['a paged', '/test/city?per_page=25'], ['an infinite', INFINITE]] as const) {
+    test(`the bar of ${kind} table shows below the top bar while the table's top is out of view, ${size}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, url);
+      const main = page.locator('[data-main]');
+      const topBar = page.locator('.ir-nav-header');
+      const bottomOf = async (locator: Locator) => { const box = (await locator.boundingBox())!; return box.y + box.height; };
+      const table = tableRoot(page).locator('.ir-table-content-wrapper');
+      await main.evaluate(scroller => scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' }));
+      expect((await table.boundingBox())!.y, 'the top of the rows is behind the top bar').toBeLessThan(await bottomOf(topBar));
+
+      const row = boxOf(page, 'Istanbul');
+      const place = (await row.boundingBox())!;
+      await page.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
+      await expect(row).toBeChecked();
+      await expect(count(page)).toHaveText('1 selected');
+      expect(Math.abs((await row.boundingBox())!.y - place.y), 'the row stays under the pointer').toBeLessThan(1);
+      const below = await bottomOf(topBar);
+      expect(Math.abs((await selectionBar(page).boundingBox())!.y - below), 'the bar is right below the top bar').toBeLessThan(1);
+
+      // Nothing covers it, and it covers no row that takes the focus.
+      await selectAll(page).click();
+      await expect(count(page)).toHaveText('15 selected');
+      const behind = boxOf(page, 'Berlin');
+      await main.evaluate((scroller, top) => scroller.scrollBy({ top, behavior: 'instant' }), (await behind.boundingBox())!.y - below - 10);
+      const barEnd = await bottomOf(selectionBar(page));
+      expect(await bottomOf(behind), 'the row is behind the bar').toBeLessThan(barEnd);
+      await behind.focus();
+      expect((await behind.boundingBox())!.y, 'the focused row is below the bar').toBeGreaterThanOrEqual(barEnd);
+
+      // Back at the top of the table, the bar is above the column headers.
+      await main.evaluate(scroller => scroller.scrollTo({ top: 0, behavior: 'instant' }));
+      expect(await bottomOf(selectionBar(page))).toBeLessThanOrEqual((await table.boundingBox())!.y + 1);
     });
   }
 }
