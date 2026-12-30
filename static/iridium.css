@@ -7002,4 +7002,10 @@ html[data-iridium-animation-mode="none"] {
   .ir-display-swatch {
     print-color-adjust: exact;
   }
+  /* A page turns light as it prints (dark_mode.js), and at once. */
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+  }
 }

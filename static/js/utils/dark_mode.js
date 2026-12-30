@@ -68,6 +68,11 @@ export function prefersDark(storage = browserStorage(), windowRef = globalThis.w
     return Boolean(systemDarkQuery(windowRef)?.matches);
 }
 
+function showTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.classList.toggle('light', !dark);
+}
+
 export function registerDarkMode(Alpine) {
     const syncThemeColour = () => {
         if (typeof requestAnimationFrame === 'function') {
@@ -90,17 +95,23 @@ export function registerDarkMode(Alpine) {
                 this.on = Boolean(query.matches);
                 this.apply();
             });
+            // Paper is white: a page prints in the light theme. The attribute
+            // tells what redraws for it, such as a chart, to do so at once.
+            globalThis.window?.addEventListener?.('beforeprint', () => {
+                document.documentElement.toggleAttribute('data-printing', true);
+                showTheme(false);
+            });
+            globalThis.window?.addEventListener?.('afterprint', () => {
+                document.documentElement.toggleAttribute('data-printing', false);
+                showTheme(this.on);
+            });
         },
 
         toggle() {
             this.on = !this.on;
             writeStorage('theme', this.on ? 'dark' : 'light');
 
-            const apply = () => {
-                document.documentElement.classList.toggle('dark', this.on);
-                document.documentElement.classList.toggle('light', !this.on);
-                syncThemeColour();
-            };
+            const apply = () => this.apply();
 
             if (typeof document.startViewTransition === 'function' && !motionIsDisabled()) {
                 const transition = document.startViewTransition(apply);
@@ -115,8 +126,7 @@ export function registerDarkMode(Alpine) {
         },
 
         apply() {
-            document.documentElement.classList.toggle('dark', this.on);
-            document.documentElement.classList.toggle('light', !this.on);
+            showTheme(this.on);
             syncThemeColour();
         }
     });

@@ -78,14 +78,26 @@ test('every sheet a table is on has the names of its sortable columns', async ({
     .toEqual(Array.from({ length: last + 1 }, (_, sheet) => sheet));
 });
 
+// What a page's PDF draws, its pictures included. The rest of the file has the
+// time in it.
+async function drawing(page: Page) {
+  const pdf = (await page.pdf()).toString('latin1');
+  return Array.from(pdf.matchAll(/\/FlateDecode[^>]*>>\s*stream\r?\n([\s\S]*?)endstream/g),
+    match => inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1')).join('\n');
+}
+
+// What is read once it's the same twice in a row.
+async function settled(read: () => Promise<string>) {
+  let last = '';
+  await expect.poll(async () => last === (last = await read()), 'the page has settled').toBe(true);
+  return last;
+}
+
 // The colours a page prints with, in order. White isn't one: the browser prints
 // a background it leaves out as white. Nor is black, which the file sets before
 // each picture, the empty ones too.
 async function inks(page: Page) {
-  const pdf = (await page.pdf()).toString('latin1');
-  const drawings = Array.from(pdf.matchAll(/\/FlateDecode[^>]*>>\s*stream\r?\n([\s\S]*?)endstream/g),
-    match => inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1'));
-  return drawings.join('\n').match(/[\d.]+ [\d.]+ [\d.]+ rg/g)!.filter(colour => !['1 1 1 rg', '0 0 0 rg'].includes(colour)).join();
+  return (await drawing(page)).match(/[\d.]+ [\d.]+ [\d.]+ rg/g)!.filter(colour => !['1 1 1 rg', '0 0 0 rg'].includes(colour)).join();
 }
 
 // The browser leaves backgrounds out, and these are drawn with nothing else: a
@@ -104,9 +116,41 @@ test('ticks, switches and colours show on paper', async ({ page }) => {
     const control = page.locator('#content').locator(selector).first();
     // A ticked box has another border too, which does print.
     await control.evaluate(element => { element.style.borderColor = 'transparent'; element.style.transition = 'none'; });
-    let before = '';
-    await expect.poll(async () => before === (before = await inks(page)), 'the page has settled').toBe(true);
+    const before = await settled(() => inks(page));
     await control.evaluate(change);
     expect.soft(await inks(page) === before, `${selector} prints the same when changed`).toBe(false);
   }
+});
+
+// From the dark theme, a page printed pale grey text and no lines.
+for (const [name, url] of [['a table', '/test/city?per_page=5'], ['a form', '/test/city/create-another']]) {
+  test(`${name} prints the same from the dark theme as from the light one`, async ({ page }) => {
+    const root = page.locator('html');
+    await page.goto(url);
+    await expect(root).not.toHaveClass(/\bdark\b/);
+    const light = await settled(() => drawing(page));
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(root).toHaveClass(/\bdark\b/);
+    expect(await settled(() => drawing(page)) === light, 'both print the same').toBe(true);
+    await expect(root).toHaveClass(/\bdark\b/);
+  });
+}
+
+// A chart is drawn again for the light theme, and there is no time to animate it.
+test('a chart prints whole, and light, from the dark theme', async ({ page }) => {
+  await page.goto('/test/city/chart');
+  const chart = page.locator('canvas');
+  const picture = () => chart.evaluate(canvas => (canvas as HTMLCanvasElement).toDataURL());
+  await expect(chart).toBeVisible();
+  const light = await settled(picture);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  expect(await settled(picture) === light, 'the dark theme has other colours').toBe(false);
+  await page.evaluate(() => {
+    window.addEventListener('beforeprint', () => { document.title = document.querySelector('canvas')!.toDataURL(); });
+  });
+  await page.pdf();
+  expect(await page.title() === light, 'the chart printed is the light one').toBe(true);
 });

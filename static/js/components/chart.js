@@ -58,7 +58,7 @@ export function registerCharts(Chart) {
                 borderColour: root.getPropertyValue('--color-border').trim(),
                 fontFamily: getComputedStyle(document.body).fontFamily,
                 isDark: document.documentElement.classList.contains('dark'),
-                animate: !motionIsDisabled(),
+                animate: !motionIsDisabled() && !document.documentElement.hasAttribute('data-printing'),
                 rtl: document.documentElement.dir === 'rtl',
             }));
         },
