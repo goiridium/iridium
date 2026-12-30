@@ -364,7 +364,8 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Mobile Safari zooms focused text controls whose computed font size is
-     below 16px. Keep the control readable without disabling pinch zoom. */
+     below 16px. Keep the control readable without disabling pinch zoom, and
+     let it grow with the browser's text size. */
   @media (max-width: 767px) {
     input:is(
       [type="email"],
@@ -378,7 +379,7 @@ html[data-iridium-animation-mode="none"] {
     ),
     select,
     textarea {
-      font-size: 16px !important;
+      font-size: max(16px, 1rem) !important;
     }
   }
   /* Universal SVG background reset */
@@ -886,7 +887,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-validation-badge {
-    @apply border border-validation-error/30 bg-validation-error/10 text-validation-error rounded-full px-1.5 py-0.5 text-[10px] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-validation-error/20 inline-flex items-center justify-center font-medium;
+    @apply border border-validation-error/30 bg-validation-error/10 text-validation-error rounded-full px-1.5 py-0.5 text-[0.625rem] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-validation-error/20 inline-flex items-center justify-center font-medium;
   }
 
   /* Narrower on a phone or at high zoom, to stay inside the window. */
@@ -904,7 +905,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-validation-popover-title {
-    @apply text-[10px] font-black uppercase tracking-widest text-muted-foreground;
+    @apply text-[0.625rem] font-black uppercase tracking-widest text-muted-foreground;
   }
 
   .ir-validation-popover-body {
@@ -3247,7 +3248,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-persisted-notifications-entry-icon .ir-persisted-notifications-badge {
-    @apply -top-1.5 right-auto left-2 h-3.5 min-w-3.5 px-0.5 text-[9px] ring-sidebar;
+    @apply -top-1.5 right-auto left-2 h-3.5 min-w-3.5 px-0.5 text-[0.5625rem] ring-sidebar;
   }
 
   /* Where the open sidebar lies over the content, the content keeps its
@@ -4229,7 +4230,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-message {
-      @apply text-[13px] font-medium leading-none;
+      @apply text-[0.8125rem] font-medium leading-none;
     }
 
     .ir-toast-content .ir-toast-description {
@@ -4240,7 +4241,7 @@ html[data-iridium-animation-mode="none"] {
        centres on it (a leading-none line box sits ~3px high). The description
        margin shrinks by the added half-leading to keep the same visual gap. */
     .ir-toast-icon ~ .ir-toast-details .ir-toast-message {
-      @apply leading-[18px];
+      @apply leading-[1.125rem];
     }
 
     .ir-toast-content .ir-toast-icon ~ .ir-toast-details .ir-toast-description {
@@ -4299,7 +4300,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-persisted-notifications-badge {
-    @apply absolute -right-1.5 -top-1.5 flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-background;
+    @apply absolute -right-1.5 -top-1.5 flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[0.625rem] font-semibold leading-none text-white ring-2 ring-background;
   }
 
   .ir-persisted-notifications-layer {
