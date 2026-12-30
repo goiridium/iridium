@@ -147,7 +147,7 @@ var Ja = map[string]string{
 	/* Form state */
 	"errors.form_state.invalid":        "このフォームは続行できません。再読み込みしてください。",
 	"errors.form_state.expired":        "このフォームは続行できません。再読み込みしてください。",
-	"errors.form_state.too_large":      "フォームの状態が大きすぎます。再読み込みしてください。",
+	"errors.form_state.too_large":      "このフォームの内容が多すぎます。一部を短くするか削除してから、もう一度お試しください。",
 	"errors.form_state.unavailable":    "フォームの状態を利用できません。管理者に連絡してください。",
 	"errors.form_state.change_refused": "その変更を適用できませんでした。",
 	"errors.form_state.max_items":      "項目数の上限：%s",

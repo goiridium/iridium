@@ -147,7 +147,7 @@ var Zh = map[string]string{
 	/* Form state */
 	"errors.form_state.invalid":        "此表单无法继续。请重新加载后继续。",
 	"errors.form_state.expired":        "此表单无法继续。请重新加载后继续。",
-	"errors.form_state.too_large":      "表单状态过大。请重新加载后继续。",
+	"errors.form_state.too_large":      "此表单的内容过多。请缩短或删除部分内容，然后重试。",
 	"errors.form_state.unavailable":    "表单状态不可用。请联系管理员。",
 	"errors.form_state.change_refused": "无法应用该更改。",
 	"errors.form_state.max_items":      "最大项目数量：%s",

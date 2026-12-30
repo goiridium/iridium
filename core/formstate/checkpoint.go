@@ -84,7 +84,7 @@ func (e *Failure) Error() string {
 	case FailureExpired:
 		return "This form can no longer be continued. Reload it to continue."
 	case FailureTooLarge:
-		return "Form state is too large. Reload it to continue."
+		return "This form holds too much. Shorten or remove some of it and try again."
 	case FailureConfiguration:
 		return "Form state is unavailable. Contact an administrator."
 	case FailureRefused:

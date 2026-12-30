@@ -147,7 +147,7 @@ var Fr = map[string]string{
 	/* Form state */
 	"errors.form_state.invalid":        "Ce formulaire ne peut plus être poursuivi. Rechargez-le pour continuer.",
 	"errors.form_state.expired":        "Ce formulaire ne peut plus être poursuivi. Rechargez-le pour continuer.",
-	"errors.form_state.too_large":      "L'état du formulaire est trop volumineux. Rechargez-le pour continuer.",
+	"errors.form_state.too_large":      "Ce formulaire contient trop de données. Raccourcissez-en ou supprimez-en une partie et réessayez.",
 	"errors.form_state.unavailable":    "L'état du formulaire est indisponible. Contactez un administrateur.",
 	"errors.form_state.change_refused": "Cette modification n'a pas pu être appliquée.",
 	"errors.form_state.max_items":      "Nombre maximal d’éléments : %s",

@@ -147,7 +147,7 @@ var De = map[string]string{
 	/* Form state */
 	"errors.form_state.invalid":        "Dieses Formular kann nicht fortgesetzt werden. Laden Sie es neu, um fortzufahren.",
 	"errors.form_state.expired":        "Dieses Formular kann nicht fortgesetzt werden. Laden Sie es neu, um fortzufahren.",
-	"errors.form_state.too_large":      "Der Formularstatus ist zu groß. Laden Sie das Formular neu, um fortzufahren.",
+	"errors.form_state.too_large":      "Dieses Formular enthält zu viel. Kürzen oder entfernen Sie etwas davon und versuchen Sie es erneut.",
 	"errors.form_state.unavailable":    "Der Formularstatus ist nicht verfügbar. Wenden Sie sich an einen Administrator.",
 	"errors.form_state.change_refused": "Diese Änderung konnte nicht übernommen werden.",
 	"errors.form_state.max_items":      "Maximale Anzahl an Elementen: %s",

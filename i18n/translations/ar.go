@@ -147,7 +147,7 @@ var Ar = map[string]string{
 	/* Form state */
 	"errors.form_state.invalid":        "لم يعد من الممكن متابعة هذا النموذج. أعد تحميله للمتابعة.",
 	"errors.form_state.expired":        "لم يعد من الممكن متابعة هذا النموذج. أعد تحميله للمتابعة.",
-	"errors.form_state.too_large":      "حالة النموذج كبيرة جدًا. أعد تحميله للمتابعة.",
+	"errors.form_state.too_large":      "يحتوي هذا النموذج على محتوى أكثر من اللازم. اختصر جزءًا منه أو أزله، ثم حاول مرة أخرى.",
 	"errors.form_state.unavailable":    "حالة النموذج غير متاحة. تواصل مع المسؤول.",
 	"errors.form_state.change_refused": "تعذّر تطبيق هذا التغيير.",
 	"errors.form_state.max_items":      "الحد الأقصى لعدد العناصر: %s",

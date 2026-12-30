@@ -27,8 +27,9 @@ type essay struct {
 
 func (e essay) GetID() string { return strconv.Itoa(e.ID) }
 
-// Texts that are each short enough can be too much together. The save is
-// refused before it stores anything, and goes through once some are shorter.
+// Texts that are each short enough can be too much together. The person is told
+// to shorten some, and that is all it takes. They were told to reload the form,
+// which lost what they had written.
 func TestAFormThatHoldsTooMuchGoesOnOnceItIsShorter(t *testing.T) {
 	configureStatefulForms(t)
 	rows := []essay{{ID: 1, A: "start"}}
@@ -53,8 +54,9 @@ func TestAFormThatHoldsTooMuchGoesOnOnceItIsShorter(t *testing.T) {
 		written[part] = []string{strings.Repeat(strings.ToLower(part), 64<<10)}
 	}
 	for _, route := range []string{"/form/live", "/form/action"} {
-		if refused := f.post(route, written); refused.Code != http.StatusRequestEntityTooLarge {
-			t.Errorf("%s answers %d, want %d", route, refused.Code, http.StatusRequestEntityTooLarge)
+		refused := f.post(route, written)
+		if got, want := strings.TrimSpace(refused.Body.String()), "This form holds too much. Shorten or remove some of it and try again."; refused.Code != http.StatusRequestEntityTooLarge || got != want {
+			t.Errorf("%s answers %d %.200q, want %d %q", route, refused.Code, got, http.StatusRequestEntityTooLarge, want)
 		}
 	}
 	if rows[0].A != "start" {

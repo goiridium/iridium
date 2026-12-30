@@ -147,7 +147,7 @@ var Es = map[string]string{
 	/* Form state */
 	"errors.form_state.invalid":        "Este formulario ya no se puede continuar. Recárguelo para continuar.",
 	"errors.form_state.expired":        "Este formulario ya no se puede continuar. Recárguelo para continuar.",
-	"errors.form_state.too_large":      "El estado del formulario es demasiado grande. Recárguelo para continuar.",
+	"errors.form_state.too_large":      "Este formulario contiene demasiado. Acorte o elimine una parte e inténtelo de nuevo.",
 	"errors.form_state.unavailable":    "El estado del formulario no está disponible. Contacte con un administrador.",
 	"errors.form_state.change_refused": "No se pudo aplicar ese cambio.",
 	"errors.form_state.max_items":      "Número máximo de elementos: %s",

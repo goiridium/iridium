@@ -149,7 +149,7 @@ var En = map[string]string{
 	/* Form state */
 	"errors.form_state.invalid":        "This form can no longer be continued. Reload it to continue.",
 	"errors.form_state.expired":        "This form can no longer be continued. Reload it to continue.",
-	"errors.form_state.too_large":      "Form state is too large. Reload it to continue.",
+	"errors.form_state.too_large":      "This form holds too much. Shorten or remove some of it and try again.",
 	"errors.form_state.unavailable":    "Form state is unavailable. Contact an administrator.",
 	"errors.form_state.change_refused": "That change could not be applied.",
 	"errors.form_state.max_items":      "Maximum number of items: %s",

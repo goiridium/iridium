@@ -236,7 +236,7 @@ func TestAFormOverTheDraftsLimitIsNamedInTheLog(t *testing.T) {
 	form.RegisterRoutes(form.NewFormResolvable("guides/{id}", definition), wrapper.NewGeneralMux(mux))
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/guides/1/form", nil))
-	if body := strings.TrimSpace(response.Body.String()); response.Code != http.StatusRequestEntityTooLarge || body != "Form state is too large. Reload it to continue." {
+	if body := strings.TrimSpace(response.Body.String()); response.Code != http.StatusRequestEntityTooLarge || body != "This form holds too much. Shorten or remove some of it and try again." {
 		t.Errorf("answered %d with %q, want %d and only that the form is too large", response.Code, firstBodyLine(body), http.StatusRequestEntityTooLarge)
 	}
 	if warnings := recorder.all(); !strings.Contains(warnings, "FormStateLimits.MaxPlaintextBytes is 786432") {

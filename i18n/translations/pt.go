@@ -147,7 +147,7 @@ var Pt = map[string]string{
 	/* Form state */
 	"errors.form_state.invalid":        "Este formulário não pode mais ser continuado. Recarregue-o para continuar.",
 	"errors.form_state.expired":        "Este formulário não pode mais ser continuado. Recarregue-o para continuar.",
-	"errors.form_state.too_large":      "O estado do formulário é grande demais. Recarregue-o para continuar.",
+	"errors.form_state.too_large":      "Este formulário tem conteúdo demais. Encurte ou remova uma parte e tente novamente.",
 	"errors.form_state.unavailable":    "O estado do formulário não está disponível. Contate um administrador.",
 	"errors.form_state.change_refused": "Não foi possível aplicar essa alteração.",
 	"errors.form_state.max_items":      "Número máximo de itens: %s",
