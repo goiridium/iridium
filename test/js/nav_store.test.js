@@ -360,3 +360,22 @@ test('a rail that opens on hover has no flyouts', async () => {
     store.setLayout('top', 'full', true);
     assert.equal(store.usesFlyouts(), true);
 });
+
+// The browser escapes its address (/%C3%BCbersicht) where a link has the
+// letters of the page's name, so no entry was current on such a page.
+test('a page whose name has letters the address escapes is the current one', async () => {
+    const store = await createNavStore();
+    store.path = '/admin/%C3%BCbersicht';
+    assert.equal(store.isCurrentPath('/admin/übersicht'), true);
+    assert.equal(store.isCurrentPath('/admin/%c3%bcbersicht/'), true);
+    assert.equal(store.isCurrentPath('/admin/ubersicht'), false);
+});
+
+test('an escaped slash is not a segment\'s end, and a stray percent sign is compared as written', async () => {
+    const store = await createNavStore();
+    store.path = '/admin/a%2Fb';
+    assert.equal(store.isCurrentPath('/admin/a%2Fb'), true);
+    assert.equal(store.isCurrentPath('/admin/a/b'), false);
+    store.path = '/admin/50%';
+    assert.equal(store.isCurrentPath('/admin/50%'), true);
+});

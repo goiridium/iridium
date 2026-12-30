@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"sort"
 
 	"github.com/a-h/templ"
@@ -323,15 +324,17 @@ func buildPageTabs(ctx ctxbase.CustomContext, tabs []IPanelPageTab) ([]PageTabCo
 			// metadata resolver. Hidden tabs stay in the resolved slice so the
 			// parent-first ordering remains stable, but do not require route
 			// parameters that are unavailable on the current request.
-			url, err := routes.Resolve(tab.GetSlug(), ctx.GetRequest())
+			link, err := routes.Resolve(tab.GetSlug(), ctx.GetRequest())
 			if err != nil {
 				// A visible tab must be linkable from every page sharing the
 				// strip. This is a configuration error, not a missing record,
 				// so it is reported as a server error rather than a 404.
 				return nil, fmt.Errorf("page tab %q cannot be linked from this page: %v", tab.GetSlug(), err)
 			}
-			concrete.URL = prefix + url
-			concrete.IsActive = currentPath == concrete.URL
+			concrete.URL = prefix + link
+			// A link's route values are escaped; the request's path is not.
+			path, err := url.PathUnescape(link)
+			concrete.IsActive = err == nil && currentPath == prefix+path
 		}
 		resolved = append(resolved, concrete)
 	}

@@ -200,8 +200,16 @@ export function registerNavStore(Alpine) {
             return active === self || active.startsWith(self + '/');
         },
 
+        // The browser escapes the letters of its address (/%C3%BCbersicht), and
+        // a link can have them as they are (/übersicht).
         normalize(s) {
-            return (s || '').replace(/\/+$/, '');
+            let path = s || '';
+            try {
+                path = decodeURI(path);
+            } catch {
+                // Not escaped as a URL is: compared as it's written.
+            }
+            return path.replace(/\/+$/, '');
         },
 
         isCurrentPath(url) {
