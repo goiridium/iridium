@@ -105,10 +105,10 @@ func (b *Button) iconOnlyName() string {
 	return b.GetTooltip()
 }
 
-// hasType reports whether the app set the button's type itself.
-func (b *Button) hasType() bool {
+// HasType reports whether the app's own attributes give a button its type.
+func HasType(attributes templ.Attributes) bool {
 	for _, name := range []string{"type", ":type", "x-bind:type"} {
-		if _, ok := b.GetAttributes()[name]; ok {
+		if _, ok := attributes[name]; ok {
 			return true
 		}
 	}
@@ -240,7 +240,7 @@ func (b *Button) Element() templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if !b.hasType() {
+				if !HasType(b.GetAttributes()) {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " type=\"button\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

@@ -60,10 +60,10 @@ func (b *Button) iconOnlyName() string {
     return b.GetTooltip()
 }
 
-// hasType reports whether the app set the button's type itself.
-func (b *Button) hasType() bool {
+// HasType reports whether the app's own attributes give a button its type.
+func HasType(attributes templ.Attributes) bool {
     for _, name := range []string{"type", ":type", "x-bind:type"} {
-        if _, ok := b.GetAttributes()[name]; ok {
+        if _, ok := attributes[name]; ok {
             return true
         }
     }
@@ -96,7 +96,7 @@ templ (b *Button) Element() {
         // A button without a type submits the form it is in; an action
         // button is a plain button unless the app gives it a type.
         <button
-            if !b.hasType() {
+            if !HasType(b.GetAttributes()) {
                 type="button"
             }
             class={ buttonClass }

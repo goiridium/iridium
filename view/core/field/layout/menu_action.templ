@@ -67,7 +67,11 @@ templ (ma *MenuAction) MenuButton() {
 			@ma.menuItemContent()
 		</a>
 	} else {
-		<button class={ itemClass }
+		<button
+		    if !blocks.HasType(itemAttrs) {
+		        type="button"
+		    }
+		    class={ itemClass }
 		    role="menuitem"
 		    name={ ma.GetName() }
 		    if ma.GetStyle() != "" {
