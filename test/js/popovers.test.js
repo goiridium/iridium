@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createPopoverPointerDistanceCloser } from '../../static/js/utils/popovers.js';
+import { createPopoverPointerDistanceCloser, POPOVER_CLOSE_ALL_EVENT, registerGlobalPopoverCloseEvents } from '../../static/js/utils/popovers.js';
 
 const elementAt = (left, top, right, bottom) => {
     const element = {
@@ -104,5 +104,50 @@ test('popover pointer distance stays open while the pointer is over a tooltip', 
         assert.equal(closed, 1);
     } finally {
         globalThis.window = previousWindow;
+    }
+});
+
+// A modal closed for the Escape that closed a list, a calendar or a menu open
+// in it. It leaves a key that is marked used.
+test('an Escape that closes a popup is marked used, any other is not', () => {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    let confirming = false;
+    globalThis.window = new EventTarget();
+    globalThis.document = { querySelector: () => (confirming ? {} : null) };
+    const used = (key, within = '') => {
+        const event = new Event('keydown', { cancelable: true });
+        event.key = key;
+        Object.defineProperty(event, 'target', { value: { closest: selector => (selector === within ? {} : null) } });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+    };
+
+    try {
+        registerGlobalPopoverCloseEvents();
+        assert.equal(used('Escape'), false, 'nothing is open');
+
+        let open = true;
+        window.addEventListener(POPOVER_CLOSE_ALL_EVENT, event => {
+            if (!open) return;
+            open = false;
+            event.preventDefault();
+        });
+        assert.equal(used('Tab'), false);
+        assert.equal(open, true);
+        assert.equal(used('Escape'), true);
+        assert.equal(open, false);
+        assert.equal(used('Escape'), false, 'the popup has closed');
+
+        open = true;
+        assert.equal(used('Escape', '[data-submenu-panel]'), true, 'a submenu closes for it');
+        assert.equal(open, true, 'and its menu stays');
+
+        confirming = true;
+        assert.equal(used('Escape'), false, 'the browser cancels a confirmation');
+        assert.equal(open, false);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.document = previousDocument;
     }
 });

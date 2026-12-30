@@ -147,6 +147,7 @@ templ ValidationMessages(fieldID string, errors []string) {
 					x-data="global_validation_popover"
 					@mouseenter="show"
 					@mouseleave="hide"
+					@iridium:popover-close-all.window="closeForEscape($event)"
 				>
 					<p class="ir-validation-message-primary">
 						{ i18n.T(ctx, "validation.multiple_errors") }
@@ -163,7 +164,6 @@ templ ValidationMessages(fieldID string, errors []string) {
 						@click="show"
 						@focus="show"
 						@blur="hide"
-						@keydown.escape="hide"
 					>
 						{ total }
 					</button>

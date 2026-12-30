@@ -42,6 +42,8 @@ export default () => ({
             }
             if (e.key !== 'Escape') return;
             if (!this.open) return;
+            // The key closed something open in the modal, such as a select.
+            if (e.defaultPrevented) return;
             if (document.querySelector('[data-iridium-dialog][open]')) return;
             e.preventDefault();
             e.stopPropagation();

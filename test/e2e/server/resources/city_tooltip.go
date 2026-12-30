@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/tableactions"
@@ -27,7 +28,7 @@ const longFieldTooltip = "Describe the city for the public listing. Mention its 
 	"from year to year."
 
 // getCityTooltipModalTable opens a short form in a modal; its middle field has
-// the long help text.
+// the long help text, and its last three rules that "ab1" breaks.
 func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
@@ -38,7 +39,8 @@ func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableD
 				fields.NewInput[City]("Name"),
 				fields.NewInput[City]("Description").
 					Tooltip(longFieldTooltip),
-				fields.NewInput[City]("Notes"),
+				fields.NewInput[City]("Notes").
+					Rules(rules.Alpha(), rules.Uppercase(), rules.StartsWith("IR")),
 			)).
 		ClickModalTitle("Describe city")
 }

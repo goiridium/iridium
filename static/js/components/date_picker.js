@@ -811,6 +811,7 @@ export const date_picker = () => ({
         });
         this._popoverCloseAllHandler = (event) => {
             if (isDifferentPopover(event, this.popoverId)) {
+                if (this.fp?.isOpen) event.preventDefault();
                 this.closePicker();
             }
         };

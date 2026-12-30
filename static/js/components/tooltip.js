@@ -1,4 +1,5 @@
 import { motionIsDisabled } from '../utils/motion.js';
+import { POPOVER_CLOSE_ALL_EVENT } from '../utils/popovers.js';
 
 const TOOLTIP_LEAVE_DURATION = 150;
 // How long an info tooltip stays up after the pointer leaves it or its
@@ -64,9 +65,9 @@ export default () => ({
 
         // A shown tooltip can be dismissed without moving the pointer or
         // focus (WCAG 1.4.13). The key is marked used so nothing else acts
-        // on it, such as the sidebar's own Escape shortcut.
+        // on it, such as the sidebar's own Escape shortcut or a modal.
         this._escapeHandler = event => {
-            if (event.key !== 'Escape' || !this.open) return;
+            if (event.detail?.reason !== 'escape' || !this.open) return;
             event.preventDefault();
             this.hide();
         };
@@ -171,7 +172,7 @@ export default () => ({
         this.clearGraceTimer();
         this.openRequestId++;
         this.open = false;
-        if (this._escapeHandler) globalThis.window?.removeEventListener?.('keydown', this._escapeHandler, true);
+        if (this._escapeHandler) globalThis.window?.removeEventListener?.(POPOVER_CLOSE_ALL_EVENT, this._escapeHandler);
         if (this._outsideTapHandler) globalThis.document?.removeEventListener?.('pointerdown', this._outsideTapHandler, true);
         if (!this.rendered) return;
 
@@ -185,7 +186,7 @@ export default () => ({
     openTooltip() {
         const requestId = ++this.openRequestId;
         this.rendered = true;
-        if (this._escapeHandler) globalThis.window?.addEventListener?.('keydown', this._escapeHandler, true);
+        if (this._escapeHandler) globalThis.window?.addEventListener?.(POPOVER_CLOSE_ALL_EVENT, this._escapeHandler);
         if (typeof this.$nextTick === 'function') {
             this.$nextTick(() => {
                 if (requestId === this.openRequestId && this.rendered) this.open = true;
@@ -217,7 +218,7 @@ export default () => ({
         this.clearTimer();
         this.clearHideTimer();
         this.clearGraceTimer();
-        if (this._escapeHandler) globalThis.window?.removeEventListener?.('keydown', this._escapeHandler, true);
+        if (this._escapeHandler) globalThis.window?.removeEventListener?.(POPOVER_CLOSE_ALL_EVENT, this._escapeHandler);
         if (this._outsideTapHandler) {
             globalThis.document?.removeEventListener?.('pointerdown', this._outsideTapHandler, true);
             this._outsideTapHandler = null;

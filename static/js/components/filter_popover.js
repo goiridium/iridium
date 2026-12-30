@@ -60,6 +60,7 @@ export default () => ({
         }
 
         this.closePopover();
+        event.preventDefault();
     },
 
     handleClickAway(event) {

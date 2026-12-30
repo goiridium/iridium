@@ -165,6 +165,7 @@ export default () => ({
         if (!this.dropdownOpen) return;
         if (isDifferentPopover(event, this.menuId)) {
             this.closeMenu();
+            event.preventDefault();
         }
     },
 

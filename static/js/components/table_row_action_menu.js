@@ -285,6 +285,7 @@ export default () => ({
         if (!this.menuOpen) return;
         if (isDifferentPopover(event, this.menuId)) {
             this.closeRowActionMenu();
+            event.preventDefault();
         }
     },
 

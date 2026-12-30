@@ -99,8 +99,8 @@ test('a menu that opens from an item leaves this one open', () => {
     more.menuId = 'more';
     more.$refs = { menuPopover: { contains: element => element === item } };
     more.dropdownOpen = true;
-    more.closeWhenAnotherPopoverOpens({ detail: { id: 'other', origin: item } });
+    more.closeWhenAnotherPopoverOpens(new CustomEvent('opened', { detail: { id: 'other', origin: item } }));
     assert.equal(more.dropdownOpen, true);
-    more.closeWhenAnotherPopoverOpens({ detail: { id: 'other', origin: {} } });
+    more.closeWhenAnotherPopoverOpens(new CustomEvent('opened', { detail: { id: 'other', origin: {} } }));
     assert.equal(more.dropdownOpen, false);
 });

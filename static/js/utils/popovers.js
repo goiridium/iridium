@@ -71,8 +71,11 @@ export function announcePopoverOpen(detail = {}) {
     window.dispatchEvent(new CustomEvent(POPOVER_OPENED_EVENT, { detail }));
 }
 
+// closeAllPopovers closes every open popup but the one with the id exceptId.
+// Each one that closes marks the event used, so it returns whether any did.
 export function closeAllPopovers(reason = 'global', exceptId = '', detail = {}) {
-    window.dispatchEvent(new CustomEvent(POPOVER_CLOSE_ALL_EVENT, {
+    return !window.dispatchEvent(new CustomEvent(POPOVER_CLOSE_ALL_EVENT, {
+        cancelable: true,
         detail: { ...detail, reason, exceptId },
     }));
 }
@@ -109,10 +112,14 @@ export function registerGlobalPopoverCloseEvents() {
     if (globalCloseEventsRegistered) return;
     globalCloseEventsRegistered = true;
 
+    // Escape closes what is open over the page, or over a modal, and is marked
+    // used, so the modal stays open until the next one.
     window.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         // A submenu closes itself, back to the item that opened it.
-        if (event.target?.closest?.('[data-submenu-panel]')) return;
-        closeAllPopovers('escape');
+        const used = Boolean(event.target?.closest?.('[data-submenu-panel]')) || closeAllPopovers('escape');
+        // The browser wouldn't cancel a confirmation for a used key, and a
+        // menu may be open behind one.
+        if (used && !document.querySelector('[data-iridium-dialog][open]')) event.preventDefault();
     }, true);
 }

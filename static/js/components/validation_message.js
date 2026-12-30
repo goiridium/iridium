@@ -19,6 +19,13 @@ export const validationPopover = () => ({
     hide() {
         this.open = false;
     },
+
+    // Escape closes the list, and leaves a modal it is in open.
+    closeForEscape(event) {
+        if (!this.open || event.detail?.reason !== 'escape') return;
+        this.hide();
+        event.preventDefault();
+    },
 });
 
 // Opens the tabs, cards and wizard steps around every message in root. A new

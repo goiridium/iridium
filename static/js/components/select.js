@@ -416,6 +416,7 @@ export const select = () => ({
         if (!this.open) return;
         if (isDifferentPopover(event, this.popoverId())) {
             this.closeDropdown();
+            event.preventDefault();
         }
     },
 

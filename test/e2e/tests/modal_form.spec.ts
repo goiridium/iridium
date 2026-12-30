@@ -1,4 +1,4 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, Locator, Page } from '../fixtures';
 
 const MODAL_TABLE_URL = '/test/city/modal';
 
@@ -166,6 +166,71 @@ test.describe('Modal forms', () => {
         await expect(dialog(page)).toBeVisible();
         await page.keyboard.press('Escape');
         await expectPageAlone(page, shortcuts, 'Keyboard shortcuts');
+      });
+    }
+  });
+
+  // The modal closed with what was open in it, or asked whether to discard
+  // what was typed.
+  test.describe('Escape with something open in a modal', () => {
+    const cities = async (page: Page) => {
+      await page.goto('/test/city/create-in-modal');
+      await page.getByRole('button', { name: 'Add cities' }).click();
+    };
+    const describeCity = async (page: Page) => {
+      await page.goto('/test/city/modal-tooltip');
+      await page.locator('table tbody tr').first().click();
+    };
+    const kinds = [
+      {
+        name: 'a select',
+        form: cities,
+        open: (dialog: Locator) => dialog.getByRole('combobox', { name: 'Tags' }).press('Enter'),
+        popup: (page: Page) => page.getByRole('option', { name: 'Coastal' }),
+        control: (dialog: Locator) => dialog.getByRole('combobox', { name: 'Tags' }),
+      },
+      {
+        name: 'a date picker',
+        form: cities,
+        open: (dialog: Locator) => dialog.locator('input[data-name="Founded"]').click(),
+        popup: (page: Page) => page.locator('.flatpickr-calendar.open'),
+        control: (dialog: Locator) => dialog.locator('input[data-name="Founded"]'),
+      },
+      {
+        name: 'a tooltip',
+        form: describeCity,
+        open: (dialog: Locator) => dialog.locator('[data-tooltip-info]').hover(),
+        popup: (page: Page) => page.locator('.ir-tooltip:visible'),
+        control: (dialog: Locator) => dialog.locator('input[name="Name"]'),
+      },
+      {
+        name: "a field's errors",
+        form: describeCity,
+        open: async (dialog: Locator) => {
+          await dialog.locator('input[name="Notes"]').fill('ab1');
+          await dialog.locator('button[type="submit"]').click();
+          await expect(dialog.locator('input[name="Notes"]')).toBeFocused();
+          await dialog.locator('.ir-validation-badge').focus();
+        },
+        popup: (page: Page) => page.locator('.ir-validation-popover'),
+        control: (dialog: Locator) => dialog.locator('.ir-validation-badge'),
+      },
+    ];
+    for (const { name, form, open, popup, control } of kinds) {
+      test(`closes ${name} first, then the modal`, async ({ page }) => {
+        await form(page);
+        const dialog = page.locator('.ir-modal-dialog');
+        await expect(dialog.locator('input[name="Name"]')).toBeFocused();
+        await open(dialog);
+        await expect(popup(page)).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(popup(page)).toBeHidden();
+        await expect(page.locator('#global-modal')).toHaveClass(/pointer-events-auto/);
+        await expect(control(dialog)).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
       });
     }
   });
