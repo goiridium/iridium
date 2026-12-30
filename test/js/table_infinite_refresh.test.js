@@ -1256,6 +1256,21 @@ test('a reload cancels rows on their way and goes once they are gone', withInfin
     assert.equal(fake.requests[1].options.target, '#table-content-events');
 }));
 
+// A reload brings the first page. In a table that shows more rows than that,
+// the place below them stayed empty until the reader scrolled.
+test('a reload asks for the rows in view beyond those that came with it', withInfiniteTable({}, async fake => {
+    fake.table.triggerTableUpdate();
+    fake.tick();
+    assert.equal(fake.requests[0].url, '/events/table/data');
+
+    await fake.answer(fake.requests[0], fake.rowsOf(1, 1));
+    fake.tick();
+    assert.equal(fake.table.tableReloadInFlight, false);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].url, '/events/table/row');
+    assert.equal(fake.requests[1].values.loaded_from_page, 2);
+}));
+
 test('rows wait while a live refresh owns the table, and load once it is done', withInfiniteTable({}, async fake => {
     fake.table.handleLiveSync();
     fake.tick();

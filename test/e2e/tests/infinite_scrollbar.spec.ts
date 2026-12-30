@@ -657,6 +657,33 @@ test.describe('An infinite table whose scrollbar covers every row, with the rest
     }
   });
 
+  // A reload brings the first rows. A table that shows more of them had an empty
+  // place at its bottom, until the reader scrolled.
+  test('a tall table is full of rows again after a sort', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 2000 });
+    const requests = await openTable(page, LONG_SELECT);
+    const handle = page.locator('.ir-table-infinite-resize-handle, .ir-table-infinite-footer-resize-handle');
+    const box = (await handle.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 1200, { steps: 5 });
+    await page.mouse.up();
+    await settled(page, requests);
+    expect((await rowsInView(page)).last!.gap, 'full before the sort').toBeLessThanOrEqual(0.5);
+
+    for (const direction of ['asc', 'desc']) {
+      const reloaded = page.waitForResponse(response => response.url().includes('/table/data') && response.ok());
+      await page.locator('th[data-col-key="Name"]').click();
+      await reloaded;
+      await settled(page, requests);
+      await expect(page).toHaveURL(new RegExp(`sort%5BName%5D=${direction}`));
+      const view = await rowsInView(page);
+      expect(view.first!.rowIndex).toBe('2');
+      expect(view.last!.gap, `the empty place below the rows, sorted ${direction}`).toBeLessThanOrEqual(0.5);
+    }
+  });
+
   test('a column resized by hand keeps its width while rows load', async ({ page }) => {
     const requests = await openTable(page, LONG_SELECT);
     const name = page.locator('th[data-col-key="Name"]');

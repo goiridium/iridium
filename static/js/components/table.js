@@ -1126,7 +1126,7 @@ export default () => ({
                     if (liveRefresh) this.finishBackgroundRefresh();
                     if (!liveRefresh) {
                         this.tableReloadInFlight = false;
-                        if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                        this.resumeAfterTableReload();
                     }
                     return;
                 }
@@ -1138,7 +1138,7 @@ export default () => ({
                         this.tableReloadInFlight = false;
                         if (!failed) this._shownState = requested;
                         else if (!this.tableReloadQueued) this.restoreShownState();
-                        if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                        this.resumeAfterTableReload();
                     }
                 });
                 if (liveRefresh && this.pendingLiveSelectionRowIds !== null) {
@@ -1156,7 +1156,7 @@ export default () => ({
                     checkHeldHeight(this.tableRoot);
                     this.tableReloadInFlight = false;
                     if (!this.tableReloadQueued) this.restoreShownState();
-                    if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                    this.resumeAfterTableReload();
                 }
                 if (liveRefresh || this.isInfinite) this.$nextTick(() => this.reconcileTable());
             });
@@ -1375,6 +1375,15 @@ export default () => ({
         this.tableReloadQueued = false;
         this.triggerTableUpdate();
         return true;
+    },
+
+    // What waited for a reload goes once it is over: another reload, or else
+    // a live refresh and the rows an infinite table shows beyond those that
+    // came with the reload.
+    resumeAfterTableReload() {
+        if (this.resumeQueuedTableReload()) return;
+        this.resumeQueuedBackgroundRefresh();
+        this.loadInfiniteRows();
     },
 
     // Infinite Scroll //
