@@ -50,8 +50,9 @@ func ownedRelationships(s *schema.Schema, relations []string) []*schema.Relation
 //   - belongs-to: the related row's changed columns, if the record still
 //     points at it. A changed key (a select) wins over a related row still
 //     loaded on the model, and a row with no key is not created.
-//   - has-one and has-many: a row without a key is created under the record;
-//     a row of the record is updated; a stored row that is gone is deleted.
+//   - has-one and has-many: a row without a key is created under the record,
+//     and refused if its text key stays empty; a row of the record is updated;
+//     a stored row that is gone is deleted.
 //     A row with the key of a row not under this record is refused, as GORM
 //     would move it here by its key.
 //   - many-to-many: the join rows follow the related keys; the related rows
@@ -134,7 +135,8 @@ func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cu
 		}
 		key := rowKey(ctx, rel.FieldSchema, row)
 		if key == "" {
-			if err := tx.Omit(clause.Associations).Create(row.Addr().Interface()).Error; err != nil {
+			err := tx.Omit(clause.Associations).Create(row.Addr().Interface()).Error
+			if err := refuseEmptyKey(tx, rel.FieldSchema, []reflect.Value{row}, false, err); err != nil {
 				return err
 			}
 			continue

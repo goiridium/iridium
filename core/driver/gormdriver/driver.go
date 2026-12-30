@@ -9,6 +9,7 @@ import (
 	"math"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -603,16 +604,17 @@ func relationshipPrefix(s *schema.Schema, path string) string {
 
 // Create inserts the records, and the model's associations with them unless
 // the driver has a global query and did not call WithAssociations. It refuses
-// a record whose text key is still empty after GORM's hooks, unless the key
-// has a default.
+// a record whose text key is still empty after GORM's hooks, or one with such
+// a related row, unless the key has a default.
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
-	err := createKeyed(d.db.WithContext(ctx), d.primaryKeyField(), v, func(tx *gorm.DB) error {
-		var zero T
+	var zero T
+	model, related := querySchema(d.db.Model(&zero)), !d.omitsAssociations()
+	err := createKeyed(d.db.WithContext(ctx), model, rows(reflect.ValueOf(v)), related, func(tx *gorm.DB) error {
 		query := tx.Model(&zero)
-		if d.omitsAssociations() {
+		if !related {
 			query = query.Omit(clause.Associations)
 		}
 		return d.applyScope(query).Create(v).Error
@@ -630,43 +632,78 @@ func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-// createKeyed runs create, which inserts records, a slice of pointers to
-// models with this key. One whose key is still empty when it is inserted would
-// take the empty key, and every one after it would fail as a duplicate, so it
-// is refused with what the model lacks. GORM fills keys in as it inserts, so
-// a record that starts without one goes in within a transaction, and out again
-// if its key was left empty.
-func createKeyed(db *gorm.DB, key *schema.Field, records any, create func(tx *gorm.DB) error) error {
-	if !hasEmptyKey(db, key, records) {
+// createKeyed runs create, which inserts records, structs of the model s, and
+// with related set their related rows. GORM fills keys in as it inserts, so a
+// record that starts without one goes in within a transaction, and out again
+// if its key was left empty (see refuseEmptyKey).
+func createKeyed(db *gorm.DB, s *schema.Schema, records []reflect.Value, related bool, create func(tx *gorm.DB) error) error {
+	if emptyKey(db.Statement.Context, s, records, related) == nil {
 		return create(db)
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
-		err := create(tx)
-		if err != nil && !isDuplicate(tx, err) || !hasEmptyKey(tx, key, records) {
-			return err
-		}
-		refusal := fmt.Errorf("gormdriver: the new %s's %s is empty: fill it in in a BeforeCreate hook, or give its column a default", key.Schema.Name, key.Name)
-		return errors.Join(refusal, err)
+		return refuseEmptyKey(tx, s, records, related, create(tx))
 	})
 }
 
-// hasEmptyKey reports whether one of records has nothing in its key, and only
-// the app or its hooks can fill it in: the database numbers integer keys, and
-// gives a key with a default its own.
-func hasEmptyKey(db *gorm.DB, key *schema.Field, records any) bool {
-	if key == nil || len(key.Schema.PrimaryFields) != 1 || key.HasDefaultValue ||
-		(key.GORMDataType != schema.String && key.GORMDataType != schema.Bytes) {
-		return false
+// refuseEmptyKey answers for an insert of records that ended with err. One
+// whose text key was still empty took the key "", which only one row can have:
+// the next is a duplicate of it, or takes the row from the record it is under.
+// It is refused with what its model lacks.
+func refuseEmptyKey(tx *gorm.DB, s *schema.Schema, records []reflect.Value, related bool, err error) error {
+	if err != nil && !isDuplicate(tx, err) {
+		return err
 	}
-	list := reflect.ValueOf(records)
-	for i := range list.Len() {
-		if record := list.Index(i); !record.IsNil() {
-			if _, empty := key.ValueOf(db.Statement.Context, record.Elem()); empty {
-				return true
+	key := emptyKey(tx.Statement.Context, s, records, related)
+	if key == nil {
+		return err
+	}
+	refusal := fmt.Errorf("gormdriver: the new %s's %s is empty: fill it in in a BeforeCreate hook, or give its column a default", key.Schema.Name, key.Name)
+	return errors.Join(refusal, err)
+}
+
+// emptyKey returns the text key that is empty in one of records, or with
+// related set in a row GORM inserts with them. Only the app or its hooks can
+// fill such a key in: the database numbers integer keys, and gives a key with
+// a default its own.
+func emptyKey(ctx context.Context, s *schema.Schema, records []reflect.Value, related bool) *schema.Field {
+	// Related records can point back at each other.
+	seen := map[any]bool{}
+	var find func(s *schema.Schema, records []reflect.Value) *schema.Field
+	find = func(s *schema.Schema, records []reflect.Value) *schema.Field {
+		if s == nil {
+			return nil
+		}
+		var key *schema.Field
+		if len(s.PrimaryFields) == 1 {
+			field := s.PrimaryFields[0]
+			if !field.HasDefaultValue && (field.GORMDataType == schema.String || field.GORMDataType == schema.Bytes) {
+				key = field
 			}
 		}
+		relationships := slices.Concat(s.Relationships.BelongsTo, s.Relationships.HasOne, s.Relationships.HasMany, s.Relationships.Many2Many)
+		for _, record := range records {
+			if key != nil {
+				if _, empty := key.ValueOf(ctx, record); empty {
+					return key
+				}
+			}
+			if !related || len(relationships) == 0 || seen[record.Addr().Interface()] {
+				continue
+			}
+			seen[record.Addr().Interface()] = true
+			for _, rel := range relationships {
+				// GORM leaves out a relationship that holds nothing.
+				if _, zero := rel.Field.ValueOf(ctx, record); zero {
+					continue
+				}
+				if found := find(rel.FieldSchema, rows(rel.Field.ReflectValueOf(ctx, record))); found != nil {
+					return found
+				}
+			}
+		}
+		return nil
 	}
-	return false
+	return find(s, records)
 }
 
 // isDuplicate reports whether err is the database refusing a key that is taken.
@@ -775,6 +812,9 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	return v, nil
 }
 
+// Upsert inserts the records, or updates every column of those whose key is
+// stored already. It refuses an empty text key as Create does: the next record
+// without one would be written over it.
 func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
@@ -782,10 +822,10 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 
 	var zero T
 	globalQuery := d.globalQuery()
-	omitAssociations := d.omitsAssociations()
+	model, records, related := querySchema(d.db.Model(&zero)), rows(reflect.ValueOf(v)), !d.omitsAssociations()
 	upsert := func(tx *gorm.DB) error {
 		query := tx.Model(&zero)
-		if omitAssociations {
+		if !related {
 			query = query.Omit(clause.Associations)
 		}
 		if globalQuery != nil {
@@ -801,9 +841,11 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 		// The check and the write share a transaction. Under the database's
 		// default isolation that narrows, but doesn't close, the window for
 		// another transaction to create or move a record with the same key.
-		err = d.db.WithContext(ctx).Transaction(upsert)
+		err = d.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			return refuseEmptyKey(tx, model, records, related, upsert(tx))
+		})
 	} else {
-		err = upsert(d.db.WithContext(ctx))
+		err = createKeyed(d.db.WithContext(ctx), model, records, related, upsert)
 	}
 	if err != nil {
 		return nil, err
