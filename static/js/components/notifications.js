@@ -37,6 +37,9 @@ const tabStorage = () => globalThis.window?.sessionStorage ?? null;
 const SIGN_IN_TOAST_ID = 'ir-sign-in';
 const hasUnsavedEdits = () => Array.from(document.forms)
     .some(form => form.__iridiumFormStateCoordinator?.hasUnsavedEdits());
+// Signing in again gives a user their open forms back only behind the CSRF
+// middleware, which is what gives the page a token.
+const formsOutliveSession = () => Boolean(globalThis.window?.Alpine?.store('security')?.csrf);
 
 // Every stack position is written as `translate() scale()` so the FLIP start
 // keyframe and the resting transform share one function list and interpolate
@@ -130,7 +133,7 @@ export default () => {
     noteAnswer(event) {
         const ctx = event.detail?.ctx;
         const status = ctx?.response?.status;
-        if (sendsToSignIn(ctx) && !isHtmxNavigationRequest(event.detail) && hasUnsavedEdits()) {
+        if (sendsToSignIn(ctx) && !isHtmxNavigationRequest(event.detail) && hasUnsavedEdits() && formsOutliveSession()) {
             event.preventDefault();
             this.askToSignIn(ctx);
         } else if (ctx?.hx?.redirect) {

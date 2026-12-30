@@ -620,7 +620,10 @@ test('a toast a redirect cuts short shows on the next page, once', () => {
 // to the sign-in page, and what was typed on it was gone.
 test('a page with unsaved edits stays when its user must sign in again, and says so once', () => {
     const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
     let unsaved = true;
+    const security = { csrf: 'token' };
+    globalThis.window = { Alpine: { store: name => (name === 'security' ? security : undefined) } };
     globalThis.document = {
         forms: [{}, { __iridiumFormStateCoordinator: { hasUnsavedEdits: () => unsaved } }],
         getElementById: () => null,
@@ -673,6 +676,12 @@ test('a page with unsaved edits stays when its user must sign in again, and says
 
         const link = { closest: () => null, getAttribute: () => null, matches: selector => selector.startsWith('a[') };
         assert.equal(answer({ type: 'click', isTrusted: true }, { sourceElement: link }), true, 'a link leaves the page');
+        // Without the CSRF middleware a sign-in starts every form over, so
+        // "save here" would be untrue.
+        security.csrf = '';
+        assert.equal(answer(save), true, 'a page whose forms do not outlive the session goes to sign in');
+        assert.equal(shown().length, 0);
+        security.csrf = 'token';
         unsaved = false;
         centre.redirecting = false;
         assert.equal(answer(poll), true, 'with nothing unsaved the page goes to sign in');
@@ -680,6 +689,7 @@ test('a page with unsaved edits stays when its user must sign in again, and says
         assert.equal(shown().length, 0);
     } finally {
         globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
     }
 });
 
