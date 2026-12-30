@@ -104,6 +104,35 @@ test.describe('Live controls', () => {
     await expect(password).not.toHaveAttribute('readonly');
     await expect(password).toHaveValue('s3cret');
   });
+
+  // A read-only box is filled, or it looks like one to type in. Its text isn't
+  // faded as a disabled one's is, and its badges don't vanish into the fill.
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`a read-only field doesn't look like one to edit, in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await gotoForm(page, '/test/city/locking');
+      const boxes = page.locator('.ir-field-wrapper').locator('.ir-input:not([type="checkbox"]):visible, .ir-select-trigger:visible');
+      const looks = () => boxes.evaluateAll(elements => elements.map(element => {
+        const { backgroundColor, color, opacity } = getComputedStyle(element);
+        return { backgroundColor, color, opacity };
+      }));
+      const open = await looks();
+      expect(open.length).toBe(5);
+
+      await chooseState(page, 'readonly');
+      const readOnly = await looks();
+      expect(readOnly.length).toBe(open.length);
+      for (const [index, look] of readOnly.entries()) {
+        expect(look.backgroundColor).not.toBe(open[index].backgroundColor);
+        expect({ color: look.color, opacity: look.opacity }).toEqual({ color: open[index].color, opacity: '1' });
+      }
+      const pageColour = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
+      await expect(page.locator('.ir-select-trigger [data-select-badge]:visible').first()).toHaveCSS('background-color', pageColour);
+
+      await chooseState(page, 'open');
+      expect(await looks()).toEqual(open);
+    });
+  }
 });
 
 // Chooses what the other fields are, and waits for the answer.

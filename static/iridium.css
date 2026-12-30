@@ -578,6 +578,21 @@ html[data-iridium-animation-mode="none"] {
         @apply opacity-50;
       }
     }
+
+    /* A read-only box is filled, so it doesn't look like one to type in. The
+       fill is light enough for its text to be read and copied, and a multiple
+       select's badges take the page's colour to stand out from it. */
+    &[data-readonly] {
+      .ir-input:not([type="checkbox"]),
+      .ir-textarea,
+      .ir-select-trigger {
+        @apply bg-input/30 shadow-none dark:bg-input/70;
+
+        .ir-badge-secondary {
+          @apply bg-background;
+        }
+      }
+    }
   }
 
   .ir-field-wrapper-inline {
