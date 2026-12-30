@@ -125,23 +125,35 @@ func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cu
 	for _, row := range previous {
 		stored[rowKey(ctx, rel.FieldSchema, row)] = row
 	}
-	under := rel.ToQueryConditions(ctx, item)
-	kept := make(map[string]bool, len(current))
+	// An empty has-one struct held by value is one that no edit reached.
+	current = slices.DeleteFunc(current, reflect.Value.IsZero)
+	held := make(map[string]bool, len(current))
 	for _, row := range current {
-		if row.IsZero() {
-			// An empty has-one struct held by value, which no edit reached.
-			continue
-		}
 		if err := setOwner(ctx, rel, item, row); err != nil {
 			return err
 		}
+		held[rowKey(ctx, rel.FieldSchema, row)] = true
+	}
+	under := rel.ToQueryConditions(ctx, item)
+	// The rows taken out go first: another row can hold a value of theirs that
+	// only one may have.
+	for _, row := range previous {
+		if held[rowKey(ctx, rel.FieldSchema, row)] {
+			continue
+		}
+		if err := tx.Where(clause.And(under...)).Delete(row.Addr().Interface()).Error; err != nil {
+			return err
+		}
+	}
+	saved := make(map[string]bool, len(current))
+	for _, row := range current {
 		key := rowKey(ctx, rel.FieldSchema, row)
 		before, ok := stored[key]
 		var err error
 		switch {
-		case ok && !kept[key]:
+		case ok && !saved[key]:
 			err = updateRow(tx, rel.FieldSchema, row, before, under)
-		case key != "" && kept[key]:
+		case key != "" && saved[key]:
 			err = fmt.Errorf("two rows have the key %s", keyText(key))
 		case key != "" && givesKeys(rel.FieldSchema):
 			err = fmt.Errorf("row %s is %w under this record", keyText(key), driver.ErrNotFound)
@@ -154,15 +166,7 @@ func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cu
 		if err != nil {
 			return err
 		}
-		kept[key] = true
-	}
-	for key, row := range stored {
-		if kept[key] {
-			continue
-		}
-		if err := tx.Where(clause.And(under...)).Delete(row.Addr().Interface()).Error; err != nil {
-			return err
-		}
+		saved[key] = true
 	}
 	return nil
 }

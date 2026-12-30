@@ -162,3 +162,34 @@ func TestAnEditSavesNewRowsWithKeysOfTheirOwn(t *testing.T) {
 		t.Errorf("after the refusals, stored\n%s\nwant\n%s", got, want)
 	}
 }
+
+// guest is one of a party's, each on the list once.
+type party struct {
+	ID     uint `gorm:"primaryKey"`
+	Name   string
+	Guests []guest `gorm:"foreignKey:PartyID"`
+}
+
+type guest struct {
+	ID      uint   `gorm:"primaryKey"`
+	PartyID uint   `gorm:"uniqueIndex:once"`
+	Email   string `gorm:"uniqueIndex:once"`
+}
+
+// The rows an edit adds were saved before the ones it takes out were deleted,
+// so a guest taken off and put on again was refused as on the list already.
+func TestARowTakenOutMakesRoomForAnother(t *testing.T) {
+	db := newSQLiteDB(t, &party{}, &guest{})
+	d := gormdriver.New[party](db)
+	if _, err := d.Create(context.Background(), &party{ID: 1, Guests: []guest{{Email: "ada"}, {Email: "grace"}}}); err != nil {
+		t.Fatal(err)
+	}
+	for name, guests := range map[string][]guest{
+		"one taken off and put on again": {{ID: 1, Email: "ada"}, {Email: "grace"}},
+		"one renamed to one taken off":   {{ID: 1, Email: "grace"}},
+	} {
+		if _, err := d.Update(driver.WithRelations(context.Background(), "Guests"), &party{ID: 1, Guests: guests}); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
