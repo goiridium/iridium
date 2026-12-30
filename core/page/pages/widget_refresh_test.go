@@ -1,6 +1,7 @@
 package pages_test
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -103,5 +104,43 @@ func TestACallbackRefreshesOneWidgetOfItsPage(t *testing.T) {
 			}()
 			serve(http.MethodPost, action)
 		}()
+	}
+}
+
+// pollingWidget is a widget type of an app's own, which renders itself again
+// from a route beneath its slug.
+type pollingWidget struct {
+	*stats.StatsWidgetResolvable
+}
+
+func (p *pollingWidget) RegisterRoutes(mux wrapper.IMux) {
+	mux.HandleFunc("GET "+p.GetSlug()+"/widget", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "its own answer")
+	})
+}
+
+// The route a page adds to its widgets for RefreshWidget was at <slug>/widget,
+// so a widget of an app's own with a route there stopped the app as it started.
+func TestAWidgetKeepsItsOwnRouteBesideThePages(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	desk := pages.NewCustomPanelPage("Desk", "/desk").HeaderWidgets(&pollingWidget{visits("visits")})
+	desk.CompileRoute("")
+	mux := http.NewServeMux()
+	desk.RegisterRoutes(wrapper.NewGeneralMux(mux))
+	get := func(target string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, target, nil))
+		return response
+	}
+
+	if own := get("/desk/visits/widget"); own.Body.String() != "its own answer" {
+		t.Errorf("the widget's own route answered %d: %s", own.Code, own.Body)
+	}
+	place := widgetPlace.FindStringSubmatch(get("/desk").Body.String())
+	if place == nil {
+		t.Fatal("the page has no place for its widget")
+	}
+	if again := get(place[2]); again.Code != http.StatusOK || !widgetPlace.MatchString(again.Body.String()) {
+		t.Errorf("GET %s answered %d: %s, want the widget in its place", place[2], again.Code, again.Body)
 	}
 }

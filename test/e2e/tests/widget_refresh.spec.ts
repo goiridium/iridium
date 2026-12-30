@@ -18,7 +18,7 @@ async function gotoWidgets(page: Page) {
 function refreshes(page: Page) {
   const asked: string[] = [];
   page.on('request', request => {
-    const route = new URL(request.url()).pathname.match(/widget-refresh\/(.*\/(widget|table\/row|table\/data))$/)?.[1];
+    const route = new URL(request.url()).pathname.match(/widget-refresh\/(.*\/(iridium-widget|table\/row|table\/data))$/)?.[1];
     if (route) asked.push(route);
   });
   return asked;
@@ -48,7 +48,7 @@ test('a save refreshes the widgets it names and leaves the rest of the page alon
   await expect(region).toContainText('Kamloops');
   await expect(form(page, 'notes').locator('textarea')).toHaveValue('Half written');
   await expect(form(page, 'add').locator('input[name="Name"]'), 'the form is ready for the next city').toHaveValue('');
-  expect(asked.sort()).toEqual(['cities/table/row', 'number/widget']);
+  expect(asked.sort()).toEqual(['cities/table/row', 'number/iridium-widget']);
 });
 
 test('a widget that is hidden from the user now leaves the page, and nothing is reported', async ({ page }) => {

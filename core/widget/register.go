@@ -43,7 +43,8 @@ func Register(mux wrapper.IMux, w IWidgetResolvable) {
 }
 
 // refreshRoute is the route beneath a widget's slug that renders it on its own.
-const refreshRoute = "/widget"
+// Its name leaves the plain ones to the routes a widget type registers itself.
+const refreshRoute = "/iridium-widget"
 
 // refresh renders the widget as its page does, in its place, for a browser
 // that ctx.RefreshWidget asked to render it again. One the page would leave
