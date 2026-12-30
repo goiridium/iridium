@@ -936,20 +936,23 @@ test('row sync clears a stale select all checkbox after table content refreshes'
     assert.equal(selectAll.indeterminate, false);
 });
 
+// To htmx, an answer that asks to sign in is a success, though nothing ran.
 test('failed bulk actions keep selected rows selected', () => {
     const table = createTable();
-    table.selectedRows = ['1', '2'];
+    table.tableRoot = {};
+    table.clearAllSelectionsFromTable = () => { table.selectedRows = []; };
+    const bulkActions = { closest: () => table.tableRoot };
 
-    table.handleBulkActionRequestFinished({
-        detail: {
-            ctx: {
-                response: { status: 500 },
-                sourceElement: { closest: () => ({}) },
-            },
-        },
-    });
-
-    assert.deepEqual(table.selectedRows, ['1', '2']);
+    for (const response of [
+        { status: 500 },
+        { status: 200, headers: new Headers({ 'X-Iridium-Sign-In': 'true' }) },
+    ]) {
+        table.selectedRows = ['1', '2'];
+        table.handleBulkActionRequestFinished({
+            detail: { ctx: { response, sourceElement: { closest: () => bulkActions } } },
+        });
+        assert.deepEqual(table.selectedRows, ['1', '2'], `status ${response.status}`);
+    }
 });
 
 // translatePage registers a page in lang with messages, until the test ends.

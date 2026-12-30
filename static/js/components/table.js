@@ -7,6 +7,7 @@ import { tableStateKey } from '../utils/table_state.js';
 import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
 import { keepInPlace, releaseRoom } from '../utils/keep_in_place.js';
 import { restoreInlineEdit } from '../utils/inline_edit.js';
+import { sendsToSignIn } from '../utils/request_errors.js';
 import { createPageHeights, rowSpaceScale, steadyRowSpace, tallestRowSpace } from '../utils/row_spaces.js';
 import { motionMode } from '../utils/motion.js';
 
@@ -437,6 +438,7 @@ export default () => ({
             this.handlePaginationKeydown(event);
         });
         this.addWindowListener('htmx:after:request', event => this.handleBulkActionRequestFinished(event));
+        this.addWindowListener('htmx:after:request', event => this.handleSignInAnswer(event));
         // The content region is replaced by normal table refreshes. Keep these
         // listeners on the table root so they survive every content swap.
         this.addRootListener('htmx:before:request', event => this.handleTableBeforeRequest(event));
@@ -598,6 +600,16 @@ export default () => ({
         this.stopLoading();
         this.pendingTableLayout = null;
         this.finishBackgroundRefresh();
+    },
+
+    // An answer that asks to sign in is no error to htmx, but nothing was loaded
+    // or saved. When the page stays, for its unsaved edits (noteAnswer in
+    // notifications.js), the table goes back to what it shows, as after an error.
+    handleSignInAnswer(event) {
+        if (!event.defaultPrevented || !sendsToSignIn(event.detail?.ctx)) return;
+        if (!this.tableRoot?.contains?.(event.target)) return;
+        this.handleTableResponseError(event);
+        restoreInlineEdit(event);
     },
 
     tableStateSnapshot() {
@@ -2688,7 +2700,7 @@ export default () => ({
         this.clearAllSelectionsFromTable();
     },
     handleBulkActionRequestFinished(event) {
-        if (!this.isSuccessfulHtmxRequest(event)) return;
+        if (!this.isSuccessfulHtmxRequest(event) || sendsToSignIn(event.detail.ctx)) return;
         const bulkActions = event.detail?.ctx?.sourceElement?.closest?.('.ir-table-bulk-actions');
         if (!bulkActions || bulkActions.closest?.('[data-table-root]') !== this.tableRoot) return;
         this.resetBulkActionSelections();

@@ -10,6 +10,8 @@ import { emulateVisibility, setHidden, streamConnected } from '../support/tabs';
 
 const PASSWORD = 'test-only-password';
 const WRITE_URL = '/members/note/write';
+// A form with an upload, above a table.
+const DESK_URL = '/members/note/desk';
 
 async function signIn(page: Page, who: 'ada' | 'bob', landing = /\/members\/note$/) {
   if (!page.url().includes('/members/login')) await page.goto('/members/login');
@@ -177,6 +179,53 @@ test.describe('Sessions', () => {
     await expect(modal.locator('input[name="Title"]')).toHaveValue('Groceries');
     expect(await save(page, modal)).toBe(200);
     await expect(noteTitled(page, 'Groceries')).toHaveCount(1);
+  });
+
+  // The answer that asks to sign in is no error to htmx, so the table took it
+  // for what it had asked for: it said it was sorted, kept a value nothing had
+  // stored, and dropped the selection of a bulk action that never ran.
+  test('a table whose user has to sign in again goes back to what it shows', async ({ page, context }) => {
+    await signIn(page, 'ada');
+    await page.goto(DESK_URL);
+    await waitForCoordinator(page, '#content form');
+    await page.locator('#content form input[name="Title"]').fill('Half a note');
+    const table = page.locator('[data-table-root]');
+    const topic = table.locator('tbody .ir-select-trigger');
+    const sort = table.getByRole('columnheader', { name: 'Title' }).getByRole('button', { name: 'Title' });
+    const sorted = table.getByText('Sorted by Title');
+    const selected = table.locator('[data-table-selection-bar]').getByRole('status');
+    const answered = async (route: string, act: () => Promise<void>) => {
+      const answer = page.waitForResponse(response => response.url().includes(route));
+      await act();
+      return (await answer).headers()['x-iridium-sign-in'];
+    };
+    const chooseEvents = async () => {
+      await topic.click();
+      await page.locator('[role="option"]', { hasText: 'Events' }).filter({ visible: true }).click();
+    };
+    const archive = () => table.getByRole('button', { name: 'Archive' }).click();
+    const noTopic = await topic.innerText();
+    await table.locator('tbody [data-table-select-row]').check();
+    await expect(selected).toHaveText('1 selected');
+    await endSession(context);
+
+    expect(await answered('/bulk-actions/archive', archive)).toBe('true');
+    await expect(signInMessage(page)).toBeVisible();
+    expect(await answered('/table/data', () => sort.click())).toBe('true');
+    expect(await answered('/inline/Topic/', chooseEvents)).toBe('true');
+    await expect(topic).toHaveText(noTopic);
+    await expect(sorted).toHaveCount(0);
+    await expect(page).toHaveURL(DESK_URL);
+    await expect(selected).toHaveText('1 selected');
+
+    // The same clicks work once the user has signed in again.
+    await signInFromTheMessage(page, /\/members\/note\/desk$/);
+    expect(await answered('/inline/Topic/', chooseEvents)).toBeUndefined();
+    await expect(topic).toHaveText(/Events/);
+    expect(await answered('/table/data', () => sort.click())).toBeUndefined();
+    await expect(sorted).toBeVisible();
+    expect(await answered('/bulk-actions/archive', archive)).toBeUndefined();
+    await expect(selected).toBeEmpty();
   });
 
   // A page made for one user must never act for the next.

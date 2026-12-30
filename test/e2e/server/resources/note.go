@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -14,6 +16,8 @@ import (
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 func init() {
@@ -44,6 +48,7 @@ func ResetNotes() {
 
 // NewNoteResource lists the notes in a table that asks for them again every
 // second, and writes one on another page. Either page writes one in a modal.
+// A third page, not in the sidebar, has a form with an upload above a table.
 func NewNoteResource() resource.IResource[Note] {
 	ResetNotes()
 	source := slicedriver.New(&notes, &notesMu)
@@ -75,5 +80,29 @@ func NewNoteResource() resource.IResource[Note] {
 			pages.NewPanelFormPage[Note]("write", "write", note("write-note")).
 				Title("Write a note").
 				HeaderActions(inModal("quick-note")),
+			pages.NewPanelFormPage[Note]("desk", "desk", form.New[Note](source).
+				ID("desk-note").
+				Operation(enum.FormOperationCreate.String()).
+				Schema(
+					fields.NewInput[Note]("Title").Required(),
+					fields.NewFileUpload[Note]("Body").Path("note_files"),
+				)).
+				Title("Desk").
+				NavHidden().
+				FooterWidgets(tablewidget.New("recent", table.New[Note](source).
+					ID("recent").
+					Columns(
+						columns.NewText[Note]("Title").Sortable(),
+						columns.NewSelect[Note]("Topic").
+							Options([]collections.Pair[string, string]{collections.Option("news", "News"), collections.Option("events", "Events")}).
+							AuthorizeUsing(func(*ctxtable.InlineEdit[Note]) bool { return true }).
+							UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[Note]) error {
+								ctx.Model.Topic = state
+								_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)
+								return err
+							}),
+					).
+					BulkActions(tableactions.NewBulkAction[Note]("archive").
+						Callback(func(*ctxtable.TableBulkAction[Note]) error { return nil })))),
 		)
 }
