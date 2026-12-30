@@ -1,6 +1,9 @@
 package resources
 
 import (
+	"github.com/a-h/templ"
+
+	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -50,4 +53,16 @@ func newTabsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 			pages.NewPanelTablePage[City]("filtered", "filtered", filtered).Title("Filtered").NavHidden(),
 			pages.NewCustomPanelPage("empty", "empty").Title("Empty").NavHidden(),
 		)
+}
+
+// newTabButtonsPage shows two strips of tab buttons with the same tabs.
+func newTabButtonsPage() pages.IPanelPage {
+	strip := blocks.NewTabButtonsConcrete().Options([]collections.Pair[string, string]{
+		{Key: "day", Value: "Day"},
+		{Key: "week", Value: "Week"},
+	})
+	return pages.NewCustomPanelPage("tab-buttons", "tab-buttons").
+		Title("Tab buttons").
+		NavHidden().
+		Content(templ.Join(strip.Component(), strip.Component()))
 }

@@ -77,3 +77,19 @@ test("a focused tab's ring fits inside the strip, which is no taller for it", as
   const [list, tab] = [await page.getByRole('tablist').boundingBox(), await first.boundingBox()];
   expect(list!.height - tab!.height).toBe(6);
 });
+
+// The strips kept their choice in the scope around them, so a tab chosen in
+// one was chosen in the other too.
+test('each strip of tab buttons keeps its own choice', async ({ page }) => {
+  await page.goto('/test/city/tab-buttons');
+  const strip = (index: number) => page.getByRole('tablist').nth(index);
+  const chosen = (index: number) => strip(index).getByRole('tab', { selected: true });
+
+  await strip(0).getByRole('tab', { name: 'Week' }).click();
+  await expect(chosen(0)).toHaveText(['Week']);
+  await expect(chosen(1)).toHaveCount(0);
+
+  await strip(1).getByRole('tab', { name: 'Day' }).click();
+  await expect(chosen(1)).toHaveText(['Day']);
+  await expect(chosen(0)).toHaveText(['Week']);
+});
