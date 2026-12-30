@@ -6985,4 +6985,10 @@ html[data-iridium-animation-mode="none"] {
   [data-page-room]::after {
     display: none !important;
   }
+  /* A table that breaks grows by the column header each sheet repeats. In a
+     flex column, the browser places its footer by the height from before that,
+     over the last rows. */
+  .ir-table-content-wrapper {
+    display: block;
+  }
 }

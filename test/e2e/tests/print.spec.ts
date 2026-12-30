@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures';
+import { test, expect, type Locator, type Page } from '../fixtures';
 
 /**
  * The panel is held to the window's height and scrolls inside itself. On paper
@@ -19,4 +19,44 @@ test('printing a panel page takes all of it, without the navigation', async ({ p
   expect(lastRow).toBeGreaterThan(400);
   expect(printed).toBeGreaterThanOrEqual(lastRow);
   await expect(page.locator('[data-sidebar] nav')).toBeHidden();
+});
+
+// Prints with a link put first in each part, and reads the links from the PDF:
+// the sheet each is on, and its place in points from the sheet's bottom.
+async function printMarked(page: Page, parts: Record<string, Locator>) {
+  for (const [name, part] of Object.entries(parts)) {
+    await part.evaluate((element, name) => {
+      const link = document.createElement('a');
+      link.href = `https://mark.test/${name}`;
+      link.textContent = name;
+      element.prepend(link);
+    }, name);
+  }
+  const pdf = (await page.pdf({ format: 'A5', landscape: true })).toString('latin1');
+  const objects = new Map(Array.from(pdf.matchAll(/(\d+) 0 obj\s*([\s\S]*?)endobj/g), match => [match[1], match[2]]));
+  const sheets = [...objects.values()].filter(object => /^<<\/Type \/Page\b/.test(object));
+  return sheets.flatMap((object, sheet) => {
+    const links = /\/Annots \[([^\]]*)\]/.exec(object)?.[1].match(/\d+(?= 0 R)/g) ?? [];
+    return links.map(id => {
+      const link = objects.get(id)!;
+      const [, bottom, , top] = /\/Rect \[([^\]]*)\]/.exec(link)![1].split(' ').map(Number);
+      return { name: /mark\.test\/(\w+)/.exec(link)?.[1], sheet, top, bottom };
+    });
+  });
+}
+
+// Every sheet repeats the column header, so a table is taller on paper than on
+// screen. Its footer was placed by the height on screen, over the last rows.
+test("a table over several sheets has its footer below its last row", async ({ page }) => {
+  await page.goto('/test/city?per_page=25');
+  const rows = page.locator('#content tr[data-row-id]');
+  await expect(rows).toHaveCount(15);
+  const marks = await printMarked(page, {
+    row: rows.last().locator('td').nth(1),
+    footer: page.locator('.ir-table-footer'),
+  });
+  const [row, footer] = ['row', 'footer'].map(name => marks.find(mark => mark.name === name)!);
+  expect(row.sheet, 'the table takes more than one sheet').toBeGreaterThan(0);
+  expect(footer.sheet).toBeGreaterThanOrEqual(row.sheet);
+  if (footer.sheet === row.sheet) expect(footer.top).toBeLessThanOrEqual(row.bottom);
 });
