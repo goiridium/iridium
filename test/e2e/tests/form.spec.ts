@@ -356,7 +356,8 @@ test.describe('Form - server-side validation', () => {
 
     await page.waitForSelector('.ir-validation-message-primary', { state: 'visible', timeout: 3_000 });
     const errText = await page.locator('.ir-validation-message-primary').first().textContent() ?? '';
-    expect(errText).toContain('Minimum number of characters: 2');
+    // The field has a maximum too, and one message for both.
+    expect(errText).toContain('Length must be between 2 and 100 characters');
   });
 
   test('a refused save moves focus to the first invalid field', async ({ page }) => {
