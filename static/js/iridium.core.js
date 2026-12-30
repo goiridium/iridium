@@ -1,7 +1,6 @@
 import 'htmx.org/dist/ext/hx-preload';
 import 'htmx.org/dist/ext/hx-alpine-compat';
 import 'htmx.org/dist/ext/hx-download';
-import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
 import sort from '@alpinejs/sort'
 import "./utils/general.js"
@@ -65,6 +64,7 @@ import { registerBadgePulse } from './utils/badge_pulse.js';
 import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { prepareDragCopies } from './utils/drag_copy.js';
 import { ignoreCancelledTransitions } from './utils/alpine_transitions.js';
+import { registerCollapse } from './utils/alpine_collapse.js';
 import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerPresses } from './utils/after_press.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
@@ -162,7 +162,7 @@ export function init(Alpine, htmx) {
 
     // Alpine
     window.Alpine = Alpine;
-    Alpine.plugin(collapse)
+    registerCollapse(Alpine)
     Alpine.plugin(focus)
     Alpine.plugin(sort)
     prepareDragCopies();
