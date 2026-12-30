@@ -103,7 +103,7 @@ var De = map[string]string{
 	"ui.size.terabytes":                     "%s TB",
 	"ui.number.decimal_separator":           ",",
 	"validation.file_extension_not_allowed": "Die Dateierweiterung %s ist nicht zulässig",
-	"validation.file_mime_not_allowed":      "Der MIME-Typ %s ist nicht zulässig",
+	"validation.file_mime_not_allowed":      "Der Inhalt der Datei hat nicht den erwarteten Typ: %s",
 	"validation.file_name_max_length":       "Der Dateiname überschreitet die maximal zulässige Länge (%d Zeichen)",
 
 	"errors.not_found":                     "Seite nicht gefunden",

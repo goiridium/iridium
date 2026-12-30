@@ -103,7 +103,7 @@ var Ar = map[string]string{
 	"ui.size.terabytes":                     "%s TB",
 	"ui.number.decimal_separator":           ".",
 	"validation.file_extension_not_allowed": "امتداد الملف %s غير مسموح به",
-	"validation.file_mime_not_allowed":      "نوع MIME للملف %s غير مسموح به",
+	"validation.file_mime_not_allowed":      "محتوى الملف ليس من النوع المتوقع: %s",
 	"validation.file_name_max_length":       "يتجاوز اسم الملف الحد الأقصى المسموح به (%d حرفًا)",
 
 	"errors.not_found":                     "الصفحة غير موجودة",

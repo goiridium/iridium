@@ -103,7 +103,7 @@ var Pt = map[string]string{
 	"ui.size.terabytes":                     "%s TB",
 	"ui.number.decimal_separator":           ",",
 	"validation.file_extension_not_allowed": "A extensão do arquivo %s não é permitida",
-	"validation.file_mime_not_allowed":      "O tipo MIME %s não é permitido",
+	"validation.file_mime_not_allowed":      "O conteúdo do arquivo não é do tipo esperado: %s",
 	"validation.file_name_max_length":       "O nome do arquivo excede o comprimento máximo permitido (%d caracteres)",
 
 	"errors.not_found":                     "Página não encontrada",

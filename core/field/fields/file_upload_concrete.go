@@ -342,7 +342,7 @@ func (i *FileUploadConcrete) perFileRules() []*rules.FileRule {
 		perFileRules = append(perFileRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
 	}
 	if len(i.AllowedMIMETypesArr) != 0 {
-		perFileRules = append(perFileRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
+		perFileRules = append(perFileRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr, i.AcceptLabelsArr...))
 	}
 	if len(i.AllowedExtensionsArr) != 0 {
 		perFileRules = append(perFileRules, rules.AllowedExtensions(i.AllowedExtensionsArr))

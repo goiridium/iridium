@@ -365,7 +365,7 @@ test.describe('File upload - server upload', () => {
     await setFilePondFiles(page, [makeTempFile('notes.png', 'only text')]);
 
     await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-error', { timeout: 10_000 });
-    await expect(status).toHaveText(/text\/plain.* is not allowed\s*$/);
+    await expect(status).toHaveText(/^\s*The file's content isn't of the expected type: \.jpg, \.png, \.gif\s*$/);
     await expect(box.locator('.filepond--assistant')).toHaveText(/notes\.png\s*$/);
     await expect(retry).toBeHidden();
     await item.getByRole('button', { name: 'Remove' }).click();

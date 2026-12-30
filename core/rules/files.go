@@ -121,15 +121,22 @@ func BlockedExtensions(extensions []string) *FileRule {
 // one of those generic names (plain text, XML, a zip archive, binary data)
 // must also have one of the declared type's usual extensions (.csv, .json,
 // .svg, .docx, .doc, ...): application/msword takes a .doc file but not a
-// program, and the xlsx type a .xlsx file but not any zip archive.
-func AllowedMIMETypes(mimeTypes []string) *FileRule {
+// program, and the xlsx type a .xlsx file but not any zip archive. The message
+// lists names, the words the user knows the types by, or their FileTypeNames
+// when it is given none.
+func AllowedMIMETypes(mimeTypes []string, names ...string) *FileRule {
 	return &FileRule{
 		PerFile: true,
 		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if !mimeTypeAllowed(f.GetMIMEType(), f.GetExtension(), mimeTypes) {
-					return NewValidationError(Message(ctx, "validation.file_mime_not_allowed", f.GetMIMEType()))
+				if mimeTypeAllowed(f.GetMIMEType(), f.GetExtension(), mimeTypes) {
+					continue
 				}
+				taken := names
+				if len(taken) == 0 {
+					taken = FileTypeNames(ctx, mimeTypes)
+				}
+				return NewValidationError(Message(ctx, "validation.file_mime_not_allowed", strings.Join(taken, ", ")))
 			}
 			return nil
 		},

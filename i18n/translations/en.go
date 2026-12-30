@@ -104,7 +104,7 @@ var En = map[string]string{
 	"ui.size.terabytes":                     "%s TB",
 	"ui.number.decimal_separator":           ".",
 	"validation.file_extension_not_allowed": "File extension %s is not allowed",
-	"validation.file_mime_not_allowed":      "File MIME type %s is not allowed",
+	"validation.file_mime_not_allowed":      "The file's content isn't of the expected type: %s",
 	"validation.file_name_max_length":       "File name exceeds maximum allowed length (%d characters)",
 
 	/* Errors */

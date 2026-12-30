@@ -103,7 +103,7 @@ var Ko = map[string]string{
 	"ui.size.terabytes":                     "%s TB",
 	"ui.number.decimal_separator":           ".",
 	"validation.file_extension_not_allowed": "파일 확장자 %s은(는) 허용되지 않습니다",
-	"validation.file_mime_not_allowed":      "파일 MIME 유형 %s은(는) 허용되지 않습니다",
+	"validation.file_mime_not_allowed":      "파일 내용이 다음 형식이 아닙니다: %s",
 	"validation.file_name_max_length":       "파일 이름이 허용된 최대 길이(%d자)를 초과했습니다",
 
 	"errors.not_found":                     "페이지를 찾을 수 없습니다",

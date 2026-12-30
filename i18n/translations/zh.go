@@ -103,7 +103,7 @@ var Zh = map[string]string{
 	"ui.size.terabytes":                     "%s TB",
 	"ui.number.decimal_separator":           ".",
 	"validation.file_extension_not_allowed": "不允许使用文件扩展名 %s",
-	"validation.file_mime_not_allowed":      "不允许使用文件 MIME 类型 %s",
+	"validation.file_mime_not_allowed":      "文件内容不是所需的类型：%s",
 	"validation.file_name_max_length":       "文件名超过允许的最大长度（%d 个字符）",
 
 	"errors.not_found":                     "找不到页面",

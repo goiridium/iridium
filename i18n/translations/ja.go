@@ -103,7 +103,7 @@ var Ja = map[string]string{
 	"ui.size.terabytes":                     "%s TB",
 	"ui.number.decimal_separator":           ".",
 	"validation.file_extension_not_allowed": "ファイル拡張子%sは許可されていません",
-	"validation.file_mime_not_allowed":      "MIMEタイプ%sは許可されていません",
+	"validation.file_mime_not_allowed":      "ファイルの内容が次の形式ではありません: %s",
 	"validation.file_name_max_length":       "ファイル名が許可された最大長（%d文字）を超えています",
 
 	"errors.not_found":                     "ページが見つかりません",

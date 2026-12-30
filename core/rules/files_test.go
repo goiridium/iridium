@@ -202,7 +202,17 @@ func TestAllowedMIMETypes(t *testing.T) {
 			testFile{mime: "application/octet-stream"},
 		})
 
-		assertRuleMessage(t, err, i18n.T("validation.file_mime_not_allowed", "application/octet-stream"))
+		assertRuleMessage(t, err, i18n.T("validation.file_mime_not_allowed", ".jpg"))
+	})
+
+	t.Run("names_every_type_it_takes", func(t *testing.T) {
+		types := []string{"image/*", "application/pdf", "text/csv", "text/plain", "application/zip", "application/json"}
+		refused := []FileRuleData{testFile{mime: "application/octet-stream"}}
+
+		err := runRule(t, AllowedMIMETypes(types), refused)
+		assertRuleMessage(t, err, i18n.T("validation.file_mime_not_allowed", "images, .pdf, .csv, .txt, .zip, .json"))
+		err = runRule(t, AllowedMIMETypes(types, "Pictures", "Documents"), refused)
+		assertRuleMessage(t, err, i18n.T("validation.file_mime_not_allowed", "Pictures, Documents"))
 	})
 }
 

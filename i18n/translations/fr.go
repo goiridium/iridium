@@ -103,7 +103,7 @@ var Fr = map[string]string{
 	"ui.size.terabytes":                     "%s To",
 	"ui.number.decimal_separator":           ",",
 	"validation.file_extension_not_allowed": "L’extension de fichier %s n’est pas autorisée",
-	"validation.file_mime_not_allowed":      "Le type MIME %s n’est pas autorisé",
+	"validation.file_mime_not_allowed":      "Le contenu du fichier n’est pas du type attendu : %s",
 	"validation.file_name_max_length":       "Le nom du fichier dépasse la longueur maximale autorisée (%d caractères)",
 
 	"errors.not_found":                     "Page introuvable",
