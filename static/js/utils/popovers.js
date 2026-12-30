@@ -4,6 +4,9 @@ export const CONFIRMATION_CANCELLED_EVENT = 'iridium:confirmation-cancelled';
 
 let globalCloseEventsRegistered = false;
 
+// createPopoverPointerDistanceCloser closes a popover once the mouse has gone
+// some way from it and its anchor. A mouse that has been on neither since the
+// popover opened, as when a key opened it, leaves it open.
 export function createPopoverPointerDistanceCloser({
     getAnchor,
     getPopover,
@@ -32,6 +35,7 @@ export function createPopoverPointerDistanceCloser({
 
     const start = () => {
         stop();
+        let entered = [getAnchor(), getPopover()].some(element => element?.matches?.(':hover'));
         pointerMoveHandler = (event) => {
             if (event.pointerType && event.pointerType !== 'mouse') return;
             if (!isOpen()) {
@@ -42,7 +46,11 @@ export function createPopoverPointerDistanceCloser({
 
             const anchor = getAnchor();
             const popover = getPopover();
-            if (containsTarget(anchor, event.target) || containsTarget(popover, event.target)) return;
+            if (containsTarget(anchor, event.target) || containsTarget(popover, event.target)) {
+                entered = true;
+                return;
+            }
+            if (!entered) return;
             // A field's tooltip opens in the document body, and the pointer
             // may be over it, far from the popover it was shown from.
             if (event.target?.closest?.('.ir-tooltip')) return;

@@ -113,18 +113,28 @@ func newDayFirstDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage 
 }
 
 // newDateFilterPage is a table with a date filter that takes typed dates, for
-// the cities founded since the one it is given.
+// the cities founded since the one it is given. Its Filters popup holds a
+// select and another date.
 func newDateFilterPage(source *gormdriver.GormDriver[City]) pages.IPanelPage {
-	source.WithFilter("Founded", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
-		since, err := time.Parse("02/01/2006", filter.Get())
-		if err != nil {
-			return query
-		}
-		return query.Where("founded >= ?", since)
-	})
+	for name, column := range map[string]string{"Founded": "founded", "Inspected": "inspected"} {
+		source.WithFilter(name, func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			since, err := time.Parse("02/01/2006", filter.Get())
+			if err != nil {
+				return query
+			}
+			return query.Where(column+" >= ?", since)
+		})
+	}
 	return pages.NewPanelTablePage[City]("date-filter", "date-filter", table.New[City](source).
 		Columns(columns.NewText[City]("Name")).
-		Filters(filters.NewTime[City]("Founded").DisplayFormat("d/m/Y").AllowInput().AboveTable())).
+		Filters(
+			filters.NewTime[City]("Founded").DisplayFormat("d/m/Y").AllowInput().AboveTable(),
+			filters.NewSelect[City]("Region").Options([]collections.Pair[string, string]{
+				{Key: "Edmonton", Value: "Edmonton"},
+				{Key: "Kamloops", Value: "Kamloops"},
+			}),
+			filters.NewTime[City]("Inspected").DisplayFormat("d/m/Y"),
+		)).
 		Title("Date filter").
 		NavHidden()
 }

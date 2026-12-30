@@ -134,3 +134,76 @@ test('Escape closes a menu one level at a time, each back to what opened it', as
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+// The mouse stays where it was left while a key opens something. The first
+// nudge of it closed what the key had opened.
+for (const { name, path, open, part } of [
+  {
+    name: 'a row menu', path: '/test/city/row-menu',
+    open: async (page: Page) => { await page.getByRole('button', { name: 'Row actions' }).first().focus(); await page.keyboard.press('Enter'); },
+    part: '.ir-table-context-menu',
+  },
+  {
+    name: 'a submenu', path: '/test/city/shortcuts',
+    open: async (page: Page) => { await page.locator('tbody tr[data-row-id]').nth(1).press('m'); },
+    part: '[data-submenu-panel][data-open]',
+  },
+  {
+    name: 'the user menu', path: '/modern/city',
+    open: async (page: Page) => { await page.locator('.ir-menu-button').first().press('Enter'); },
+    part: '.ir-menu-popover',
+  },
+  {
+    name: "a select's list", path: '/test/city/select-filters',
+    open: async (page: Page) => { await page.getByRole('combobox', { name: 'Region' }).press('Enter'); },
+    part: '[data-popover]:has([role="listbox"])',
+  },
+  {
+    name: 'a calendar', path: '/test/city/date-filter',
+    open: async (page: Page) => { await page.locator('input[data-name="Founded"]').press('ArrowDown'); },
+    part: '.flatpickr-calendar.open',
+  },
+  {
+    name: 'the Filters popup', path: '/test/city/date-filter',
+    open: async (page: Page) => { await page.locator('button[aria-label="Filters"]').press('Enter'); },
+    part: '.ir-filter-popover-content:has-text("Filters")',
+  },
+]) {
+  test(`${name} opened by a key stays until the mouse has been on it and left`, async ({ page }) => {
+    await page.goto(path);
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    await page.mouse.move(700, 650);
+    await open(page);
+    const opened = page.locator(part);
+    await expect(opened).toBeVisible();
+
+    await page.mouse.move(702, 650);
+    // Closing takes less than this.
+    await page.waitForTimeout(300);
+    await expect(opened).toBeVisible();
+
+    await opened.hover();
+    await page.mouse.move(700, 650);
+    await expect(opened).toBeHidden();
+  });
+}
+
+// A row's menu knew its row only until its button had opened it.
+test('a menu opened by a right click closes once the mouse has left its row', async ({ page }) => {
+  const trigger = await rowMenuTrigger(page);
+  const row = page.locator('table tbody tr').first();
+  const menu = page.locator('.ir-table-context-menu');
+  for (const before of ['a row whose button was not used', 'a row whose button was used']) {
+    await test.step(before, async () => {
+      await row.locator('td').first().click({ button: 'right' });
+      await expect(menu).toBeVisible();
+      // To the page's heading at once, over no other row.
+      await page.locator('[data-main] h1').hover();
+      await expect(menu).toHaveCount(0);
+    });
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+  }
+});

@@ -35,6 +35,7 @@ test('popover pointer distance keeps the trigger and panel as one safe region', 
         });
 
         closer.start();
+        pointerMove({ clientX: 45, clientY: 45, target: anchor });
         pointerMove({ clientX: 45, clientY: 45, target: {} });
         assert.equal(closed, 0);
 
@@ -56,9 +57,11 @@ test('popover pointer distance can pause while a nested popover is open', () => 
     };
 
     try {
+        const popover = elementAt(0, 20, 100, 100);
+        popover.matches = selector => selector === ':hover';
         const closer = createPopoverPointerDistanceCloser({
             getAnchor: () => elementAt(0, 0, 10, 10),
-            getPopover: () => elementAt(0, 20, 100, 100),
+            getPopover: () => popover,
             isOpen: () => true,
             close: () => { closed++; },
             shouldIgnore: () => ignored,
@@ -76,6 +79,50 @@ test('popover pointer distance can pause while a nested popover is open', () => 
     }
 });
 
+// A key opened the menu while the mouse rested elsewhere, and its first move
+// closed it.
+test('a mouse that has not been on a popover does not close it', () => {
+    let pointerMove;
+    let closed = 0;
+    let hovered = false;
+    const previousWindow = globalThis.window;
+    globalThis.window = {
+        addEventListener(_name, handler) { pointerMove = handler; },
+        removeEventListener() {},
+    };
+
+    try {
+        const anchor = elementAt(0, 0, 10, 10);
+        anchor.matches = selector => selector === ':hover' && hovered;
+        const popover = elementAt(0, 20, 100, 100);
+        const closer = createPopoverPointerDistanceCloser({
+            getAnchor: () => anchor,
+            getPopover: () => popover,
+            isOpen: () => true,
+            close: () => { closed++; },
+        });
+        const farAway = { clientX: 500, clientY: 500, target: {} };
+
+        closer.start();
+        pointerMove(farAway);
+        assert.equal(closed, 0);
+        pointerMove({ clientX: 50, clientY: 50, target: popover });
+        pointerMove(farAway);
+        assert.equal(closed, 1, 'it has been on it and left');
+
+        closer.start();
+        pointerMove(farAway);
+        assert.equal(closed, 1, 'opened again, it counts from there');
+
+        hovered = true;
+        closer.start();
+        pointerMove(farAway);
+        assert.equal(closed, 2, 'it was on the trigger, which it clicked');
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
 // A field's tooltip opens in the document body, and can reach far from the
 // popover it was shown from.
 test('popover pointer distance stays open while the pointer is over a tooltip', () => {
@@ -88,9 +135,11 @@ test('popover pointer distance stays open while the pointer is over a tooltip', 
     };
 
     try {
+        const popover = elementAt(0, 20, 100, 100);
+        popover.matches = selector => selector === ':hover';
         const closer = createPopoverPointerDistanceCloser({
             getAnchor: () => elementAt(0, 0, 10, 10),
-            getPopover: () => elementAt(0, 20, 100, 100),
+            getPopover: () => popover,
             isOpen: () => true,
             close: () => { closed++; },
         });
