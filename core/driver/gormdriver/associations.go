@@ -5,6 +5,7 @@ import (
 	sqldriver "database/sql/driver"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -50,11 +51,12 @@ func ownedRelationships(s *schema.Schema, relations []string) []*schema.Relation
 //   - belongs-to: the related row's changed columns, if the record still
 //     points at it. A changed key (a select) wins over a related row still
 //     loaded on the model, and a row with no key is not created.
-//   - has-one and has-many: a row without a key is created under the record,
-//     and refused if its text key stays empty; a row of the record is updated;
-//     a stored row that is gone is deleted.
-//     A row with the key of a row not under this record is refused, as GORM
-//     would move it here by its key.
+//   - has-one and has-many: a new row is created under the record, a row of
+//     the record is updated, and a stored row that is gone is deleted. A row
+//     is new when it has no key yet, or one that the app gives (a line's
+//     number, a code the user types) and no row of the record has. A key that
+//     is taken is refused, and so is one from the database that no row of the
+//     record has: that row was deleted, or is another record's.
 //   - many-to-many: the join rows follow the related keys; the related rows
 //     themselves are not edited.
 //
@@ -134,21 +136,25 @@ func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cu
 			return err
 		}
 		key := rowKey(ctx, rel.FieldSchema, row)
-		if key == "" {
-			err := tx.Omit(clause.Associations).Create(row.Addr().Interface()).Error
-			if err := refuseEmptyKey(tx, rel.FieldSchema, []reflect.Value{row}, false, err); err != nil {
-				return err
-			}
-			continue
-		}
 		before, ok := stored[key]
-		if !ok {
-			return fmt.Errorf("row %s is %w under this record", key, driver.ErrNotFound)
+		var err error
+		switch {
+		case ok && !kept[key]:
+			err = updateRow(tx, rel.FieldSchema, row, before, under)
+		case key != "" && kept[key]:
+			err = fmt.Errorf("two rows have the key %s", keyText(key))
+		case key != "" && givesKeys(rel.FieldSchema):
+			err = fmt.Errorf("row %s is %w under this record", keyText(key), driver.ErrNotFound)
+		default:
+			// An insert never takes a row that is there: the database refuses
+			// its key.
+			err = tx.Omit(clause.Associations).Create(row.Addr().Interface()).Error
+			err = refuseEmptyKey(tx, rel.FieldSchema, []reflect.Value{row}, false, err)
 		}
-		kept[key] = true
-		if err := updateRow(tx, rel.FieldSchema, row, before, under); err != nil {
+		if err != nil {
 			return err
 		}
+		kept[key] = true
 	}
 	for key, row := range stored {
 		if kept[key] {
@@ -229,7 +235,7 @@ func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditi
 		return result.Error
 	}
 	if result.RowsAffected != 1 {
-		return fmt.Errorf("row %s %w", rowKey(ctx, s, row), driver.ErrNotFound)
+		return fmt.Errorf("row %s %w", keyText(rowKey(ctx, s, row)), driver.ErrNotFound)
 	}
 	return nil
 }
@@ -289,12 +295,22 @@ func setOwner(ctx context.Context, rel *schema.Relationship, item, row reflect.V
 	return nil
 }
 
-// rowKey returns row's primary key as one string, or "" when it is zero.
+// givesKeys reports whether the database gives rows of s their keys, or a part
+// of them: it numbers them, or has a default for them.
+func givesKeys(s *schema.Schema) bool {
+	return slices.ContainsFunc(s.PrimaryFields, func(field *schema.Field) bool { return field.HasDefaultValue })
+}
+
+// rowKey returns row's primary key as one string, or "" when it is zero or
+// the database has yet to give its part.
 func rowKey(ctx context.Context, s *schema.Schema, row reflect.Value) string {
 	parts := make([]string, 0, len(s.PrimaryFields))
 	allZero := true
 	for _, field := range s.PrimaryFields {
 		value, zero := field.ValueOf(ctx, row)
+		if zero && field.HasDefaultValue {
+			return ""
+		}
 		if !zero {
 			allZero = false
 		}
@@ -304,6 +320,11 @@ func rowKey(ctx context.Context, s *schema.Schema, row reflect.Value) string {
 		return ""
 	}
 	return strings.Join(parts, "\x00")
+}
+
+// keyText is a row's key as an error shows it.
+func keyText(key string) string {
+	return strings.ReplaceAll(key, "\x00", ", ")
 }
 
 // sameKey compares a key with a foreign key, which may be held as a pointer
