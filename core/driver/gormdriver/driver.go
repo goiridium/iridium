@@ -762,9 +762,10 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 			if idFieldName != "" {
 				query = query.Omit(idFieldName)
 			}
+			lookup := d.applyScope(tx.Model(&zero)).Where(d.keyIs(id))
 			// The hooks may change the record, so they get a copy.
 			record := *item
-			if err := updateRecord(tx, query.Where(d.keyIs(id)), id, reflect.ValueOf(&record).Elem(), reflect.ValueOf(&stored).Elem(), owned); err != nil {
+			if err := updateRecord(tx, query.Where(d.keyIs(id)), lookup, id, reflect.ValueOf(&record).Elem(), reflect.ValueOf(&stored).Elem(), owned); err != nil {
 				return err
 			}
 		}

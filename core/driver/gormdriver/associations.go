@@ -232,15 +232,14 @@ func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditi
 		// A hook may change any column, so all of them are saved.
 		changed = []string{"*"}
 	}
-	query := tx.Model(row.Addr().Interface()).Select(changed).Omit(clause.Associations)
+	query, lookup := tx.Model(row.Addr().Interface()), tx.Where(before.Addr().Interface(), primaryKeys(s)...)
 	if len(conditions) > 0 {
-		query = query.Where(clause.And(conditions...))
+		query, lookup = query.Where(clause.And(conditions...)), lookup.Where(clause.And(conditions...))
 	}
-	result := query.Updates(row.Addr().Interface())
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected != 1 {
+	result := query.Select(changed).Omit(clause.Associations).Updates(row.Addr().Interface())
+	if found, err := updated(result, lookup, row.Type()); err != nil {
+		return err
+	} else if !found {
 		return fmt.Errorf("row %s %w", keyText(rowKey(ctx, s, row)), driver.ErrNotFound)
 	}
 	return nil
@@ -326,6 +325,15 @@ func rowKey(ctx context.Context, s *schema.Schema, row reflect.Value) string {
 		return ""
 	}
 	return strings.Join(parts, "\x00")
+}
+
+// primaryKeys are the fields of s's key, as a condition on a struct names them.
+func primaryKeys(s *schema.Schema) []any {
+	names := make([]any, len(s.PrimaryFields))
+	for i, field := range s.PrimaryFields {
+		names[i] = field.Name
+	}
+	return names
 }
 
 // keyText is a row's key as an error shows it.
