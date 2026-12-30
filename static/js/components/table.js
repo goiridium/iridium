@@ -243,6 +243,8 @@ export default () => ({
     pendingTableLayout: null,
     // The control that had focus when a reload began (releaseTableFocus).
     pendingTableFocus: null,
+    // How far the table was scrolled sideways before a reload's swap.
+    pendingScrollLeft: 0,
     _widthObserver: null,
     _observedTableWidth: null,
     _columnPadding: {},
@@ -537,6 +539,7 @@ export default () => ({
         const generation = Number.parseInt(rawGeneration, 10);
         if (!Number.isFinite(generation) || generation < 1) {
             this.releaseTableFocus(ctx?.target);
+            this.noteSidewaysScroll(ctx?.target);
             return;
         }
 
@@ -551,6 +554,7 @@ export default () => ({
             this.applyPendingTableLayoutToSwap(event.detail?.tasks, generation);
         }
         this.releaseTableFocus(ctx?.target);
+        this.noteSidewaysScroll(ctx?.target);
     },
 
     // A reload replaces the table's content, and with it the pager button the
@@ -579,7 +583,26 @@ export default () => ({
         }
     },
 
+    // A reload replaces the element that scrolls the table sideways, so a
+    // reader who sorted by a column on the right was taken back to the first
+    // one. The new element starts where the old one was.
+    noteSidewaysScroll(target) {
+        if (typeof target === 'string') target = document.querySelector(target);
+        if (target?.id !== `table-content-${this.feId}`) return;
+        this.pendingScrollLeft = target.querySelector('.ir-table-scroll-wrapper')?.scrollLeft || 0;
+    },
+
+    restoreSidewaysScroll() {
+        const left = this.pendingScrollLeft;
+        this.pendingScrollLeft = 0;
+        if (!left) return;
+        const wrapper = document.getElementById(`table-content-${this.feId}`)?.querySelector('.ir-table-scroll-wrapper');
+        if (wrapper) wrapper.scrollLeft = left;
+    },
+
     handleTableAfterSettle(event) {
+        // Before the browser paints the new content.
+        this.restoreSidewaysScroll();
         if (this.consumeManagedTableSettle(event.target)) {
             // Rows that loaded, and a live refresh, put the reader back in the
             // task that swapped them in. A tick later the browser could have

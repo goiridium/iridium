@@ -126,6 +126,37 @@ test('a column wider than the room left scrolls the table sideways', async ({ pa
   expect(at.columns.Region).toBeLessThan(120);
 });
 
+// A reload replaces the element that scrolls. The table went back to its first
+// column, and the column the reader had just sorted by was out of sight.
+test('a sort leaves a table that is scrolled sideways where it was', async ({ page }) => {
+  await gotoWidths(page, '?widths_col_widths=Name%3A1600');
+  const area = page.locator('.ir-table-scroll-wrapper');
+  const end = await area.evaluate(element => {
+    element.scrollLeft = element.scrollWidth;
+    return element.scrollLeft;
+  });
+  expect(end, 'the table scrolls sideways').toBeGreaterThan(300);
+
+  // The scroll position of every frame from here on.
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    (window as any).__sideways = seen;
+    const tick = () => {
+      const element = document.querySelector('.ir-table-scroll-wrapper');
+      if (element) seen.push(Math.round(element.scrollLeft));
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const first = (await layout(page)).firstRow;
+  await page.locator('th[data-col-key="Population"] [data-sort-col]').click();
+  await expect.poll(async () => (await layout(page)).firstRow, 'sorted by population').not.toBe(first);
+  await page.waitForTimeout(300);
+
+  const seen = await page.evaluate(() => (window as any).__sideways as number[]);
+  expect([...new Set(seen)], 'where the table was in every frame').toEqual([Math.round(end)]);
+});
+
 test('a dragged divider stays under the pointer and the other columns take up the change', async ({ page }) => {
   await gotoWidths(page);
   const before = await layout(page);
