@@ -1952,15 +1952,19 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 	if lifecycle == nil || result == nil {
 		return nil, errors.New("form state lifecycle is unavailable")
 	}
-	// Hooks are allowed to derive state after the first resolution. Ensure the
-	// final HTML and the sealed contract describe that same generation. A
+	// Hooks are allowed to derive state after result was resolved, and one that
+	// then reads the model (FormModel) has had the form resolved again. Ensure
+	// the final HTML and the sealed contract describe the draft as it is now. A
 	// response that keeps the form as it is renders no fields, and keeps the
 	// contract.
-	if !preserveContract && lifecycle.State.Generation() != lifecycle.resolvedGeneration {
+	if !preserveContract && (lifecycle.State.Generation() != lifecycle.resolvedGeneration || result != lifecycle.currentResults) {
 		touched := result.TouchedFields
 		result = lifecycle.resolveForm()
 		result.TouchedFields = touched
 		if concrete != nil {
+			for _, resolved := range result.Fields {
+				fieldutil.ConstrainColumnSpans(concrete.GridColumnsMap, resolved)
+			}
 			concrete.FieldsArr = result.Fields
 		}
 		if !result.AllValidationPassed {
