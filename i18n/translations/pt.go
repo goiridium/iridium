@@ -295,6 +295,7 @@ var Pt = map[string]string{
 	"ui.confirm.record_invalid_message": "Este registro não é mais válido e não pode mais ser editado. O formulário será fechado.",
 	"ui.form.unsaved_changes_title":     "Alterações não salvas",
 	"ui.form.unsaved_changes_message":   "Você tem alterações não salvas. Sair sem salvar?",
+	"ui.form.saving_after_uploads":      "Será salvo quando os envios terminarem",
 	"ui.file.network_error":             "Ocorreu um erro de rede",
 	"ui.file.server_error":              "Erro do servidor",
 	"ui.file.not_uploaded":              "Este arquivo não foi enviado. Tente novamente ou remova-o.",

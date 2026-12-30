@@ -760,6 +760,16 @@ export function createFormStateCoordinator(form) {
             }
         },
 
+        // Tells the form's component that a save waits for uploads, or no
+        // longer does. The time stays on the form for a component that Alpine
+        // sets up meanwhile.
+        noteUploadsWait(waiting) {
+            if (waiting) form.__iridiumUploadsWaitSince = Date.now();
+            else if (form.__iridiumUploadsWaitSince) delete form.__iridiumUploadsWaitSince;
+            else return;
+            form.dispatchEvent?.(new CustomEvent('iridium:form-uploads-wait'));
+        },
+
         clearQueuedSubmit() {
             this.submitAwaitingUploads = false;
             this.markQueuedSubmit();
@@ -1250,10 +1260,12 @@ export function createFormStateCoordinator(form) {
             this.pendingIntent = null;
             const run = () => {
                 this.pendingDispatch = false;
+                this.noteUploadsWait(false);
                 this.dispatchIntent(intent);
             };
             if (intent.kind === 'submit') {
                 this.pendingDispatch = true;
+                if (form.__iridiumPendingUploads?.size) this.noteUploadsWait(true);
                 waitForFormStateUploads(form).then(run, () => run());
                 return;
             }
@@ -1328,6 +1340,9 @@ export function createFormStateCoordinator(form) {
             const uploading = intent.kind === 'submit' && (form.__iridiumPendingUploads?.size || 0) > 0;
             if (!this.active && !uploading && !this.freshDraftWait) return;
             event.preventDefault?.();
+            // A save that waits for uploads sends the form as it is by then,
+            // so pressing Submit again asks for nothing more.
+            if (intent.kind === 'submit' && this.pendingDispatch) return;
             this.queueIntent(intent);
             if (!this.active) this.dispatchPending();
         },
@@ -1423,6 +1438,7 @@ export function createFormStateCoordinator(form) {
             this.listeners = [];
             delete form.__iridiumFormStateCommands;
             delete form.__iridiumPendingUploads;
+            delete form.__iridiumUploadsWaitSince;
             delete form.__iridiumFormStateTouchedStable;
             delete form.__iridiumFormStateRecovery;
             delete form.__iridiumFormStateCoordinator;

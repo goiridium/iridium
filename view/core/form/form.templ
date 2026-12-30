@@ -78,6 +78,7 @@ templ (cf *Form) Component() {
       { csp.HTMXNonceAttrs(ctx)... }
       enctype="multipart/form-data"
       x-data={ fmt.Sprintf("global_form(%s, %s, %t)", touchedJSON, recordChangeJSON, cf.WarnOnUnsavedChangesBool) }
+      :aria-busy="isBusy()"
 	      data-syncable
 	      data-iridium-state-revision={ fmt.Sprint(cf.StateRevision) }
 	      data-iridium-state-draft={ cf.StateDraftIDStr }
@@ -128,6 +129,10 @@ templ (cf *Form) Component() {
                   <div data-form-footer-action-group>
 
                   </div>
+
+                  if !cf.DisabledBool {
+                      @blocks.SubmitNotice()
+                  }
 
                   <!-- Right-aligned actions (primary submit, save, etc.) -->
                   <div data-form-footer-action-group>

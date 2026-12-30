@@ -299,6 +299,7 @@ var En = map[string]string{
 	"ui.confirm.record_invalid_message": "This record is no longer valid and can no longer be edited. The form will be closed.",
 	"ui.form.unsaved_changes_title":     "Unsaved changes",
 	"ui.form.unsaved_changes_message":   "You have unsaved changes. Leave without saving?",
+	"ui.form.saving_after_uploads":      "Saving when the uploads finish",
 	"ui.file.network_error":             "Network error occurred",
 	"ui.file.server_error":              "Server error",
 	"ui.file.not_uploaded":              "This file didn't upload. Try again or remove it.",

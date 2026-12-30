@@ -169,7 +169,12 @@ func TestWizardMarkersOpenStepsFromTheMouseAndKeyboard(t *testing.T) {
 func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
 	submit := func(definition *form.FormDefinitionResolvable[wizardRenderModel]) (string, bool) {
 		t.Helper()
-		button := renderWizardForm(t, definition).Find(".ir-wizard-btn-submit")
+		doc := renderWizardForm(t, definition)
+		button := doc.Find(".ir-wizard-btn-submit")
+		// Beside it, the form says that a save waits for uploads.
+		if notices := doc.Find(`.ir-wizard-footer > [role="status"]`).Length(); notices != button.Length() {
+			t.Errorf("the footer has %d places for a notice beside %d submits", notices, button.Length())
+		}
 		return strings.TrimSpace(button.Text()), button.Length() == 1
 	}
 	if text, shown := submit(form.New[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps())); !shown || text != "Create city" {

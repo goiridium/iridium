@@ -1117,3 +1117,51 @@ test('a save that does not settle clean does not stop tracking synthetic edits',
         harness.restore();
     }
 });
+
+// While a save waited for uploads, Submit looked as if it had done nothing.
+test('a form says that a save waits for uploads, once it has for a second', t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+    const { component, form, formListeners, init, restore } = unsavedChangesHarness({ warn: false });
+    const note = since => {
+        form.__iridiumUploadsWaitSince = since;
+        formListeners.get('iridium:form-uploads-wait')();
+    };
+    const said = () => [component.submitNotice, component.isBusy()];
+    try {
+        init();
+        note(Date.now());
+        t.mock.timers.tick(999);
+        assert.deepEqual(said(), ['', false]);
+        t.mock.timers.tick(1);
+        assert.deepEqual(said(), ['ui.form.saving_after_uploads', true]);
+        note(undefined);
+        assert.deepEqual(said(), ['', false]);
+
+        // A wait that is over sooner shows nothing.
+        note(Date.now());
+        t.mock.timers.tick(500);
+        note(undefined);
+        t.mock.timers.tick(5000);
+        assert.deepEqual(said(), ['', false]);
+    } finally {
+        restore();
+    }
+});
+
+// Alpine sets the component up again when a live answer changes its x-data.
+test('a form set up again while a save waits for uploads still says so', t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+    const { component, form, init, restore } = unsavedChangesHarness({ warn: false });
+    try {
+        form.__iridiumUploadsWaitSince = Date.now();
+        t.mock.timers.tick(700);
+        init();
+        t.mock.timers.tick(300);
+        assert.equal(component.isBusy(), true);
+        component.destroy();
+        t.mock.timers.tick(5000);
+        assert.equal(component.isBusy(), true, 'a component that is gone changes no more');
+    } finally {
+        restore();
+    }
+});

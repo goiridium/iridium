@@ -295,6 +295,7 @@ var Ar = map[string]string{
 	"ui.confirm.record_invalid_message": "لم يعد هذا السجل صالحًا ولا يمكن تحريره بعد الآن. سيتم إغلاق النموذج.",
 	"ui.form.unsaved_changes_title":     "تغييرات غير محفوظة",
 	"ui.form.unsaved_changes_message":   "لديك تغييرات غير محفوظة. هل تريد المغادرة دون حفظ؟",
+	"ui.form.saving_after_uploads":      "سيتم الحفظ عند اكتمال رفع الملفات",
 	"ui.file.network_error":             "حدث خطأ في الشبكة",
 	"ui.file.server_error":              "خطأ في الخادم",
 	"ui.file.not_uploaded":              "لم يُرفع هذا الملف. حاول مرة أخرى أو أزِله.",

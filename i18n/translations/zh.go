@@ -295,6 +295,7 @@ var Zh = map[string]string{
 	"ui.confirm.record_invalid_message": "此记录已失效，无法再编辑。表单将被关闭。",
 	"ui.form.unsaved_changes_title":     "未保存的更改",
 	"ui.form.unsaved_changes_message":   "您有未保存的更改。要不保存就离开吗？",
+	"ui.form.saving_after_uploads":      "上传完成后将自动保存",
 	"ui.file.network_error":             "发生网络错误",
 	"ui.file.server_error":              "服务器错误",
 	"ui.file.not_uploaded":              "此文件未上传成功。请重试或将其移除。",

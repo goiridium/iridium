@@ -10,7 +10,8 @@ import (
 )
 
 // getWizardForm is a guided three-step wizard on a create form that keeps
-// its own footer and names its submit, as a form usually does.
+// its own footer and names its submit, as a form usually does. Its last step
+// takes a file, for the spec that has a save wait for an upload.
 func getWizardForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		SubmitLabel("Create city").
@@ -21,7 +22,10 @@ func getWizardForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 				wizard.NewWizardStep[City]("Location").Label("Location").
 					Schema(fields.NewInput[City]("Region")),
 				wizard.NewWizardStep[City]("Details").Label("Details").
-					Schema(fields.NewInput[City]("Description")),
+					Schema(
+						fields.NewInput[City]("Description"),
+						fields.NewFileUpload[City]("Logo").Path("city_logos"),
+					),
 			),
 		).
 		Action(func(ctx *ctxform.FormSubmit[City]) error {

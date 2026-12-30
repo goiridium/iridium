@@ -112,6 +112,9 @@ templ (w *Wizard) Component() {
             >
                 { backLabel }
             </button>
+            if showSubmit {
+                @blocks.SubmitNotice()
+            }
             <button
                 type="button"
                 class="ir-wizard-btn ir-wizard-btn-next"

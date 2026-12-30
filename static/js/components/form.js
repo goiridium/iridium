@@ -1,3 +1,8 @@
+import { t } from '../utils/i18n.js';
+
+// How long a save waits for uploads before the form says so.
+const uploadsNoticeDelay = 1000;
+
 export function appendFormConfirmation(form, formData) {
     if (form.dataset.iridiumConfirmation !== 'confirmed') return;
 
@@ -182,6 +187,10 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     _savePending: false,
     _localEditGeneration: 0,
     _savedFormHandler: null,
+    // What the form says beside its submit button.
+    submitNotice: '',
+    _uploadsWaitHandler: null,
+    _uploadsNoticeTimer: null,
 
     markTouched(name) {
         if (!name) return;
@@ -291,9 +300,32 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this._submitInFlight = false;
     },
 
+    // Says that a save waits for uploads, once it has for a while. The form's
+    // state (form_state.js) keeps the time it began to on the form.
+    followUploadsWait() {
+        clearTimeout(this._uploadsNoticeTimer);
+        const since = this.$el.__iridiumUploadsWaitSince;
+        if (!since) {
+            this.submitNotice = '';
+            return;
+        }
+        this._uploadsNoticeTimer = setTimeout(() => {
+            this.submitNotice = t('ui.form.saving_after_uploads');
+        }, since + uploadsNoticeDelay - Date.now());
+    },
+
+    isBusy() {
+        return this.submitNotice !== '';
+    },
+
     init() {
         this._localEditGeneration = 0;
         touchedFields.forEach(name => this.markTouched(name));
+
+        this._uploadsWaitHandler = () => this.followUploadsWait();
+        this.$el.addEventListener('iridium:form-uploads-wait', this._uploadsWaitHandler);
+        // Alpine can set the component up again while a save waits.
+        this.followUploadsWait();
 
         this._submitBeforeRequestHandler = event => this.setSubmitInFlight(event);
         this._submitAfterRequestHandler = event => this.clearSubmitInFlight(event);
@@ -441,6 +473,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             document.body.removeEventListener(`record-deleted-${this.$el.id}`, this.recordDeleteHandler);
             document.body.removeEventListener(`record-invalid-${this.$el.id}`, this.recordInvalidHandler);
         }
+        clearTimeout(this._uploadsNoticeTimer);
+        if (this._uploadsWaitHandler) this.$el.removeEventListener?.('iridium:form-uploads-wait', this._uploadsWaitHandler);
         if (this._focusoutHandler) this.$el.removeEventListener?.('focusout', this._focusoutHandler, true);
         if (this._submitBeforeRequestHandler) this.$el.removeEventListener?.('htmx:before:request', this._submitBeforeRequestHandler);
         if (this._submitAfterRequestHandler) this.$el.removeEventListener?.('htmx:finally:request', this._submitAfterRequestHandler);
@@ -456,6 +490,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this.recordChangeHandler = null;
         this.recordDeleteHandler = null;
         this.recordInvalidHandler = null;
+        this._uploadsWaitHandler = null;
+        this._uploadsNoticeTimer = null;
         this._submitInFlight = false;
         this._submitBeforeRequestHandler = null;
         this._submitAfterRequestHandler = null;

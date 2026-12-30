@@ -295,6 +295,7 @@ var Ja = map[string]string{
 	"ui.confirm.record_invalid_message": "このレコードは無効になり、編集できなくなりました。フォームが閉じられます。",
 	"ui.form.unsaved_changes_title":     "未保存の変更",
 	"ui.form.unsaved_changes_message":   "未保存の変更があります。保存せずに移動しますか？",
+	"ui.form.saving_after_uploads":      "アップロードが終わり次第保存します",
 	"ui.file.network_error":             "ネットワークエラーが発生しました",
 	"ui.file.server_error":              "サーバーエラー",
 	"ui.file.not_uploaded":              "このファイルはアップロードされませんでした。もう一度お試しいただくか、削除してください。",

@@ -295,6 +295,7 @@ var Ko = map[string]string{
 	"ui.confirm.record_invalid_message": "이 레코드는 더 이상 유효하지 않으며 편집할 수 없습니다. 양식이 닫힙니다.",
 	"ui.form.unsaved_changes_title":     "저장하지 않은 변경 사항",
 	"ui.form.unsaved_changes_message":   "저장하지 않은 변경 사항이 있습니다. 저장하지 않고 나가시겠습니까?",
+	"ui.form.saving_after_uploads":      "업로드가 끝나면 저장됩니다",
 	"ui.file.network_error":             "네트워크 오류가 발생했습니다",
 	"ui.file.server_error":              "서버 오류",
 	"ui.file.not_uploaded":              "이 파일이 업로드되지 않았습니다. 다시 시도하거나 제거하세요.",

@@ -1,4 +1,4 @@
-import { test, expect, Page, e2eFilesRoot, e2eTempPath } from '../fixtures';
+import { test, expect, Locator, Page, e2eFilesRoot, e2eTempPath } from '../fixtures';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
@@ -605,6 +605,122 @@ test.describe('File upload - field configuration', () => {
     const container = page.locator('[x-data="global_file_upload"]').first();
     const maxFiles = await container.getAttribute('data-max-files');
     expect(maxFiles).toBe('1');
+  });
+});
+
+// -----------------------------------------------------------------------
+// A save that waits for uploads
+// -----------------------------------------------------------------------
+
+test.describe('File upload - a save that waits', () => {
+  const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'Saving when the uploads finish' });
+
+  /** Has a file under way in the form's first upload field, until release() is called. */
+  async function holdUpload(page: Page, file: string) {
+    const uploads = await holdUploads(page);
+    await setFilePondFiles(page, [file]);
+    await expect.poll(uploads.sent).toBe(1);
+    return uploads;
+  }
+
+  const places = (page: Page) => page
+    .locator('form, [data-form-footer], .ir-wizard-footer, .ir-wizard-btn, form button[type="submit"]')
+    .evaluateAll(parts => parts.map(part => {
+      const { x, y, width, height } = part.getBoundingClientRect();
+      return [part.className, x, y, width, height];
+    }));
+
+  /** Presses Submit, and expects to be told beside it, a second later, that the save waits. */
+  async function expectNotice(page: Page, submit: Locator) {
+    await submit.scrollIntoViewIfNeeded();
+    const before = await places(page);
+    await submit.evaluate(button => {
+      const said = button.closest('form')!.querySelector('[role="status"]')!;
+      (window as any).noticeDelay = new Promise(resolve => {
+        button.addEventListener('click', () => {
+          const pressed = performance.now();
+          new MutationObserver(() => resolve(performance.now() - pressed)).observe(said, { childList: true, subtree: true });
+        }, { once: true });
+      });
+    });
+    await submit.click();
+    await expect(notice(page)).toBeVisible();
+    expect(await page.evaluate(() => (window as any).noticeDelay)).toBeGreaterThan(990);
+    await expect(submit.locator('xpath=ancestor::form')).toHaveAttribute('aria-busy', 'true');
+
+    expect(await places(page)).toEqual(before);
+    const text = await notice(page).evaluate(said => {
+      const range = document.createRange();
+      range.selectNodeContents(said);
+      const { left, right, top, bottom } = range.getBoundingClientRect();
+      return { left, right, middle: (top + bottom) / 2, height: bottom - top };
+    });
+    const button = (await submit.boundingBox())!;
+    expect(text.right).toBeLessThan(button.x);
+    expect(text.left).toBeGreaterThan(0);
+    expect(Math.abs(text.middle - (button.y + button.height / 2))).toBeLessThan(1);
+    expect(text.height).toBeLessThanOrEqual(button.height);
+  }
+
+  // Submit looked as if it had done nothing until the uploads were done.
+  for (const width of [1280, 390]) {
+    test(`the form says so beside Submit, and moves nothing, at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await gotoCreateForm(page);
+      await page.getByLabel('Name', { exact: true }).fill('Waiting');
+      const saves = countSaves(page);
+      const uploads = await holdUpload(page, makeTempPng(`waited-for-${width}.png`));
+      const submit = page.locator('form button[type="submit"]').first();
+      await expectNotice(page, submit);
+
+      await submit.click();
+      const saved = waitForSave(page);
+      uploads.release();
+      expect((await saved).status()).toBe(200);
+      await expect(notice(page)).toHaveCount(0);
+      await expect(page.locator('form[aria-busy]')).toHaveCount(0);
+      expect(saves()).toBe(1);
+    });
+
+    test(`a wizard says so beside its own Submit, at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/test/city/wizard');
+      await page.waitForSelector('.filepond--root', { state: 'attached', timeout: 10_000 });
+      const next = page.locator('.ir-wizard-btn-next');
+      await next.click();
+      await next.click();
+      const uploads = await holdUpload(page, makeTempPng(`waited-for-in-steps-${width}.png`));
+      await expectNotice(page, page.locator('.ir-wizard-btn-submit'));
+
+      const saved = waitForSave(page);
+      uploads.release();
+      expect((await saved).status()).toBe(200);
+      await expect(notice(page)).toHaveCount(0);
+    });
+  }
+
+  // The server's form has neither the text nor the mark.
+  test('a live answer leaves what the form says', async ({ page }) => {
+    await page.goto('/test/album/1/picky');
+    await page.waitForSelector('.filepond--root', { timeout: 10_000 });
+    const uploads = await holdUpload(page, makeTempPng('waited-for-live.png'));
+    await page.locator('form button[type="submit"]').first().click();
+    await expect(notice(page)).toBeVisible();
+
+    const answered = page.waitForResponse(r => r.url().includes('/form/') && r.request().method() === 'POST' && !r.url().includes('/form/upload'));
+    const title = page.getByLabel('Title', { exact: true });
+    await title.fill('Keepsakes');
+    await title.blur();
+    expect((await answered).status()).toBe(200);
+    await expect(page.locator('form').first()).toHaveAttribute('data-iridium-state-revision', '2');
+    await page.waitForTimeout(300);
+    await expect(notice(page)).toBeVisible();
+    await expect(page.locator('form').first()).toHaveAttribute('aria-busy', 'true');
+
+    const saved = waitForSave(page);
+    uploads.release();
+    expect((await saved).status()).toBe(200);
+    await expect(notice(page)).toHaveCount(0);
   });
 });
 

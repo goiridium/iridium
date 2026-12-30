@@ -475,6 +475,21 @@ html[data-iridium-animation-mode="none"] {
   [data-form-footer-action-group] {
     @apply flex items-center gap-3;
   }
+
+  /* What a form says beside its submit. It fills the room that the buttons
+     leave, and its text takes none of its own, so nothing moves when it
+     comes. In little room, as beside a wizard's buttons on a phone, the text
+     is smaller. */
+  .ir-submit-notice {
+    @apply flex flex-1 items-center justify-end self-stretch pe-3 text-end text-sm leading-tight text-muted-foreground;
+    container: ir-submit-notice / size;
+  }
+
+  @container ir-submit-notice (width < 12rem) {
+    .ir-submit-notice > span {
+      @apply text-xs leading-tight;
+    }
+  }
 }
 
 @layer components {

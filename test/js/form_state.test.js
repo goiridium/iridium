@@ -755,6 +755,56 @@ test('a waiting submit also waits for an upload begun while it waits', async () 
     }
 });
 
+// Each press of Submit while a save waited was a save of its own, sent once
+// the first one was over.
+test('pressing Submit again while a save waits for uploads asks for no other save', async () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const form = formWith(state, input('Name', 'value'));
+    form.getAttribute = name => name === 'hx-post' ? '/save' : null;
+    const waits = [];
+    form.dispatchEvent = event => {
+        if (event.type === 'iridium:form-uploads-wait') waits.push(Boolean(form.__iridiumUploadsWaitSince));
+    };
+    const coordinator = createFormStateCoordinator(form);
+    const release = beginFormStateUpload(form);
+    const submit = () => ({
+        detail: {
+            ctx: {
+                sourceElement: form,
+                sourceEvent: { type: 'submit' },
+                request: { body: new FormData(), method: 'POST' },
+                target: form,
+            },
+        },
+        preventDefault() { this.prevented = true; },
+    });
+    let saves = 0;
+    const previousHtmx = globalThis.htmx;
+    globalThis.htmx = {
+        ajax: async () => {
+            saves += 1;
+            const request = submit();
+            coordinator.onBeforeRequest(request);
+            coordinator.onFinallyRequest(request);
+        },
+    };
+    try {
+        const [first, second] = [submit(), submit()];
+        coordinator.onConfigRequest(first);
+        coordinator.onConfigRequest(second);
+        assert.deepEqual([first.prevented, second.prevented, saves], [true, true, 0]);
+        assert.deepEqual(waits, [true]);
+
+        release();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(saves, 1);
+        assert.deepEqual(waits, [true, false]);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        coordinator.destroy();
+    }
+});
+
 test('repeater structural triggers never enter the complete submission', () => {
     const state = input('_iridium_state', 'token', { type: 'hidden' });
     const trigger = input('Items', '', { type: 'hidden', dataset: { iridiumStructuralTrigger: 'repeater' } });
