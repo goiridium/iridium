@@ -696,6 +696,48 @@ test.describe('An infinite table whose scrollbar covers every row, with the rest
     }
   });
 
+  // The column header covers the top of the rows. Going up, the active row and
+  // a focused control stopped behind it, where the reader can't see them.
+  for (const [state, selecting] of [['', false], [', with rows selected', true]] as const) {
+    test(`going up by the keyboard stops below the column header${state}`, async ({ page }) => {
+      const requests = await openTable(page, LONG_SELECT);
+      const boxes = scrollArea(page).locator('[data-table-select-row]');
+      if (selecting) {
+        await boxes.nth(1).check();
+        await expect(page.locator('[data-table-root]').getByText('1 selected', { exact: true })).toBeVisible();
+        await boxes.nth(1).blur();
+      }
+      const goTo = async (top: number) => {
+        await scrollArea(page).evaluate((area, top) => area.scrollTo({ top, behavior: 'instant' }), top);
+        await settled(page, requests);
+      };
+      const roomAboveFocus = () => scrollArea(page).evaluate(area =>
+        document.activeElement!.getBoundingClientRect().top - area.querySelector('thead th')!.getBoundingClientRect().bottom);
+
+      await goTo(600);
+      await page.keyboard.press('ArrowDown');
+      for (let step = 1; step <= 5; step++) {
+        await page.keyboard.press('ArrowUp');
+        expect(await roomAboveFocus(), `the active row, ${step} up`).toBeGreaterThanOrEqual(0);
+      }
+      await page.keyboard.press('Escape');
+
+      await goTo(620);
+      const covered = await boxes.evaluateAll(inputs => {
+        const line = document.querySelector('.ir-table-scroll-wrapper thead th')!.getBoundingClientRect().bottom;
+        return inputs.filter(input => input.getBoundingClientRect().bottom <= line).length - 1;
+      });
+      await boxes.nth(covered).focus();
+      expect(await roomAboveFocus(), 'a focused control, with room for its ring').toBeGreaterThanOrEqual(3);
+
+      // A control in the header is in view already.
+      if (selecting) return;
+      const before = (await scrollMetrics(page)).top;
+      await page.locator('th[data-col-key="Name"] button').focus();
+      expect((await scrollMetrics(page)).top).toBe(before);
+    });
+  }
+
   test('right to left, the placeholder lines start at the right, and the rows load where the reader stops', async ({ page }) => {
     const requests = await openTable(page, LONG);
     await page.evaluate(() => { document.documentElement.dir = 'rtl'; });

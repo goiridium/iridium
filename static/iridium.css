@@ -5348,9 +5348,13 @@ html[data-iridium-animation-mode="none"] {
     top: var(--ir-nav-header-height, 3.5rem);
   }
 
-  /* What takes the focus in a row stops below the bar, not behind it. */
-  .ir-table-selection-bar[data-table-bar] ~ .ir-table-content-wrapper :is(tr, a, button, input) {
-    scroll-margin-top: 2.5rem;
+  /* What takes the focus in a row stops below what covers the top of the rows,
+     the bar or an infinite table's column header, with room for its ring. Not
+     scroll-padding on the infinite table: focus on a control in the header,
+     which is in view, would scroll the rows. */
+  .ir-table-selection-bar[data-table-bar] ~ .ir-table-content-wrapper :is(tr, a, button, input),
+  .ir-table-container-infinite tbody :is(tr, a, button, input) {
+    scroll-margin-top: 3rem;
   }
 
   .ir-table-selection-count {
