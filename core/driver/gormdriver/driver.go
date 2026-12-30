@@ -683,6 +683,9 @@ func isDuplicate(db *gorm.DB, err error) bool {
 // (see saveRelationships), unless the driver has a global query and did not
 // call WithAssociations. It returns the records as stored, with the named
 // relationships loaded. The writes share one transaction.
+//
+// The model's GORM hooks run on each record as they do for db.Save (see
+// updateRecord).
 func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
@@ -702,17 +705,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 			}
 			id := core.GetID(item)
 
-			var zero T
-			query := d.applyScope(tx.Model(&zero))
-
-			cpy := *item
-			if idFieldName != "" {
-				if f := reflect.ValueOf(&cpy).Elem().FieldByName(idFieldName); f.IsValid() && f.CanSet() {
-					f.SetZero()
-				}
-			}
-
-			var stored T
+			var zero, stored T
 			if len(owned) > 0 {
 				// Read before the write: what the relationships held is what
 				// the edits are compared with.
@@ -728,21 +721,14 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 				}
 			}
 
-			result := query.Select("*")
+			query := d.applyScope(tx.Model(&zero)).Select("*")
 			if idFieldName != "" {
-				result = result.Omit(idFieldName)
+				query = query.Omit(idFieldName)
 			}
-			result = result.Where(d.keyIs(id)).Updates(&cpy)
-			if result.Error != nil {
-				return result.Error
-			}
-			if result.RowsAffected != 1 {
-				return fmt.Errorf("update: record with id %s %w in driver scope", id, driver.ErrNotFound)
-			}
-			if len(owned) > 0 {
-				if err := saveRelationships(tx, reflect.ValueOf(item).Elem(), reflect.ValueOf(&stored).Elem(), owned); err != nil {
-					return err
-				}
+			// The hooks may change the record, so they get a copy.
+			record := *item
+			if err := updateRecord(tx, query.Where(d.keyIs(id)), id, reflect.ValueOf(&record).Elem(), reflect.ValueOf(&stored).Elem(), owned); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -910,6 +896,9 @@ func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuer
 	return nil
 }
 
+// Delete deletes the records, within the driver's scope. The model's
+// BeforeDelete and AfterDelete hooks run on each of them, in one transaction
+// with the delete.
 func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	if err := contextErr(ctx); err != nil {
 		return err
@@ -927,6 +916,7 @@ func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	// for a model whose key is zero. With a global query the scope's WHERE
 	// would then be the only condition, and every row in the scope would go.
 	keys := make([]any, 0, len(v))
+	records := make([]*T, 0, len(v))
 	for _, item := range v {
 		if item == nil {
 			continue
@@ -936,17 +926,23 @@ func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 			return fmt.Errorf("delete: a %T without a primary key cannot be deleted", zero)
 		}
 		keys = append(keys, key)
+		records = append(records, item)
 	}
 	if len(keys) == 0 {
 		return errors.New("delete: no records to delete")
 	}
 
-	query := d.db.WithContext(ctx).Model(&zero)
-	query = d.applyScope(query)
-	return query.Where(clause.IN{
-		Column: clause.Column{Table: clause.CurrentTable, Name: primaryKey.DBName},
-		Values: keys,
-	}).Delete(&zero).Error
+	remove := func(tx *gorm.DB) error {
+		return deleteRecords(d.applyScope(tx.Model(&zero)).Where(clause.IN{
+			Column: clause.Column{Table: clause.CurrentTable, Name: primaryKey.DBName},
+			Values: keys,
+		}), records, &zero)
+	}
+	if hasDeleteHooks(statement.Schema) {
+		// What a hook writes goes with the delete, or not at all.
+		return d.db.WithContext(ctx).Transaction(remove)
+	}
+	return remove(d.db.WithContext(ctx))
 }
 
 func contextErr(ctx context.Context) error {

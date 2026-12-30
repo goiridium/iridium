@@ -186,13 +186,18 @@ func saveJoinRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cur
 	for i, row := range current {
 		values[i] = row.Addr().Interface()
 	}
+	if join := rel.JoinTable; !join.BeforeSave && !join.BeforeCreate && !join.AfterCreate && !join.AfterSave && !hasDeleteHooks(join) {
+		// GORM saves the record once more on the way, which would run its hooks
+		// a second time. A join row with hooks of its own needs them.
+		tx = tx.Session(&gorm.Session{SkipHooks: true})
+	}
 	// Omitting what is under the relationship leaves the related rows as they
 	// are. Omitting the relationship would leave out its join rows too.
 	return tx.Model(item.Addr().Interface()).Omit(rel.Name + ".*").Association(rel.Name).Replace(values...)
 }
 
-// updateRow writes the columns of row that differ from before, within the
-// extra conditions given.
+// updateRow writes the columns of row that differ from before, and what the
+// row's own hooks change with them, within the extra conditions given.
 func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditions []clause.Expression) error {
 	ctx := tx.Statement.Context
 	var changed []string
@@ -208,6 +213,10 @@ func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditi
 	}
 	if len(changed) == 0 {
 		return nil
+	}
+	if s.BeforeSave || s.BeforeUpdate {
+		// A hook may change any column, so all of them are saved.
+		changed = []string{"*"}
 	}
 	query := tx.Model(row.Addr().Interface()).Select(changed).Omit(clause.Associations)
 	if len(conditions) > 0 {

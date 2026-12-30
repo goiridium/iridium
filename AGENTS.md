@@ -375,6 +375,9 @@ wraps its handler in `app.Middleware`.
   over `Lines`), one level deep. Calling `Update` yourself saves only the record's columns unless the context names
   the relationships: `d.Update(driver.WithRelations(ctx, "Lines"), order)`. Name only relationships the model holds as
   loaded: a named list left nil has all its rows deleted.
+- **GORM's hooks** (`BeforeSave`, `AfterDelete`, ...) run on the record for an edit and a delete too, as with `db.Save`:
+  what `BeforeSave` sets is saved, and an error from it refuses the save. An edited record holds only the
+  relationships the form's fields read, so load the others in the hook.
 - **Slice:** `slicedriver.New(&rows, &mu)` serves a slice the app keeps in memory or loads from files, in
   production as well as tests. Pass the mutex the rest of the app locks around the slice. Its callbacks
   (`WithGlobalQuery`, `WithFilter`, `WithSearch`, `WithSort`) run under that lock: don't lock it again in them.
