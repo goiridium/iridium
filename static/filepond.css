@@ -29,6 +29,12 @@
     font-size: 0;
 }
 
+/* The file input takes focus but can't be seen, so its box shows it. */
+.filepond--browser:focus-visible ~ .filepond--panel-root {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
 .filepond--data {
     position: absolute;
     width: 0;
@@ -127,6 +133,12 @@
     border: none;
     outline: none;
     will-change: transform, opacity;
+}
+
+/* Forced colours drop the shadow a focused button has, and show this. */
+.filepond--file-action-button.filepond--file-action-button:focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
 }
 
 .filepond--file-action-button.filepond--file-action-button span {

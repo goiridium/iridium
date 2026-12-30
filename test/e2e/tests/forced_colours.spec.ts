@@ -15,8 +15,11 @@ async function fault(page: Page): Promise<string[]> {
   // Between the page and the browser's own controls nothing has focus.
   if (await control.count() === 0) return [];
   const { name, width, reach } = await control.evaluate(element => {
-    // A sortable header's focus goes round its cell.
-    const style = getComputedStyle(element.matches('.ir-table-header-sort-icon') ? element.closest('th')! : element);
+    // A sortable header's focus goes round its cell, and an upload's file
+    // input, which can't be seen, has its box show it.
+    const shown = element.matches('.ir-table-header-sort-icon') ? element.closest('th')!
+      : element.matches('.filepond--browser') ? element.parentElement!.querySelector('.filepond--panel-root')! : element;
+    const style = getComputedStyle(shown);
     const width = style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth);
     return { name: element.className, width, reach: width + parseFloat(style.outlineOffset) };
   });
@@ -62,6 +65,33 @@ test("a menu's items, a select's options and a table's columns show theirs, and 
   await expect(column).toBeVisible();
   for (let i = 0; i < 6 && !(await column.evaluate(option => option === document.activeElement)); i++) await page.keyboard.press('Tab');
   await expect(column).toBeFocused();
+  expect(await fault(page)).toEqual([]);
+});
+
+// Tab comes to the file input before Browse, and nothing said so, in ordinary
+// colours either.
+test("an upload's box and its text show theirs", async ({ page }) => {
+  await page.goto('/test/city/create');
+  const box = page.locator('.filepond--root').first();
+  await expect(box.locator('.filepond--label-action')).toBeVisible();
+  for (const forcedColors of ['none', 'active'] as const) {
+    await page.emulateMedia({ forcedColors });
+    await page.getByLabel('Population').focus();
+    for (const control of ['.filepond--browser', '.filepond--label-action']) {
+      await page.keyboard.press('Tab');
+      await expect(box.locator(control)).toBeFocused();
+      expect(await fault(page), forcedColors).toEqual([]);
+    }
+  }
+});
+
+test("the button of an upload's file shows its", async ({ page }) => {
+  await page.goto('/test/city/create');
+  const box = page.locator('.filepond--root').first();
+  await box.locator('.filepond--browser').setInputFiles({ name: 'lake.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
+  const remove = box.getByRole('button', { name: 'Remove' });
+  await expect(remove).toHaveCSS('outline-style', 'none');
+  await remove.focus();
   expect(await fault(page)).toEqual([]);
 });
 
