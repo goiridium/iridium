@@ -70,3 +70,24 @@ test('a badge that is only read has no outline', async ({ page }) => {
   await page.goto('/test/city/row-colours');
   await expect(page.locator('.ir-badge-success').first()).toHaveCSS('outline-style', 'none');
 });
+
+// They drop a tab's background and shadow, and gave every tab the same border,
+// so the current one looked like the rest.
+test('only the current tab of a strip has a border', async ({ page }) => {
+  for (const path of ['/test/city/tabs', '/test/city/tabs/filtered']) {
+    await page.goto(path);
+    await expect(page.getByRole('tablist').first()).toBeVisible();
+    // The strips of closed tabs too.
+    const strips = await page.locator('[role="tablist"]:has([aria-selected="true"])').evaluateAll(lists => lists.map(list => {
+      const canvas = document.createElement('div');
+      canvas.style.color = 'Canvas';
+      list.append(canvas);
+      const unseen = getComputedStyle(canvas).color;
+      canvas.remove();
+      return Array.from(list.querySelectorAll('[role="tab"]')).every(tab =>
+        (getComputedStyle(tab).borderTopColor !== unseen) === (tab.getAttribute('aria-selected') === 'true'));
+    }));
+    expect(strips.length, path).toBeGreaterThan(0);
+    expect(strips, path).not.toContain(false);
+  }
+});

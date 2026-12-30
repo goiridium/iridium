@@ -6199,7 +6199,7 @@ html[data-iridium-animation-mode="none"] {
 
       [role="tab"] {
         @apply text-foreground dark:text-muted-foreground inline-flex items-center justify-center gap-1.5
-                border border-transparent rounded-md px-3 py-1.5 text-sm font-medium leading-none no-underline
+                border border-transparent forced-colors:border-[Canvas] rounded-md px-3 py-1.5 text-sm font-medium leading-none no-underline
                 whitespace-nowrap transition-[color,box-shadow,background,border-color]
                 focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
                 forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-0
@@ -6214,7 +6214,7 @@ html[data-iridium-animation-mode="none"] {
         }
 
         &[aria-selected="true"] {
-          @apply text-foreground shadow-md  border border-primary;
+          @apply text-foreground shadow-md  border border-primary forced-colors:border-[Highlight];
         }
 
         &:not([aria-selected="true"]):hover {
