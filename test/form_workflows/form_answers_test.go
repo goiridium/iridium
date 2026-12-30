@@ -341,7 +341,11 @@ refreshed with Reason, tampered: 400
 saved with Reason, tampered: 400
 refreshed with Stops[0].Place, tampered: 400
 saved with Stops[0].Place, tampered: 400
-a row added, tampered: 400
+a row added, tampered: 200
+  1 rows, add false, remove false, copy false
+  Kind = leisure of work|leisure
+  Budget = 100, disabled
+  Stops[0].Place (Place) = Ottawa, disabled
 saved: 200
   1 rows, add false, remove false, copy false
   Kind = leisure of work|leisure
@@ -890,7 +894,8 @@ stored: 1 Visit, work, ca tor, a client, 100, Ottawa 1
 }
 
 // A row is added, removed, copied or moved when the page allowed it and the
-// form still does with the changes of the same request.
+// form still does with the changes of the same request. Otherwise a live update
+// leaves it out and shows the rest.
 func TestRowsFollowTheRepeatersLimits(t *testing.T) {
 	limit := func(work, leisure int) func(ctx tripForm) (int, error) {
 		return func(ctx tripForm) (int, error) {
@@ -912,7 +917,11 @@ open: 200
   Kind = work of work|leisure
   Stops[0].Place (Place) = Ottawa
   Stops[0].Night (Night) = 1
-removed at the minimum: 400
+removed at the minimum: 200
+  1 rows, add true, remove false, copy true
+  Kind = work of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
 added: 200
   2 rows, add false, remove true, copy false
   Kind = work of work|leisure
@@ -920,7 +929,13 @@ added: 200
   Stops[0].Night (Night) = 1
   Stops[1].Place (Place) =
   Stops[1].Night (Night) = one
-added at the maximum: 400
+added at the maximum: 200
+  2 rows, add false, remove true, copy false
+  Kind = work of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
 a change that allows more: 200
   2 rows, add true, remove true, copy true
   Kind = leisure of work|leisure
@@ -928,8 +943,36 @@ a change that allows more: 200
   Stops[0].Night (Night) = 1
   Stops[1].Place (Place) =
   Stops[1].Night (Night) = one
-added with the change that forbids it: 400
-two added past the maximum: 400
+added with the change that forbids it: 200
+  2 rows, add false, remove true, copy false
+  Kind = work of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
+allowed again: 200
+  2 rows, add true, remove true, copy true
+  Kind = leisure of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
+two added, one past the maximum: 200
+  3 rows, add false, remove true, copy false
+  Kind = leisure of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
+  Stops[2].Place (Place) =
+  Stops[2].Night (Night) = one
+one removed: 200
+  2 rows, add true, remove true, copy true
+  Kind = leisure of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
 copied with a change to it: 200
   3 rows, add false, remove true, copy false
   Kind = leisure of work|leisure
@@ -953,7 +996,16 @@ two removed: 200
   Kind = leisure of work|leisure
   Stops[0].Place (Place) = Hull
   Stops[0].Night (Night) = one, disabled
-removed with the change that forbids it: 400
+removed with the change that forbids it: 200
+  1 rows, add true, remove false, copy true
+  Kind = work of work|leisure
+  Stops[0].Place (Place) = Hull
+  Stops[0].Night (Night) = one, disabled
+allowed again: 200
+  1 rows, add true, remove true, copy true
+  Kind = leisure of work|leisure
+  Stops[0].Place (Place) = Hull
+  Stops[0].Night (Night) = one, disabled
 the last removed: 200
   Kind = leisure of work|leisure
 saved with the change that needs one: 400
@@ -967,7 +1019,11 @@ open: 200
   Kind = work of work|leisure
   Stops[0].Place (Place) = Ottawa
   Stops[0].Night (Night) = 1
-removed at the minimum: 400
+removed at the minimum: 200
+  1 rows, add true, remove false, copy true
+  Kind = work of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
 added: 200
   2 rows, add false, remove true, copy false
   Kind = work of work|leisure
@@ -975,7 +1031,13 @@ added: 200
   Stops[0].Night (Night) = 1
   Stops[1].Place (Place) =
   Stops[1].Night (Night) = one
-added at the maximum: 400
+added at the maximum: 200
+  2 rows, add false, remove true, copy false
+  Kind = work of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
 a change that allows more: 200
   2 rows, add true, remove true, copy true
   Kind = leisure of work|leisure
@@ -983,8 +1045,36 @@ a change that allows more: 200
   Stops[0].Night (Night) = 1
   Stops[1].Place (Place) =
   Stops[1].Night (Night) = one
-added with the change that forbids it: 400
-two added past the maximum: 400
+added with the change that forbids it: 200
+  2 rows, add false, remove true, copy false
+  Kind = work of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
+allowed again: 200
+  2 rows, add true, remove true, copy true
+  Kind = leisure of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
+two added, one past the maximum: 200
+  3 rows, add false, remove true, copy false
+  Kind = leisure of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
+  Stops[2].Place (Place) =
+  Stops[2].Night (Night) = one
+one removed: 200
+  2 rows, add true, remove true, copy true
+  Kind = leisure of work|leisure
+  Stops[0].Place (Place) = Ottawa
+  Stops[0].Night (Night) = 1
+  Stops[1].Place (Place) =
+  Stops[1].Night (Night) = one
 copied with a change to it: 200
   3 rows, add false, remove true, copy false
   Kind = leisure of work|leisure
@@ -1008,7 +1098,16 @@ two removed: 200
   Kind = leisure of work|leisure
   Stops[0].Place (Place) = Hull
   Stops[0].Night (Night) = one, disabled
-removed with the change that forbids it: 400
+removed with the change that forbids it: 200
+  1 rows, add true, remove false, copy true
+  Kind = work of work|leisure
+  Stops[0].Place (Place) = Hull
+  Stops[0].Night (Night) = one, disabled
+allowed again: 200
+  1 rows, add true, remove true, copy true
+  Kind = leisure of work|leisure
+  Stops[0].Place (Place) = Hull
+  Stops[0].Night (Night) = one, disabled
 the last removed: 200
   Kind = leisure of work|leisure
 saved with the change that needs one: 400
@@ -1034,13 +1133,16 @@ stored: 1 Visit, leisure, ca tor, a client, 100
 			a.note("added at the maximum", a.post("/form/live", nil, add))
 			a.note("a change that allows more", a.live("Kind", "leisure"))
 			a.note("added with the change that forbids it", a.post("/form/live", change("Kind", "work"), add))
-			a.note("two added past the maximum", a.post("/form/live", nil, add, add))
+			a.note("allowed again", a.live("Kind", "leisure"))
+			a.note("two added, one past the maximum", a.post("/form/live", nil, add, add))
+			a.note("one removed", a.post("/form/live", nil, remove(2)))
 			a.note("copied with a change to it", a.post("/form/live", change("Stops[0].Place", "Hull", "Stops[0].Night", "3"),
 				formstate.StructuralCommand{Type: formstate.StructuralCommandDuplicate, Path: "Stops", ItemID: a.item(0)}))
 			a.note("moved", a.post("/form/live", nil,
 				formstate.StructuralCommand{Type: formstate.StructuralCommandReorder, Path: "Stops", Order: []string{a.item(2), a.item(0), a.item(1)}}))
 			a.note("two removed", a.post("/form/live", nil, remove(0), remove(1)))
 			a.note("removed with the change that forbids it", a.post("/form/live", change("Kind", "work"), remove(0)))
+			a.note("allowed again", a.live("Kind", "leisure"))
 			a.note("the last removed", a.post("/form/live", nil, remove(0)))
 			a.note("saved with the change that needs one", a.save(change("Kind", "work")))
 			a.note("saved", a.save(nil))
