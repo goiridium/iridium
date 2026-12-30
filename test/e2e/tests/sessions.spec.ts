@@ -228,6 +228,32 @@ test.describe('Sessions', () => {
     await expect(selected).toBeEmpty();
   });
 
+  // The page took a guest's token from the refusal, so the save its message
+  // asks for was refused as out of date.
+  test('a form saves after a file was taken back without a session', async ({ page, context }) => {
+    await signIn(page, 'ada');
+    await page.goto(DESK_URL);
+    await waitForCoordinator(page, '#content form');
+    const form = page.locator('#content form');
+    const file = form.locator('.filepond--item');
+    await form.locator('input[name="Title"]').fill('Without its plan');
+    await form.locator('input[type="file"]').setInputFiles({ name: 'plan.txt', mimeType: 'text/plain', buffer: Buffer.from('a plan') });
+    await expect(file).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
+    await endSession(context);
+
+    const refused = page.waitForResponse(response => response.url().includes('_method=DELETE'));
+    await file.locator('.filepond--action-revert-item-processing').click();
+    expect((await refused).status()).toBe(401);
+    await expect(file).toHaveCount(0);
+    await save(page, form);
+
+    const tab = await signInFromTheMessage(page, /\/members\/note\/desk$/);
+    expect(await save(page, form)).toBe(200);
+    await tab.goto('/members/note');
+    // Its row says no more than its title: no file.
+    await expect(noteTitled(tab, 'Without its plan')).toHaveText('Without its plan');
+  });
+
   // A page made for one user must never act for the next.
   test('a form left open by one user is refused once another has signed in', async ({ page, context }) => {
     await signIn(page, 'ada');

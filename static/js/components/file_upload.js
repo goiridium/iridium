@@ -342,6 +342,14 @@ function fitFileInput(root) {
     markBrowse(root);
 }
 
+// Keeps the page's CSRF token current with the one an answer advertises. After
+// the session ended it is a guest's, no use once the page's user has signed in
+// again.
+function takeCsrfToken(token, status) {
+    if (!token || status === 401) return;
+    try { window.Alpine.store('security').csrf = token; } catch (_) {}
+}
+
 // Helper: read the current CSRF token from the Alpine security store,
 // falling back to the <meta> tag if the store isn't available yet.
 function csrfToken() {
@@ -788,13 +796,7 @@ export default () => ({
                         releaseUpload();
                         return;
                     }
-                    // Keep the CSRF token current with the one the server
-                    // advertises. After the session ended it is a guest's,
-                    // no use once the page's user has signed in again.
-                    const newToken = request.getResponseHeader('X-CSRF-Token');
-                    if (newToken && request.status !== 401) {
-                        try { window.Alpine.store('security').csrf = newToken; } catch(_) {}
-                    }
+                    takeCsrfToken(request.getResponseHeader('X-CSRF-Token'), request.status);
                     const redirected = redirectedElsewhere(request.responseURL, config.endpoint);
                     if (!redirected && request.status >= 200 && request.status < 300) {
                         serverID = request.responseText;
@@ -868,8 +870,7 @@ export default () => ({
                     body: formData,
 				})
 					.then(res => {
-						const responseToken = res.headers.get('X-CSRF-Token');
-						if (responseToken) try { window.Alpine.store('security').csrf = responseToken; } catch(_) {}
+						takeCsrfToken(res.headers.get('X-CSRF-Token'), res.status);
 							if (res.ok) {
 								// FilePond forgets the id before it reports the removal.
 								this._clearedIds.add(uniqueFileId);
