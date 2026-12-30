@@ -7,8 +7,11 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/PuerkitoBio/goquery"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
@@ -160,5 +163,91 @@ func TestRowChangesThatFitAreMadeAndTheOthersAreExplained(t *testing.T) {
 				t.Errorf("the save answered %d and stored %+v, want all of it or nothing (%s)", save.Code, stored[0], firstBodyLine(save.Body.String()))
 			}
 		})
+	}
+}
+
+// A row moved right after another change to the rows, which the page didn't show
+// yet, was left out of the live update and had the save refused: the order it
+// sends is that of the rows on the page. It moves the rows it names.
+func TestARowMovesRightAfterAnotherChangeToTheRows(t *testing.T) {
+	type command = formstate.StructuralCommand
+	move := func(rows ...string) command {
+		return command{Type: formstate.StructuralCommandReorder, Path: "Lines", Order: rows}
+	}
+	for name, test := range map[string]struct {
+		changes func(rows []string) []command
+		want    []string
+	}{
+		"an add": {
+			changes: func(rows []string) []command {
+				return []command{{Type: formstate.StructuralCommandAdd, Path: "Lines"}, move(rows[1], rows[0], rows[2])}
+			},
+			want: []string{"b", "a", "c", ""},
+		},
+		"a remove": {
+			changes: func(rows []string) []command {
+				return []command{{Type: formstate.StructuralCommandRemove, Path: "Lines", ItemID: rows[0]}, move(rows[0], rows[2], rows[1])}
+			},
+			want: []string{"c", "b"},
+		},
+		"a duplicate": {
+			changes: func(rows []string) []command {
+				return []command{{Type: formstate.StructuralCommandDuplicate, Path: "Lines", ItemID: rows[0]}, move(rows[2], rows[0], rows[1])}
+			},
+			want: []string{"c", "a", "a", "b"},
+		},
+	} {
+		for _, route := range []string{"live", "action"} {
+			t.Run(name+" by "+route, func(t *testing.T) {
+				configureStatefulForms(t)
+				batch.RegisterUserType[repCountModel]()
+				viewdefaults.RegisterDefaultViews()
+				stored := []repCountModel{{ID: 1, Title: "t", Lines: []repCountLine{{"a"}, {"b"}, {"c"}}}}
+				definition := form.New[repCountModel](slicedriver.New(&stored, nil)).ID("rc").Operation("edit").RerenderAfterSubmit().Schema(
+					fields.NewInput[repCountModel]("Title"),
+					repeater.NewRepeater[repCountModel]("Lines").Deletable().Duplicable().Reorderable().
+						Schema(fields.NewInput[repCountModel]("Text")),
+				)
+				mux := http.NewServeMux()
+				form.RegisterRoutes(form.NewFormResolvable("rc/{id}", definition), wrapper.NewGeneralMux(mux))
+				page, cookies := fillForm(t, mux, "/rc/1/form")
+				lines := func(body string) (ids, texts []string) {
+					doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
+					if err != nil {
+						t.Fatal(err)
+					}
+					doc.Find("[data-repeater-card]").Each(func(_ int, card *goquery.Selection) {
+						ids = append(ids, card.AttrOr("data-repeater-item-id", ""))
+						texts = append(texts, card.Find("input[name$='.Text']").AttrOr("value", ""))
+					})
+					return ids, texts
+				}
+				ids, _ := lines(page)
+				meta, err := json.Marshal(formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion, Commands: test.changes(ids)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				values := browserValues(t, page)
+				values.Set(form.MetaFieldName, string(meta))
+				response := postForm(notification.InResponse(mux), "/rc/1/form/"+route+"?feid=rc", "/rc/1/edit", values, cookies, "Lines")
+				body := response.Body.String()
+				if _, shown := lines(body); response.Code != http.StatusOK || !slices.Equal(shown, test.want) {
+					t.Fatalf("answered %d with the rows %q, want %q (%s)", response.Code, shown, test.want, firstBodyLine(body))
+				}
+				if toasts := strings.Join(toastsIn(t, body), ""); strings.Contains(toasts, "could not be applied") {
+					t.Errorf("the user is told %q", toasts)
+				}
+				if route == "live" {
+					return
+				}
+				var saved []string
+				for _, line := range stored[0].Lines {
+					saved = append(saved, line.Text)
+				}
+				if !slices.Equal(saved, test.want) {
+					t.Errorf("saved the rows %q, want %q", saved, test.want)
+				}
+			})
+		}
 	}
 }

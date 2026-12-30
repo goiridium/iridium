@@ -1025,36 +1025,40 @@ func (s *State) DuplicateCollectionItemCopying(path, itemID string, copies func(
 	return newID, nil
 }
 
+// ReorderCollection puts the items that order names in its sequence, in the
+// places they hold among the others. The order can be that of a page which
+// doesn't show the last change to the items yet: an item that is gone is
+// skipped, and one that order doesn't name stays where it is.
 func (s *State) ReorderCollection(path string, order []string) error {
 	collection, ok := s.Collection(path)
 	if !ok {
 		return errors.New("collection is not initialized")
 	}
-	if len(order) != len(collection.ItemIDs) {
-		return errors.New("reorder does not contain the complete collection")
-	}
 	oldIndexes := make(map[string]int, len(collection.ItemIDs))
 	for index, itemID := range collection.ItemIDs {
 		oldIndexes[itemID] = index
 	}
-	indexMap := make(map[int]int, len(order))
-	seen := make(map[string]struct{}, len(order))
-	for newIndex, itemID := range order {
-		oldIndex, exists := oldIndexes[itemID]
-		if !exists {
-			return errors.New("reorder contains an unknown collection item")
-		}
-		if _, exists := seen[itemID]; exists {
+	var moved []string
+	named := make(map[string]bool, len(order))
+	for _, itemID := range order {
+		if named[itemID] {
 			return errors.New("reorder contains a duplicate collection item")
 		}
-		seen[itemID] = struct{}{}
-		indexMap[oldIndex] = newIndex
+		named[itemID] = true
+		if _, exists := oldIndexes[itemID]; exists {
+			moved = append(moved, itemID)
+		}
+	}
+	itemIDs := slices.Clone(collection.ItemIDs)
+	indexMap := make(map[int]int, len(itemIDs))
+	for index, itemID := range collection.ItemIDs {
+		if named[itemID] {
+			itemIDs[index], moved = moved[0], moved[1:]
+		}
+		indexMap[oldIndexes[itemIDs[index]]] = index
 	}
 	s.rewriteCollectionState(path, indexMap)
-	if err := s.SetCollection(path, order); err != nil {
-		return err
-	}
-	return nil
+	return s.SetCollection(path, itemIDs)
 }
 
 func indexOfItem(itemIDs []string, itemID string) int {

@@ -1,7 +1,9 @@
 package formstate_test
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium/core/formstate"
@@ -140,6 +142,50 @@ func TestCollectionInitializationJoinsAnExistingCleanBaseline(t *testing.T) {
 	}
 	if initialized, err := state.InitializeCollection("Items", []string{"item-b"}); err != nil || initialized {
 		t.Fatalf("existing collection must not be replaced, initialized=%v err=%v", initialized, err)
+	}
+}
+
+// An order can be that of a page which doesn't show the last change to the rows
+// yet. It moves the rows it names among the places they hold; the others stay
+// where they are.
+func TestReorderCollectionMovesTheRowsItNames(t *testing.T) {
+	for name, test := range map[string]struct{ rows, order, want []string }{
+		"every row":            {[]string{"a", "b", "c"}, []string{"c", "a", "b"}, []string{"c", "a", "b"}},
+		"a row added since":    {[]string{"a", "b", "c", "new"}, []string{"b", "a", "c"}, []string{"b", "a", "c", "new"}},
+		"a row copied since":   {[]string{"a", "copy", "b", "c"}, []string{"c", "b", "a"}, []string{"c", "copy", "b", "a"}},
+		"a row removed since":  {[]string{"b", "c"}, []string{"a", "c", "b"}, []string{"c", "b"}},
+		"only rows gone since": {[]string{"a", "b"}, []string{"d", "c"}, []string{"a", "b"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			state := formstate.New()
+			for index, row := range test.rows {
+				if err := state.SetPresent(fmt.Sprintf("Items[%d].Name", index), []string{row}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := state.SetCollection("Items", test.rows); err != nil {
+				t.Fatal(err)
+			}
+			if err := state.ReorderCollection("Items", test.order); err != nil {
+				t.Fatal(err)
+			}
+			collection, _ := state.Collection("Items")
+			names := make([]string, len(test.rows))
+			for index := range names {
+				value, _ := state.Get(fmt.Sprintf("Items[%d].Name", index))
+				names[index] = strings.Join(value.Values(), "")
+			}
+			if !slices.Equal(collection.IDs(), test.want) || !slices.Equal(names, test.want) {
+				t.Errorf("the rows are %v with the values %v, want %v", collection.IDs(), names, test.want)
+			}
+		})
+	}
+	state := formstate.New()
+	if err := state.SetCollection("Items", []string{"a", "b"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.ReorderCollection("Items", []string{"a", "a"}); err == nil {
+		t.Error("an order naming a row twice was accepted")
 	}
 }
 

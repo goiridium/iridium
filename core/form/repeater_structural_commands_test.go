@@ -71,7 +71,7 @@ func TestRepeaterStructuralCommandsRejectForgedIntent(t *testing.T) {
 	cid := ids[0]
 	fid := ids[3]
 	notAllowed := map[string]bool{
-		"remove unknown": true, "remove fixed": true, "reorder missing": true, "reorder fixed": true, "remove all then more": true,
+		"remove unknown": true, "remove fixed": true, "reorder fixed": true, "remove all then more": true,
 	}
 	cmds := map[string][]formstate.StructuralCommand{
 		"remove unknown":       {{Type: "remove", Path: "Comments", ItemID: "nope"}},
@@ -79,7 +79,6 @@ func TestRepeaterStructuralCommandsRejectForgedIntent(t *testing.T) {
 		"add fixed":            {{Type: "add", Path: "Folders", NewItemID: "new1"}},
 		"duplicate nondup":     {{Type: "duplicate", Path: "Comments", ItemID: cid, NewItemID: "dup1"}},
 		"reorder dup ids":      {{Type: "reorder", Path: "Comments", Order: []string{cid, cid, cid}}},
-		"reorder missing":      {{Type: "reorder", Path: "Comments", Order: []string{cid}}},
 		"reorder fixed":        {{Type: "reorder", Path: "Folders", Order: []string{ids[4], ids[3]}}},
 		"move out of range":    {{Type: "reorder", Path: "Comments", ItemID: cid, From: 0, To: 99}},
 		"unknown path":         {{Type: "remove", Path: "Nope", ItemID: cid}},

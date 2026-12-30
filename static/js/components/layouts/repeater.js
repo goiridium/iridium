@@ -89,13 +89,14 @@ export const repeater = () => ({
 
     // rowsAsOrdered returns the rows in the order the user last gave them. On a
     // slow server the page can show an earlier one, from the answer to an
-    // earlier move.
+    // earlier change. The rows that order names take the places they hold, as on
+    // the server, and any other stays where it is.
     rowsAsOrdered() {
         const rows = Array.from(this.host.querySelectorAll('[data-repeater-card]'));
-        const order = pendingRowOrder(this.host.closest('form'), this.host.dataset.repeaterName);
-        if (order?.length !== rows.length) return rows;
-        const ordered = order.map(id => rows.find(row => row.dataset.repeaterItemId === id));
-        return ordered.every(Boolean) ? ordered : rows;
+        const order = pendingRowOrder(this.host.closest('form'), this.host.dataset.repeaterName) || [];
+        const ordered = order.map(id => rows.find(row => row.dataset.repeaterItemId === id)).filter(Boolean);
+        const named = new Set(ordered);
+        return rows.map(row => named.has(row) ? ordered.shift() : row);
     },
 
     refreshDisplayIndexes() {

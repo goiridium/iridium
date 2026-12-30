@@ -941,8 +941,6 @@ func (policy structuralPolicy) whyLeftOut(command formstate.StructuralCommand, p
 			why.key, why.limit = minItemsKey, minCount
 			return why, true
 		}
-	case formstate.StructuralCommandReorder:
-		allowed = allowed && sameItemSet(rows, command.Order)
 	}
 	return why, !allowed
 }
@@ -1045,22 +1043,6 @@ func containsItem(itemIDs []string, target string) bool {
 		}
 	}
 	return false
-}
-
-func sameItemSet(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	seen := make(map[string]struct{}, len(left))
-	for _, itemID := range left {
-		seen[itemID] = struct{}{}
-	}
-	for _, itemID := range right {
-		if _, ok := seen[itemID]; !ok {
-			return false
-		}
-	}
-	return true
 }
 
 func statePathForControl(state *formstate.State, control string) (string, bool) {

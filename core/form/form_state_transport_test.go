@@ -355,7 +355,6 @@ func TestStructuralCommandsRejectForgedIdentityOrCapability(t *testing.T) {
 		command formstate.StructuralCommand
 	}{
 		{"unknown item removal", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "forged"}},
-		{"incomplete reorder", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandReorder, Path: "items", Order: []string{"item-a", "forged"}}},
 		{"add beyond maximum", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 2, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandAdd, Path: "items"}},
 		{"remove at minimum", func(t *testing.T) *formstate.State { return newStructuralState(t, 2, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "item-a"}},
 		{"capability denied", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, false, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandAdd, Path: "items"}},
