@@ -73,7 +73,8 @@ test('a row menu opens from the keyboard at its first item and moves between its
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('the up arrow opens a row menu at its last item, and Tab leaves it as if it followed its trigger', async ({ page }) => {
+test('the up arrow opens a row menu at its last item, and Tab leaves it as if it followed its trigger', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', "Safari's own Tab passes over buttons and links");
   const trigger = await rowMenuTrigger(page);
   // Where Tab goes from the trigger with the menu closed.
   await trigger.focus();
