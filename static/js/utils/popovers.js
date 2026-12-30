@@ -10,7 +10,6 @@ export function createPopoverPointerDistanceCloser({
     isOpen,
     close,
     shouldIgnore = () => false,
-    closeImmediately = () => false,
     distance = 96,
 }) {
     let pointerMoveHandler = null;
@@ -40,11 +39,6 @@ export function createPopoverPointerDistanceCloser({
                 return;
             }
             if (shouldIgnore(event)) return;
-            if (closeImmediately(event)) {
-                close();
-                stop();
-                return;
-            }
 
             const anchor = getAnchor();
             const popover = getPopover();

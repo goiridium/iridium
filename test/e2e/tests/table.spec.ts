@@ -395,6 +395,53 @@ test.describe('Table - row actions menu', () => {
     expect(errors).toEqual([]);
   });
 
+  // It opens beside the pointer, so a mouse on its way to it can pass over the
+  // rows around. The menu closed at the first of them, and at the first move at
+  // all once the row's trigger had opened it.
+  for (const [when, first] of [['', false], [" after the row's trigger was used", true]] as const) {
+    test(`opened by right-click${when}, stays until the mouse is well away`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const errors = await gotoRowMenu(page);
+      const row = page.locator('table tbody tr').nth(1);
+      const menu = page.locator('.ir-table-context-menu');
+      if (first) {
+        await row.locator('[data-menu-position]').click();
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+      }
+      const cell = (await row.locator('td', { hasText: 'Berlin' }).boundingBox())!;
+      const [x, y] = [cell.x + 30, cell.y + cell.height / 2];
+      await page.mouse.click(x, y, { button: 'right' });
+      await expect(menu).toHaveAttribute('data-menu-mode', 'context');
+      await expect(menu).toHaveCSS('opacity', '1');
+
+      const rowUnder = (left: number, top: number) => page.evaluate(([left, top]) =>
+        document.elementFromPoint(left, top)?.closest('tr[data-row-id]')?.getAttribute('data-row-id'), [left, top]);
+      const own = await rowUnder(x - 6, y);
+      for (const [left, top] of [[x - 6, y], [x - 6, y - cell.height], [x - 6, y + cell.height]]) {
+        await page.mouse.move(left, top, { steps: 5 });
+        expect(await rowUnder(left, top) === own, 'the mouse is on the row of the menu').toBe(top === y);
+        await expect(menu).toHaveAttribute('data-menu-mode', 'context');
+      }
+      const pin = (await menu.getByText('Pin').boundingBox())!;
+      await page.mouse.move(pin.x + pin.width / 2, pin.y + pin.height / 2, { steps: 5 });
+      await expect(menu).toHaveAttribute('data-menu-mode', 'context');
+
+      const box = (await menu.boundingBox())!;
+      await page.mouse.move(box.x, box.y + box.height + 120, { steps: 5 });
+      await expect(menu).toHaveCount(0);
+
+      await page.mouse.click(x, y, { button: 'right' });
+      await expect(menu).toHaveCSS('opacity', '1');
+      await page.mouse.move(x - 6, y + cell.height, { steps: 5 });
+      const pinned = page.waitForResponse(r => r.url().includes('/grouped-actions/2/'));
+      await menu.getByText('Pin').click();
+      expect((await (await pinned).allHeaders())['x-iridium-e2e-pinned']).toBe('2');
+      expect(errors).toEqual([]);
+    });
+  }
+
   // The menu was measured before it was shown and taken for 160px tall, so a
   // taller one opened low on the page ran off its bottom, where its own
   // scrolling couldn't bring the last items back.

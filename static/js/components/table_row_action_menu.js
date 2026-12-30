@@ -16,6 +16,7 @@ export default () => ({
     pointerX: 0,
     pointerY: 0,
     menuAnchor: null,
+    contextRow: null,
     menuPlacement: 'bottom',
     menuOffset: 0,
     pointerDistanceCloser: null,
@@ -75,6 +76,7 @@ export default () => ({
 
     openRowContextMenu(event) {
         this.menuAnchor = null;
+        this.contextRow = event.currentTarget;
         // Not clamped yet: Alpine remembers $refs from their first use, so they
         // are left alone until the menu is in the page.
         this.menuX = this.pointerX = event.clientX + 2;
@@ -292,15 +294,10 @@ export default () => ({
     watchPointerForMenuClose() {
         if (!this.pointerDistanceCloser) {
             this.pointerDistanceCloser = createPopoverPointerDistanceCloser({
-                getAnchor: () => this.menuMode === 'anchored' ? this.menuAnchor : this.$el,
+                getAnchor: () => this.menuAnchor ?? this.contextRow,
                 getPopover: () => this.$refs.rowActionMenu,
                 isOpen: () => this.menuOpen,
                 close: () => this.closeRowActionMenu(),
-                closeImmediately: event => {
-                    if (this.menuMode !== 'context') return false;
-                    const targetRow = event.target?.closest?.('tr[data-row-id]');
-                    return Boolean(targetRow && targetRow !== this.$el);
-                },
             });
         }
         this.pointerDistanceCloser.start();
