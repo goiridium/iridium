@@ -174,21 +174,21 @@ html[dir="rtl"] .text-right {
     transform: scaleX(-1);
   }
 
-/* A date box under 14rem wide has no room for its date between an icon and the
+/* A date box up to 14rem wide has no room for its date between an icon and the
    ×. While the × shows it takes the icon's room there, unless the icon is a
-   control, and while it's hidden it takes none. (100% - 14rem) * 99 is far
-   below or far above the lengths beside it. */
+   control, and while it's hidden it takes none. (100% - 14rem - 1px) * 9999 is
+   far below or far above the lengths beside it. */
 [data-picker-config] .ir-input-wrapper:has(> .ir-input-clear:not([x-cloak], [style*="display: none"])):not(:has(> [data-clickable])) {
   .ir-input-icon[data-icon-left] {
-    inset-inline-start: clamp(-100vw, (100% - 14rem) * 99, 0px);
+    inset-inline-start: clamp(-100vw, (100% - 14rem - 1px) * 9999, 0px);
   }
 
   .ir-input[data-icon-left] {
-    padding-inline-start: clamp(0.75rem, (100% - 14rem) * 99, 3rem);
+    padding-inline-start: clamp(0.75rem, (100% - 14rem - 1px) * 9999, 3rem);
   }
 
   .ir-input:not([data-icon-right-double]) {
-    padding-inline-end: clamp(2.25rem, (100% - 14rem) * 99, 3rem);
+    padding-inline-end: clamp(2.25rem, (100% - 14rem - 1px) * 9999, 3rem);
   }
 }
 

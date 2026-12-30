@@ -687,6 +687,25 @@ test.describe('Clearing a date', () => {
     await expect(pickerOf(page, 'Founded').locator('.ir-input-icon')).toBeInViewport({ ratio: 1 });
   });
 
+  // At just 14rem, a third of this row, the icon stayed without its room, over
+  // the date. In a box a little narrower it was left on the page beside it.
+  test('a box of 14rem shows its whole date, without its icon', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await gotoForm(page, '/test/album/1/tracks');
+    const box = page.locator('input[data-name$="Recorded"]:visible').first();
+    await expect(box).toHaveValue('2026-01-10 3:00 AM');
+    for (const [width, withIcon] of [['13.9rem', false], ['14rem', false], ['15rem', true]] as const) {
+      const shown = await box.evaluate((input: HTMLInputElement, width) => {
+        const wrapper = input.closest<HTMLElement>('.ir-input-wrapper')!;
+        wrapper.style.width = width;
+        const icon = wrapper.querySelector('.ir-input-icon')!.getBoundingClientRect();
+        const textStart = input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft);
+        return { icon: icon.right > 0, iconClear: icon.right < textStart, cut: input.scrollWidth - input.clientWidth };
+      }, width);
+      expect(shown, `in a box of ${width}`).toEqual({ icon: withIcon, iconClear: true, cut: 0 });
+    }
+  });
+
   test('a field that must have a date, or is locked, has no button', async ({ page }) => {
     await gotoForm(page, '/test/city/phone-dates');
     const required = boxOf(page, 'Founded');
