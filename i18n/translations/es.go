@@ -299,7 +299,7 @@ var Es = map[string]string{
 	"ui.confirm.record_invalid_message": "Este registro ya no es válido y no se puede editar. El formulario se cerrará.",
 	"ui.form.unsaved_changes_title":     "Cambios sin guardar",
 	"ui.form.unsaved_changes_message":   "Tiene cambios sin guardar. ¿Salir sin guardar?",
-	"ui.form.saving_after_uploads":      "Se guardará cuando terminen de subirse los archivos",
+	"ui.form.saving_after_uploads":      "Se guardará al terminar la subida",
 	"ui.file.network_error":             "Se produjo un error de red",
 	"ui.file.server_error":              "Error del servidor",
 	"ui.file.not_uploaded":              "Este archivo no se subió. Inténtelo de nuevo o quítelo.",

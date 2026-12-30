@@ -299,7 +299,7 @@ var Fr = map[string]string{
 	"ui.confirm.record_invalid_message": "Cet enregistrement n'est plus valide et ne peut plus être modifié. Le formulaire va être fermé.",
 	"ui.form.unsaved_changes_title":     "Modifications non enregistrées",
 	"ui.form.unsaved_changes_message":   "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?",
-	"ui.form.saving_after_uploads":      "Enregistrement dès la fin de l’envoi des fichiers",
+	"ui.form.saving_after_uploads":      "Enregistrement après l’envoi des fichiers",
 	"ui.file.network_error":             "Une erreur réseau est survenue",
 	"ui.file.server_error":              "Erreur du serveur",
 	"ui.file.not_uploaded":              "Ce fichier n’a pas été envoyé. Réessayez ou retirez-le.",

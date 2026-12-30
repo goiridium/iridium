@@ -623,6 +623,17 @@ test.describe('File upload - a save that waits', () => {
     return uploads;
   }
 
+  /** Opens the wizard at a width, and has a file under way in its last step. */
+  async function uploadInLastStep(page: Page, width: number) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/test/city/wizard');
+    await page.waitForSelector('.filepond--root', { state: 'attached', timeout: 10_000 });
+    const next = page.locator('.ir-wizard-btn-next');
+    await next.click();
+    await next.click();
+    return holdUpload(page, makeTempPng(`waited-for-in-steps-${width}.png`));
+  }
+
   const places = (page: Page) => page
     .locator('form, [data-form-footer], .ir-wizard-footer, .ir-wizard-btn, form button[type="submit"]')
     .evaluateAll(parts => parts.map(part => {
@@ -630,7 +641,7 @@ test.describe('File upload - a save that waits', () => {
       return [part.className, x, y, width, height];
     }));
 
-  /** Presses Submit, and expects to be told beside it, a second later, that the save waits. */
+  /** Presses Submit, and expects to be told a second later that the save waits, and nothing to move. */
   async function expectNotice(page: Page, submit: Locator) {
     await submit.scrollIntoViewIfNeeded();
     const before = await places(page);
@@ -653,9 +664,13 @@ test.describe('File upload - a save that waits', () => {
       const range = document.createRange();
       range.selectNodeContents(said);
       const { left, right, top, bottom } = range.getBoundingClientRect();
-      return { left, right, middle: (top + bottom) / 2, height: bottom - top };
+      return { left, right, top, bottom, middle: (top + bottom) / 2, height: bottom - top };
     });
-    const button = (await submit.boundingBox())!;
+    return { text, button: (await submit.boundingBox())! };
+  }
+
+  async function expectNoticeBeside(page: Page, submit: Locator) {
+    const { text, button } = await expectNotice(page, submit);
     expect(text.right).toBeLessThan(button.x);
     expect(text.left).toBeGreaterThan(0);
     expect(Math.abs(text.middle - (button.y + button.height / 2))).toBeLessThan(1);
@@ -671,7 +686,7 @@ test.describe('File upload - a save that waits', () => {
       const saves = countSaves(page);
       const uploads = await holdUpload(page, makeTempPng(`waited-for-${width}.png`));
       const submit = page.locator('form button[type="submit"]').first();
-      await expectNotice(page, submit);
+      await expectNoticeBeside(page, submit);
 
       await submit.click();
       const saved = waitForSave(page);
@@ -683,14 +698,8 @@ test.describe('File upload - a save that waits', () => {
     });
 
     test(`a wizard says so beside its own Submit, at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto('/test/city/wizard');
-      await page.waitForSelector('.filepond--root', { state: 'attached', timeout: 10_000 });
-      const next = page.locator('.ir-wizard-btn-next');
-      await next.click();
-      await next.click();
-      const uploads = await holdUpload(page, makeTempPng(`waited-for-in-steps-${width}.png`));
-      await expectNotice(page, page.locator('.ir-wizard-btn-submit'));
+      const uploads = await uploadInLastStep(page, width);
+      await expectNoticeBeside(page, page.locator('.ir-wizard-btn-submit'));
 
       const saved = waitForSave(page);
       uploads.release();
@@ -698,6 +707,19 @@ test.describe('File upload - a save that waits', () => {
       await expect(notice(page)).toHaveCount(0);
     });
   }
+
+  // The text ran to five lines between the buttons, and over Back.
+  test('a wizard with no room between its buttons says so under them', async ({ page }) => {
+    const uploads = await uploadInLastStep(page, 320);
+    const { text, button } = await expectNotice(page, page.locator('.ir-wizard-btn-submit'));
+    const wizard = (await page.locator('.ir-wizard').boundingBox())!;
+    expect(text.top).toBeGreaterThanOrEqual(button.y + button.height);
+    expect(text.bottom).toBeLessThan(wizard.y + wizard.height);
+    expect(text.left).toBeGreaterThan(wizard.x);
+    expect(text.right).toBeLessThan(wizard.x + wizard.width);
+    expect(text.height).toBeLessThan(20);
+    uploads.release();
+  });
 
   // The server's form has neither the text nor the mark.
   test('a live answer leaves what the form says', async ({ page }) => {

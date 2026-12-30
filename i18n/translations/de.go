@@ -299,7 +299,7 @@ var De = map[string]string{
 	"ui.confirm.record_invalid_message": "Dieser Datensatz ist nicht mehr gültig und kann nicht mehr bearbeitet werden. Das Formular wird geschlossen.",
 	"ui.form.unsaved_changes_title":     "Ungespeicherte Änderungen",
 	"ui.form.unsaved_changes_message":   "Sie haben ungespeicherte Änderungen. Ohne Speichern verlassen?",
-	"ui.form.saving_after_uploads":      "Wird gespeichert, sobald die Uploads fertig sind",
+	"ui.form.saving_after_uploads":      "Wird nach dem Upload gespeichert",
 	"ui.file.network_error":             "Netzwerkfehler",
 	"ui.file.server_error":              "Serverfehler",
 	"ui.file.not_uploaded":              "Diese Datei wurde nicht hochgeladen. Versuchen Sie es erneut oder entfernen Sie sie.",

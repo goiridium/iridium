@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/i18n/translations"
@@ -137,6 +138,17 @@ func TestHourIncrementMessageIsAboutHours(t *testing.T) {
 	}
 	if got := defaultCatalog["en"]["validation.hour_increment"]; got != "Hours must be in increments of %d" {
 		t.Errorf("English hour_increment = %q", got)
+	}
+}
+
+// A wizard on a narrow phone has a line of about 42 letters for this message,
+// under its buttons. Three languages took more.
+func TestTheMessageOfAWaitingSaveFitsOneLine(t *testing.T) {
+	for locale, catalog := range defaultCatalog {
+		message := catalog["ui.form.saving_after_uploads"]
+		if length := utf8.RuneCountInString(message); length > 42 {
+			t.Errorf("locale %q: %q has %d letters", locale, message, length)
+		}
 	}
 }
 
