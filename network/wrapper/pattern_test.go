@@ -60,3 +60,32 @@ func TestATablesRowReadsAsID(t *testing.T) {
 		}
 	}
 }
+
+// A browser takes "." and ".." out of a path, so a value that is one goes into
+// a URL as another segment. The route reads the value itself, and one that
+// looks like what was written keeps apart from it. A catch-all reads the path.
+func TestARouteReadsTheValueWrittenAsASegment(t *testing.T) {
+	server := http.NewServeMux()
+	mux := NewGeneralMux(server)
+	var read string
+	for pattern, name := range map[string]string{"/tags/{id}/edit": "id", "/files/{path...}": "path"} {
+		mux.HandleFunc(pattern, func(_ http.ResponseWriter, r *http.Request) { read = r.PathValue(name) })
+	}
+	written := map[string]string{}
+	for _, value := range []string{".", "..", "~.", "~..", "~~.", "~", "~~", "...", "a.", ".a", "a/b", "50%", "日本", "7"} {
+		segment := routes.Segment(value)
+		if segment == "." || segment == ".." || written[segment] != "" {
+			t.Errorf("%q is written as %q, which a browser drops or %q has", value, segment, written[segment])
+		}
+		written[segment] = value
+		read = ""
+		server.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/tags/"+segment+"/edit", nil))
+		if read != value {
+			t.Errorf("%q, written as %q, reads as %q", value, segment, read)
+		}
+	}
+	server.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/files/notes/~.", nil))
+	if read != "notes/~." {
+		t.Errorf("a catch-all reads %q, want notes/~.", read)
+	}
+}

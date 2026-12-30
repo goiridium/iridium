@@ -27,7 +27,7 @@ func (g *GeneralMux) HandleFunc(pattern string, handler func(w http.ResponseWrit
 
 func (g *GeneralMux) Handle(pattern string, handler http.Handler) {
 	checkPattern(pattern)
-	g.baseMux.Handle(pattern, nameRow(pattern, handler))
+	g.baseMux.Handle(pattern, readSegments(pattern, nameRow(pattern, handler)))
 	if g.observer != nil {
 		g.observer((&PrefixMux{prefix: g.prefix}).prefixed(pattern))
 	}
@@ -81,6 +81,26 @@ func checkPattern(pattern string) {
 		}
 		seen[name] = true
 	}
+}
+
+// readSegments gives a handler its route's values as routes.Segment got them. A
+// catch-all's value is several segments, and stays as it is.
+func readSegments(pattern string, handler http.Handler) http.Handler {
+	var names []string
+	for _, match := range routeValueRe.FindAllStringSubmatch(pattern, -1) {
+		if !strings.HasSuffix(match[0], "...}") {
+			names = append(names, match[1])
+		}
+	}
+	if len(names) == 0 {
+		return handler
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for _, name := range names {
+			r.SetPathValue(name, routes.SegmentValue(r.PathValue(name)))
+		}
+		handler.ServeHTTP(w, r)
+	})
 }
 
 // nameRow lets what runs on a table's row routes read the row and the column

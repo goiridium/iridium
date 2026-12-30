@@ -262,7 +262,9 @@ func registerTableResolvers[T core.Model]() {
 					rowNumber = rowOffset + index + 1
 				}
 				clickURL := concreteTable.ClickURLStr.Get(rowContext)
-				if concreteTable.ClickRecordPageTarget != nil && hasRecordPage(rowResult.ID) {
+				// A record without a key, such as a uuid key nothing filled
+				// in, has no record page to link to.
+				if concreteTable.ClickRecordPageTarget != nil && rowResult.ID != "" {
 					clickURL, err = concreteTable.ClickRecordPageTarget.URL(
 						ctx.Request,
 						coreRoutes.Set(concreteTable.ClickRecordPageTarget.GetRecordParam(), rowResult.ID),
@@ -772,13 +774,6 @@ func isTableRefreshRequest(r *http.Request) bool {
 // match what a table shows (HandleTableSelection).
 func isSelectionRequest(r *http.Request) bool {
 	return strings.HasSuffix(r.URL.Path, "/table/selection")
-}
-
-// hasRecordPage reports whether a record's page can be linked to. One without a
-// key, such as a uuid key nothing filled in, has none; nor has one whose key is
-// "." or "..", which a browser takes out of a URL's path.
-func hasRecordPage(id string) bool {
-	return id != "" && id != "." && id != ".."
 }
 
 // isLiveRefreshRequest reports whether the request is a live table's own, for

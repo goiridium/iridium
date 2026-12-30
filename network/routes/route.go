@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"net/url"
 	"path"
 	"strings"
 )
@@ -77,4 +78,29 @@ func (r Route) String() string {
 		return "/"
 	}
 	return string(r)
+}
+
+// Segment writes a value, such as a record's key, as one segment of a URL's
+// path. A browser takes "." and ".." out of a path, percent-encoded or not, so
+// those go behind a "~", which SegmentValue takes off again.
+func Segment(value string) string {
+	if isDots(value) {
+		return "~" + value
+	}
+	return url.PathEscape(value)
+}
+
+// SegmentValue returns the value Segment wrote as a segment, which is decoded
+// already, as http.Request.PathValue is.
+func SegmentValue(segment string) string {
+	if isDots(segment) {
+		return strings.TrimPrefix(segment, "~")
+	}
+	return segment
+}
+
+// isDots reports whether a value is "." or "..", behind any number of "~".
+func isDots(value string) bool {
+	dots := strings.TrimLeft(value, "~")
+	return dots == "." || dots == ".."
 }

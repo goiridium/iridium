@@ -172,7 +172,7 @@ func resolve(pattern string, routeValue func(string) string, allowMissing bool, 
 		if catchAll {
 			out.WriteString(escapePath(value))
 		} else {
-			out.WriteString(url.PathEscape(value))
+			out.WriteString(netroutes.Segment(value))
 		}
 		offset = close + 1
 	}

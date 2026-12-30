@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PuerkitoBio/goquery"
+
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
@@ -189,4 +191,92 @@ func TestATableOnARecordsPageTellsItsRowsFromTheRecord(t *testing.T) {
 			}
 		})
 	}
+}
+
+type tagged struct {
+	ID    string
+	State string
+}
+
+// A browser takes "." and ".." out of a URL's path, percent-encoded or not, and
+// a record can have either for its key. Everything a row offers, and its record
+// page, still reaches the row's own record.
+func TestARowReachesItsRecordWhateverItsKey(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	configureFormState(t)
+	var tags []tagged
+	for _, key := range []string{".", "..", "~.", "~~..", "~", "...", "../..", "a/b", "50%", "plain"} {
+		tags = append(tags, tagged{ID: key, State: "open"})
+	}
+	source := slicedriver.New(&tags, nil)
+	reached := ""
+	reach := func(ctx *ctxtable.TableRowAction[tagged]) error {
+		reached = ctx.Model.ID
+		return nil
+	}
+	view := pages.NewPanelFormRecordPage[tagged]("View", "/tags/{id}", form.New[tagged](source).Schema(fields.NewInput[tagged]("ID")))
+	list := pages.NewPanelTablePage[tagged]("Tags", "/tags", table.New[tagged](source).ID("tags").
+		Columns(columns.NewSelect[tagged]("State").
+			Options([]collections.Pair[string, string]{collections.Option("open", "Open"), collections.Option("sent", "Sent")}).
+			AuthorizeUsing(func(*ctxtable.InlineEdit[tagged]) bool { return true }).
+			UpdateUsing(func(_ string, ctx *ctxtable.InlineEdit[tagged]) error {
+				reached = ctx.Model.ID
+				return nil
+			})).
+		RowActions(
+			tableactions.NewRowAction[tagged]("ship").Callback(reach),
+			tableactions.NewRowAction[tagged]("rename").ModalForm(form.New[tagged](source).Schema(fields.NewInput[tagged]("ID"))),
+		).
+		GroupedActions(tableactions.NewRowGroupedActions[tagged]().MenuActions(tableactions.NewMenuAction[tagged]("hold").Callback(reach))).
+		ClickRecordPage(view))
+	mux := http.NewServeMux()
+	for _, page := range []pages.IPanelPage{list, view} {
+		page.CompileRoute("")
+		page.RegisterRoutes(wrapper.NewGeneralMux(mux))
+	}
+	// browse requests an address as a browser does.
+	browse := func(method, address string, form url.Values) (*goquery.Document, int) {
+		t.Helper()
+		parsed, err := url.Parse(regexp.MustCompile(`(?i)%2e`).ReplaceAllString(address, "."))
+		if err != nil {
+			t.Fatalf("%q isn't an address: %v", address, err)
+		}
+		request := httptest.NewRequest(method, (&url.URL{Path: "/"}).ResolveReference(parsed).String(), strings.NewReader(form.Encode()))
+		request.Header.Set("HX-Request", "true")
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		document, err := goquery.NewDocumentFromReader(response.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return document, response.Code
+	}
+
+	shown, _ := browse(http.MethodGet, "/tags", nil)
+	rows := shown.Find("tr[data-row-id]")
+	if rows.Length() != len(tags) {
+		t.Fatalf("the table shows %d rows, want %d", rows.Length(), len(tags))
+	}
+	rows.Each(func(_ int, row *goquery.Selection) {
+		key := row.AttrOr("data-row-id", "")
+		for name, selector := range map[string]string{
+			"row action": `[hx-post*="ship"]`, "menu action": `[hx-post*="hold"]`, "inline edit": `[hx-post*="/inline/"]`,
+		} {
+			reached = ""
+			address := row.Find(selector).AttrOr("hx-post", "")
+			if _, status := browse(http.MethodPost, address, url.Values{"State": {"sent"}}); status != http.StatusOK || reached != key {
+				t.Errorf("%q: the %s at %q answered %d and reached %q", key, name, address, status, reached)
+			}
+		}
+		for name, address := range map[string]string{
+			"modal form":  row.Find(`[hx-get*="rename"]`).AttrOr("hx-get", ""),
+			"record page": row.AttrOr("hx-get", ""),
+		} {
+			page, status := browse(http.MethodGet, address, nil)
+			if loaded := page.Find(`input[name="ID"]`).AttrOr("value", ""); status != http.StatusOK || loaded != key {
+				t.Errorf("%q: the %s at %q answered %d and loaded %q", key, name, address, status, loaded)
+			}
+		}
+	})
 }

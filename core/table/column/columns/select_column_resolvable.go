@@ -332,7 +332,7 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxform.Field[T], model *T
 		copyField.Disabled()
 	} else {
 		route := strings.ReplaceAll(updateRoute, "{column}", url.PathEscape(s.GetKey()))
-		route = strings.ReplaceAll(route, "{id}", url.PathEscape(rowID))
+		route = strings.ReplaceAll(route, "{id}", routes.Segment(rowID))
 		if tableFEID != "" {
 			route += "?feid=" + url.QueryEscape(tableFEID)
 		}
