@@ -272,8 +272,8 @@ export default () => ({
     handleDrawerSwipeStart(event) {
         this._swipeStart = null;
         if (!this.drawerSwipeEnabled || event.touches?.length !== 1) return;
-        // Leave open dialogs alone.
-        if (globalThis.document?.querySelector?.('dialog[open]')) return;
+        // Leave open dialogs alone: the drawer would lie over a modal.
+        if (globalThis.document?.querySelector?.('dialog[open], #global-modal.pointer-events-auto')) return;
         if (hasOwnSidewaysGesture(event.target)) return;
         // With the notification centre open, a swipe only closes it, and a
         // notification keeps its own swipes.

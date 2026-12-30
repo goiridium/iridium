@@ -82,6 +82,7 @@ test('opening new modal content clears the closing state', () => {
     globalThis.window = {
         addEventListener() {},
         removeEventListener() {},
+        dispatchEvent() {},
         requestAnimationFrame(callback) { callback(); },
     };
     globalThis.document = {

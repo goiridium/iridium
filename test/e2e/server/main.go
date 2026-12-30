@@ -461,6 +461,10 @@ func newModernPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "profile")
 					return nil
 				}),
+			panel.NewMenuAction("feedback").
+				Label("Send feedback").
+				ModalTitle("Send feedback").
+				ModalForm(resources.NewFeedbackForm()),
 		)).
 		// One header action in the bottom row, one kept in sight above the
 		// user menu.

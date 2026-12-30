@@ -360,6 +360,36 @@ test.describe('Modern sidebar', () => {
     expect(await label(bell)).toBe('"Notifications"');
   });
 
+  // The drawer lies over the page. A dialog opened from its user menu was
+  // behind it, and a swipe across an open dialog slid the drawer over it.
+  test("a phone's drawer and a dialog keep out of each other's way", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await gotoModern(page);
+    await page.getByRole('button', { name: 'Collapse or expand the sidebar' }).filter({ visible: true }).first().click();
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+
+    await sidebar(page).locator('.ir-menu-button').filter({ visible: true }).click();
+    await page.getByRole('menuitem', { name: 'Send feedback' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+    await expect(dialog).toBeVisible();
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'hidden');
+    // Nothing covers the field.
+    await dialog.getByLabel('Feedback').click();
+    await page.keyboard.type('Very good');
+
+    await dialog.evaluate(element => {
+      const send = (type: string, x: number) => element.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), {
+        touches: type === 'touchstart' ? [{ clientX: x, clientY: 120 }] : [],
+        changedTouches: [{ clientX: x, clientY: 120 }],
+      }));
+      send('touchstart', 60);
+      send('touchend', 300);
+    });
+    await page.waitForTimeout(300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'hidden');
+    await expect(dialog.getByLabel('Feedback')).toHaveValue('Very good');
+  });
+
   test('phones keep the top bar and drawer, without the frame', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await gotoModern(page);

@@ -74,7 +74,7 @@ export default () => ({
                 const size = modalForm.dataset.modalSize || '';
                 this.sizeClass = size ? `ir-modal-size-${size}` : '';
                 this._triggerElement = document.activeElement;
-                this.open = true;
+                this.show();
             } else if (!this.open) {
                 return;
             }
@@ -116,9 +116,14 @@ export default () => ({
                 target: '#modal-content',
                 swap: 'innerHTML',
             });
-            this.open = true;
+            this.show();
             this.$nextTick(() => this.scrollToTop());
         }
+    },
+
+    show() {
+        this.open = true;
+        window.dispatchEvent(new CustomEvent('iridium:modal-opened'));
     },
 
     handleClose() {
