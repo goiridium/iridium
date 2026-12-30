@@ -237,7 +237,10 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
-	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
+	// The cell in the answer posts its next change where this one went. The
+	// panel's path is no longer in r.
+	route := fieldCtx.PanelPath() + r.URL.EscapedPath()
+	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), route, true, tableRequest)
 	if err := callbackerr.Err(r.Context()); err != nil {
 		failInlineEdit(w, r, err)
 		return
@@ -262,7 +265,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
 		return
 	}
-	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
+	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), route, true, tableRequest)
 	if err := callbackerr.Err(r.Context()); err != nil {
 		failInlineEdit(w, r, err)
 		return
@@ -287,7 +290,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	finalCtx := newInlineSelectFieldContext(r, w, model, modelDriver, s.GetKey(), updated, false)
-	renderInlineField(w, r, s.resolveField(finalCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest).Component())
+	renderInlineField(w, r, s.resolveField(finalCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), route, true, tableRequest).Component())
 }
 
 // renderInlineField answers an inline edit with its field, unless a builder

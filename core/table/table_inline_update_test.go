@@ -1,6 +1,7 @@
 package table_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -8,10 +9,13 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/PuerkitoBio/goquery"
+
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -121,5 +125,49 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 				t.Fatalf("%q was stored: status %d, UpdateUsing got %q, stored %q", tc.posted, recorder.Code, saved, rows[0].Status)
 			}
 		})
+	}
+}
+
+// An edit answers with its cell alone, drawn from the edit's own request. A
+// panel at a path takes that path off its requests, and a request's path is
+// decoded, so the cell posted its next change to an address nothing answers.
+func TestAnInlineSelectCanBeChangedAgain(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	for _, key := range []string{"7", "a/b", "50%"} {
+		rows := []codedRow{{ID: key, Status: "open"}}
+		definition := table.New[codedRow](slicedriver.New(&rows, &sync.RWMutex{})).
+			ID("events").
+			Columns(columns.NewSelect[codedRow]("Status").
+				Options([]collections.Pair[string, string]{collections.Option("open", "Open"), collections.Option("closed", "Closed")}).
+				AuthorizeUsing(func(*ctxtable.InlineEdit[codedRow]) bool { return true }).
+				UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[codedRow]) error {
+					ctx.Model.Status = state
+					_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)
+					return err
+				}))
+		panel := http.NewServeMux()
+		table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(panel))
+		server := http.StripPrefix("/admin", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			panel.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.PanelPath, "/admin")))
+		}))
+
+		first := "/admin/events/table/inline/Status/" + url.PathEscape(key) + "?feid=events"
+		address := first
+		for _, status := range []string{"closed", "open", "closed"} {
+			request := httptest.NewRequest(http.MethodPost, address, strings.NewReader(url.Values{"Status": {status}}.Encode()))
+			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			response := httptest.NewRecorder()
+			server.ServeHTTP(response, request)
+			if response.Code != http.StatusOK || rows[0].Status != status {
+				t.Fatalf("row %q: changing it to %s at %s answered %d and stored %q", key, status, address, response.Code, rows[0].Status)
+			}
+			cell, err := goquery.NewDocumentFromReader(response.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if address = cell.Find("[hx-post]").AttrOr("hx-post", ""); address != first {
+				t.Fatalf("row %q: the cell posts its next change to %q, want %q", key, address, first)
+			}
+		}
 	}
 }
