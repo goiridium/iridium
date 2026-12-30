@@ -9,7 +9,6 @@ import (
 	"math"
 	"reflect"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -605,16 +604,21 @@ func relationshipPrefix(s *schema.Schema, path string) string {
 // Create inserts the records, and the model's associations with them unless
 // the driver has a global query and did not call WithAssociations. It refuses
 // a record whose text key is still empty after GORM's hooks, or one with such
-// a related row, unless the key has a default.
+// a related row, unless the key has a default. It refuses a record that would
+// take a stored row from another one (see refuseTakenRows).
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
 	var zero T
-	model, related := querySchema(d.db.Model(&zero)), !d.omitsAssociations()
-	err := createKeyed(d.db.WithContext(ctx), model, rows(reflect.ValueOf(v)), related, func(tx *gorm.DB) error {
+	model, records, related := querySchema(d.db.Model(&zero)), rows(reflect.ValueOf(v)), !d.omitsAssociations()
+	err := createKeyed(d.db.WithContext(ctx), model, records, related, func(tx *gorm.DB) error {
 		query := tx.Model(&zero)
-		if !related {
+		if related {
+			if err := refuseTakenRows(tx, model, records); err != nil {
+				return err
+			}
+		} else {
 			query = query.Omit(clause.Associations)
 		}
 		return d.applyScope(query).Create(v).Error
@@ -666,44 +670,18 @@ func refuseEmptyKey(tx *gorm.DB, s *schema.Schema, records []reflect.Value, rela
 // fill such a key in: the database numbers integer keys, and gives a key with
 // a default its own.
 func emptyKey(ctx context.Context, s *schema.Schema, records []reflect.Value, related bool) *schema.Field {
-	// Related records can point back at each other.
-	seen := map[any]bool{}
-	var find func(s *schema.Schema, records []reflect.Value) *schema.Field
-	find = func(s *schema.Schema, records []reflect.Value) *schema.Field {
-		if s == nil {
-			return nil
+	var empty *schema.Field
+	eachInserted(ctx, s, records, related, func(s *schema.Schema, _ *schema.Relationship, row reflect.Value) bool {
+		if len(s.PrimaryFields) != 1 || givesKeys(s) {
+			return true
 		}
-		var key *schema.Field
-		if len(s.PrimaryFields) == 1 {
-			field := s.PrimaryFields[0]
-			if !field.HasDefaultValue && (field.GORMDataType == schema.String || field.GORMDataType == schema.Bytes) {
-				key = field
-			}
+		key := s.PrimaryFields[0]
+		if _, zero := key.ValueOf(ctx, row); zero && (key.GORMDataType == schema.String || key.GORMDataType == schema.Bytes) {
+			empty = key
 		}
-		relationships := slices.Concat(s.Relationships.BelongsTo, s.Relationships.HasOne, s.Relationships.HasMany, s.Relationships.Many2Many)
-		for _, record := range records {
-			if key != nil {
-				if _, empty := key.ValueOf(ctx, record); empty {
-					return key
-				}
-			}
-			if !related || len(relationships) == 0 || seen[record.Addr().Interface()] {
-				continue
-			}
-			seen[record.Addr().Interface()] = true
-			for _, rel := range relationships {
-				// GORM leaves out a relationship that holds nothing.
-				if _, zero := rel.Field.ValueOf(ctx, record); zero {
-					continue
-				}
-				if found := find(rel.FieldSchema, rows(rel.Field.ReflectValueOf(ctx, record))); found != nil {
-					return found
-				}
-			}
-		}
-		return nil
-	}
-	return find(s, records)
+		return empty == nil
+	})
+	return empty
 }
 
 // isDuplicate reports whether err is the database refusing a key that is taken.

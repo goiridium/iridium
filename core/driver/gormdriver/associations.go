@@ -173,6 +173,105 @@ func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, cu
 	return nil
 }
 
+// refuseTakenRows refuses new records, structs of the model s, with a has-one
+// or has-many row whose key a stored row has. GORM moves the stored row under
+// the record, and drops what the new one holds. The app may mean to move a row:
+// one that holds what is stored, its owner included, was loaded for that.
+//
+// Only a key that the app gives can be another row's by mistake: a product's
+// variant under the code the user typed. One that names its owner can't.
+func refuseTakenRows(tx *gorm.DB, s *schema.Schema, records []reflect.Value) error {
+	ctx := tx.Statement.Context
+	var models []*schema.Schema
+	keyed := map[*schema.Schema]map[string]reflect.Value{}
+	eachInserted(ctx, s, records, true, func(s *schema.Schema, rel *schema.Relationship, row reflect.Value) bool {
+		if rel == nil || rel.Type != schema.HasOne && rel.Type != schema.HasMany || givesKeys(s) ||
+			slices.ContainsFunc(rel.References, func(ref *schema.Reference) bool { return ref.ForeignKey.PrimaryKey }) {
+			return true
+		}
+		if key := rowKey(ctx, s, row); key != "" {
+			if keyed[s] == nil {
+				models, keyed[s] = append(models, s), map[string]reflect.Value{}
+			}
+			keyed[s][key] = row
+		}
+		return true
+	})
+	for _, model := range models {
+		var values [][]any
+		for _, row := range keyed[model] {
+			value := make([]any, len(model.PrimaryFields))
+			for i, field := range model.PrimaryFields {
+				value[i], _ = field.ValueOf(ctx, row)
+			}
+			values = append(values, value)
+		}
+		column, in := schema.ToQueryValues(clause.CurrentTable, model.PrimaryFieldDBNames, values)
+		stored := reflect.New(reflect.SliceOf(model.ModelType))
+		err := tx.Session(&gorm.Session{SkipHooks: true}).Where(clause.IN{Column: column, Values: in}).Find(stored.Interface()).Error
+		if err != nil {
+			return err
+		}
+		for _, was := range rows(stored.Elem()) {
+			key := rowKey(ctx, model, was)
+			if row, ok := keyed[model][key]; ok && !sameRow(ctx, model, row, was) {
+				return fmt.Errorf("gormdriver: a %s with the key %s is stored already", model.Name, keyText(key))
+			}
+		}
+	}
+	return nil
+}
+
+// sameRow reports whether two rows of the model s hold the same columns.
+func sameRow(ctx context.Context, s *schema.Schema, a, b reflect.Value) bool {
+	for _, field := range s.Fields {
+		if field.DBName == "" {
+			continue
+		}
+		x, _ := field.ValueOf(ctx, a)
+		y, _ := field.ValueOf(ctx, b)
+		if !sameColumnValue(x, y) {
+			return false
+		}
+	}
+	return true
+}
+
+// eachInserted calls visit for each of records, structs of the model s, and
+// with related set for the rows GORM inserts with them, each with the
+// relationship it is in, which is nil for a record. It stops when visit
+// returns false.
+func eachInserted(ctx context.Context, s *schema.Schema, records []reflect.Value, related bool, visit func(s *schema.Schema, rel *schema.Relationship, row reflect.Value) bool) {
+	// Related records can point back at each other.
+	seen := map[any]bool{}
+	var walk func(s *schema.Schema, rel *schema.Relationship, found []reflect.Value) bool
+	walk = func(s *schema.Schema, rel *schema.Relationship, found []reflect.Value) bool {
+		if s == nil {
+			return true
+		}
+		for _, row := range found {
+			if seen[row.Addr().Interface()] {
+				continue
+			}
+			seen[row.Addr().Interface()] = true
+			if !visit(s, rel, row) {
+				return false
+			}
+			if !related {
+				continue
+			}
+			for _, rel := range slices.Concat(s.Relationships.BelongsTo, s.Relationships.HasOne, s.Relationships.HasMany, s.Relationships.Many2Many) {
+				// GORM leaves out a relationship that holds nothing.
+				if _, zero := rel.Field.ValueOf(ctx, row); !zero && !walk(rel.FieldSchema, rel, rows(rel.Field.ReflectValueOf(ctx, row))) {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	walk(s, nil, records)
+}
+
 // saveJoinRows points the record's many-to-many join rows at the related
 // keys current holds, when they differ from those stored.
 func saveJoinRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, current, previous []reflect.Value) error {
