@@ -50,9 +50,13 @@ func TestAConfirmationNamesItsAction(t *testing.T) {
 		"label per page":   {remove().LabelFn(text("Archive")), confirmation{"Archive?", ask, "Archive"}},
 		"icon and tooltip": {remove().Label("").Tooltip("Delete city"), confirmation{"Delete city?", ask, "Delete city"}},
 		"icon alone":       {remove().Label(""), confirmation{"Please confirm", ask, ""}},
-		"own title":        {remove().ConfirmationTitle("Remove Edmonton"), confirmation{"Remove Edmonton", ask, "Delete"}},
-		"own message":      {remove().ConfirmationMessage("It can't be undone."), confirmation{"Delete?", "It can't be undone.", "Delete"}},
-		"own button":       {remove().ConfirmationButtonLabel("Yes, delete it"), confirmation{"Delete?", ask, "Yes, delete it"}},
+		// A tooltip that explains the action was the dialog's title and button.
+		"icon and explanation": {remove().Label("").Tooltip("Delete the city. Its people stay in the directory."), confirmation{"Please confirm", ask, ""}},
+		"icon with a name": {remove().Label("").Tooltip("Delete the city. Its people stay in the directory.").
+			Attributes(map[string]any{"aria-label": "Delete city"}), confirmation{"Delete city?", ask, "Delete city"}},
+		"own title":   {remove().ConfirmationTitle("Remove Edmonton"), confirmation{"Remove Edmonton", ask, "Delete"}},
+		"own message": {remove().ConfirmationMessage("It can't be undone."), confirmation{"Delete?", "It can't be undone.", "Delete"}},
+		"own button":  {remove().ConfirmationButtonLabel("Yes, delete it"), confirmation{"Delete?", ask, "Yes, delete it"}},
 		"own, per page": {remove().ConfirmationTitleFn(text("Title")).ConfirmationMessageFn(text("Message")).ConfirmationButtonLabelFn(text("Button")),
 			confirmation{"Title", "Message", "Button"}},
 		"icon with its own button": {remove().Label("").ConfirmationButtonLabel("Yes"), confirmation{"Please confirm", ask, "Yes"}},

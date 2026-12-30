@@ -1,6 +1,8 @@
 package blocks
 
 import (
+	"unicode/utf8"
+
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxaction"
@@ -70,16 +72,26 @@ func resolveButton[Context ctxbase.CustomContext](ctx Context, v *ButtonResolvab
 	return button
 }
 
+// longestTooltipName is the most characters of a tooltip that read as a
+// button's label. A longer one explains the button.
+const longestTooltipName = 40
+
 // nameConfirmation gives a button that asks before it runs the title and the
 // confirm button's label the app didn't set. Both name the button, "Delete?"
-// and "Delete", by its label or, for an icon without one, by its tooltip. A
-// button with neither keeps the dialog's own words.
+// and "Delete": by its label or, for an icon without one, by its aria-label
+// or a short tooltip. A button without any keeps the dialog's own words.
 func nameConfirmation(ctx ctxbase.CustomContext, button *ButtonConcrete) {
+	if !button.RequiresConfirmationBool {
+		return
+	}
 	name := button.LabelStr
 	if name == "" {
+		name, _ = button.AttributesMap["aria-label"].(string)
+	}
+	if name == "" && utf8.RuneCountInString(button.TooltipStr) <= longestTooltipName {
 		name = button.TooltipStr
 	}
-	if !button.RequiresConfirmationBool || name == "" {
+	if name == "" {
 		return
 	}
 	if button.ConfirmationTitleStr == "" {
