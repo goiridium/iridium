@@ -2,7 +2,7 @@ import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, seriali
 import { formatCount, loadDatePickerLocale, t } from '../utils/i18n.js';
 import { copyToClipboard } from '../utils/clipboard.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
-import { shortcutTakesKey } from '../utils/shortcut.js';
+import { isApplePlatform, shortcutTakesKey } from '../utils/shortcut.js';
 import { tableStateKey } from '../utils/table_state.js';
 import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
 import { keepInPlace, releaseRoom } from '../utils/keep_in_place.js';
@@ -3555,7 +3555,9 @@ export default () => ({
     },
 
     handleSelectableRowMouseDown(event) {
-        if (event.button !== 0) return;
+        // Ctrl+click is a Mac's right click. The menu it opens can keep the
+        // button's release from the page, and the drag would never end.
+        if (event.button !== 0 || (event.ctrlKey && isApplePlatform())) return;
         if (!this.dragSelectRows && !event.shiftKey) return;
         if (this.rowEventTargetsControl(event)) return;
 

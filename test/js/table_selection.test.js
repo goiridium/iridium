@@ -52,6 +52,34 @@ test('select all visible rows does not duplicate existing selections', () => {
     assert.equal(table.selectedRowCount, 3);
 });
 
+test('a drag over the rows starts with the main button, which on a Mac is not Ctrl+click', t => {
+    const own = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const { document } = globalThis;
+    t.after(() => {
+        Object.defineProperty(globalThis, 'navigator', own);
+        globalThis.document = document;
+    });
+    globalThis.document = { body: { style: {} }, addEventListener() {}, removeEventListener() {} };
+    const press = (platform, event) => {
+        Object.defineProperty(globalThis, 'navigator', { value: { platform }, configurable: true });
+        const table = createTable();
+        table.dragSelectRows = true;
+        table.handleSelectableRowMouseDown({
+            button: 0, target: { closest: () => null }, currentTarget: { dataset: { rowId: '42' } },
+            preventDefault() {}, stopPropagation() {}, ...event,
+        });
+        return [table.isDragging, table.selectedRows.join()];
+    };
+
+    for (const platform of ['MacIntel', 'Win32']) {
+        assert.deepEqual(press(platform, {}), [true, '42'], platform);
+        assert.deepEqual(press(platform, { button: 2 }), [false, ''], platform);
+    }
+    assert.deepEqual(press('MacIntel', { ctrlKey: true }), [false, '']);
+    assert.deepEqual(press('MacIntel', { ctrlKey: true, shiftKey: true }), [false, '']);
+    assert.deepEqual(press('Win32', { ctrlKey: true }), [true, '42']);
+});
+
 test('clicking a selectable row toggles its selection', () => {
     const table = createTable();
     const row = {
