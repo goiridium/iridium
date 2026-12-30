@@ -2,10 +2,10 @@ package columns
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type SelectColumnInstance[T core.Model] struct {
@@ -14,7 +14,7 @@ type SelectColumnInstance[T core.Model] struct {
 }
 
 func (s *SelectColumnInstance[T]) Component() templ.Component {
-	return instanceView(views.SelectColumn, s, (*SelectColumnInstance[T]).cell)
+	return instanceView(viewname.SelectColumn, s, (*SelectColumnInstance[T]).cell)
 }
 
 // cell returns the column's cell, as a select column's view renders it.

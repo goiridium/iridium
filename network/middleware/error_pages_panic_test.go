@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -19,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/routes"
 )
 
@@ -208,8 +208,8 @@ type brokenErrorView struct{}
 // gets the plain message, never half of the view.
 func TestAnErrorPageThatFailsGetsAPlainMessage(t *testing.T) {
 	reports := recordReports(t)
-	standard, _ := registry.StaticViewFor(views.ErrorInternalServerErrorView)
-	registry.OverrideStaticView(views.ErrorInternalServerErrorView, templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+	standard, _ := registry.StaticViewFor(viewname.ErrorInternalServerErrorView)
+	registry.OverrideStaticView(viewname.ErrorInternalServerErrorView, templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		if ctx.Value(brokenErrorView{}) == nil {
 			return standard.Render(ctx, w)
 		}

@@ -7,9 +7,9 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ButtonConcrete struct {
@@ -122,7 +122,7 @@ func (b *ButtonConcrete) GetAttributes() templ.Attributes {
 }
 
 func (b *ButtonConcrete) Component() templ.Component {
-	return registry.MustResolveTypedView(views.Button, b)
+	return registry.MustResolveTypedView(viewname.Button, b)
 }
 
 func (br *ButtonConcrete) Copy() *ButtonConcrete {

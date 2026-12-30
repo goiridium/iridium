@@ -5,9 +5,9 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type TabConcrete struct {
@@ -30,5 +30,5 @@ func (t *TabConcrete) Component() templ.Component {
 	if t.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.Tab, t)
+	return registry.MustResolveTypedView(viewname.Tab, t)
 }

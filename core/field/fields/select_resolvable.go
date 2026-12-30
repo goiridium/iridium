@@ -8,7 +8,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/callbackerr"
@@ -22,6 +21,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -283,7 +283,7 @@ func (s *SelectResolvable[T]) registerSearchRoute() {
 						return nil
 					}
 					comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxform.SelectSearch](
-						ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
+						ctx, resolvers.SelectSearchResolver, viewname.SelectSearch, s,
 					)
 					if err != nil {
 						return err
@@ -307,7 +307,7 @@ func (s *SelectResolvable[T]) ServeRemoteSearch(w http.ResponseWriter, r *http.R
 	}
 	ctx := &ctxform.SelectSearch{Context: ctxbase.NewContext(r, w), Search: search}
 	comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxform.SelectSearch](
-		ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
+		ctx, resolvers.SelectSearchResolver, viewname.SelectSearch, s,
 	)
 	if err != nil {
 		return err

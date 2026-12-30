@@ -12,8 +12,8 @@ import (
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 // NavLinkGroup is a node in the sidebar navigation tree. It is recursive: each
@@ -171,7 +171,7 @@ func buildNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, 
 }
 
 func (nlc *NavLinkGroup) Component() templ.Component {
-	return registry.MustResolveTypedView(views.NavLinkGroup, nlc)
+	return registry.MustResolveTypedView(viewname.NavLinkGroup, nlc)
 }
 
 func (ml *NavLinkGroup) HasSubLinks() bool {

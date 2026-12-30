@@ -10,7 +10,6 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/callbackerr"
@@ -30,6 +29,7 @@ import (
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -75,7 +75,7 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 
 func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	return registry.ResolveComponentFromResolvableWithRequest[*PanelFormRecordPage[T], *PanelPageInstance, *ctxpanel.PanelPageRecord[T]](
-		w, r, resolvers.RecordFormPanelPageResolver, views.PanelPage, pfp,
+		w, r, resolvers.RecordFormPanelPageResolver, viewname.PanelPage, pfp,
 	)
 }
 

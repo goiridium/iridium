@@ -3,9 +3,9 @@ package chart
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ChartWidgetConcrete struct {
@@ -31,5 +31,5 @@ func (cw *ChartWidgetConcrete) SetData(data map[string]any) *ChartWidgetConcrete
 }
 
 func (cw *ChartWidgetConcrete) Component() templ.Component {
-	return registry.MustResolveTypedView(views.ChartWidget, cw)
+	return registry.MustResolveTypedView(viewname.ChartWidget, cw)
 }

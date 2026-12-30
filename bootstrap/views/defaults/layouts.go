@@ -8,59 +8,58 @@ import (
 	layout2 "github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
-	"github.com/goiridium/iridium/internal/registry"
 	viewLayout "github.com/goiridium/iridium/view/core/field/layout"
 )
 
 func layoutViews() {
-	registry.RegisterNamedView[*layout2.GridConcrete](
+	register(
 		views.Grid, func(u *layout2.GridConcrete) (templ.Component, error) {
 			return viewLayout.NewGrid(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*layout2.CardConcrete](
+	register(
 		views.Card, func(u *layout2.CardConcrete) (templ.Component, error) {
 			return viewLayout.NewCard(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*layout2.FieldSetConcrete](
+	register(
 		views.FieldSet, func(u *layout2.FieldSetConcrete) (templ.Component, error) {
 			return viewLayout.NewFieldset(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*repeater.RepeaterConcrete](
+	register(
 		views.Repeater, func(u *repeater.RepeaterConcrete) (templ.Component, error) {
 			return viewLayout.NewRepeater(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*repeater.RepeaterCardConcrete](
+	register(
 		views.RepeaterCard, func(u *repeater.RepeaterCardConcrete) (templ.Component, error) {
 			return viewLayout.NewRepeaterCard(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*repeater.KeyValueConcrete](
+	register(
 		views.KeyValue, func(u *repeater.KeyValueConcrete) (templ.Component, error) {
 			return viewLayout.NewKeyValue(u).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView[*tabs.TabContainerConcrete](
+	register(
 		views.TabContainer, func(u *tabs.TabContainerConcrete) (templ.Component, error) {
 			return viewLayout.NewTabContainer(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*tabs.TabConcrete](
+	register(
 		views.Tab, func(u *tabs.TabConcrete) (templ.Component, error) {
 			return viewLayout.NewTab(u).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView[*wizard.WizardConcrete](
+	register(
 		views.Wizard, func(u *wizard.WizardConcrete) (templ.Component, error) {
 			return viewLayout.NewWizard(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*wizard.WizardStepConcrete](
+	register(
 		views.WizardStep, func(u *wizard.WizardStepConcrete) (templ.Component, error) {
 			return viewLayout.NewWizardStep(u).Component(), nil
 		},

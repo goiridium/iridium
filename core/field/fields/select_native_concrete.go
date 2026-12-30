@@ -5,12 +5,12 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type SelectNativeConcrete struct {
@@ -60,7 +60,7 @@ func (i *SelectNativeConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.FormSelectNative, i)
+	return registry.MustResolveTypedView(viewname.FormSelectNative, i)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

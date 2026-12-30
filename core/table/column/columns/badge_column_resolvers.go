@@ -2,10 +2,10 @@ package columns
 
 import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 func RegisterBadgeColumnResolvers[T core.Model]() {
@@ -67,5 +67,5 @@ func registerBadgeColumnResolvers[T core.Model]() {
 
 	// The view for the column's own instance type, so one model's column
 	// view can still be overridden.
-	registerInstanceView(views.BadgeColumn, (*BadgeColumnInstance[T]).cell)
+	registerInstanceView(viewname.BadgeColumn, (*BadgeColumnInstance[T]).cell)
 }

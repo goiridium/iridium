@@ -12,9 +12,9 @@ import (
 
 	"github.com/goiridium/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type InputConcrete struct {
@@ -319,7 +319,7 @@ func (i *InputConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.FormInput, i)
+	return registry.MustResolveTypedView(viewname.FormInput, i)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

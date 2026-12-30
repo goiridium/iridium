@@ -4,9 +4,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/internal/words"
 )
 
@@ -25,7 +25,7 @@ func (w *WizardConcrete) Component() templ.Component {
 	if w.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.Wizard, w)
+	return registry.MustResolveTypedView(viewname.Wizard, w)
 }
 
 // ShowsFormSubmit marks a wizard as a layout that can show the form's submit
@@ -64,7 +64,7 @@ func (s *WizardStepConcrete) Component() templ.Component {
 	if s.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.WizardStep, s)
+	return registry.MustResolveTypedView(viewname.WizardStep, s)
 }
 
 // GetLabel falls back to the step's name in words when no explicit label

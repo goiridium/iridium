@@ -8,11 +8,11 @@ import (
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ButtonResolvable[Context ctxbase.CustomContext] struct {
@@ -198,7 +198,7 @@ func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcr
 
 func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
 	return registry.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
-		ctx, resolvers.ButtonResolver, views.Button, br,
+		ctx, resolvers.ButtonResolver, viewname.Button, br,
 	)
 }
 

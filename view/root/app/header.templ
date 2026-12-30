@@ -2,7 +2,7 @@ package app
 
 import "strconv"
 import "github.com/goiridium/iridium-icons/icon/icons"
-import "github.com/goiridium/iridium/bootstrap/views"
+import "github.com/goiridium/iridium/internal/viewname"
 import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 import "github.com/goiridium/iridium/i18n"
 import "github.com/goiridium/iridium/internal/registry"
@@ -22,7 +22,7 @@ templ SideBarHeader(hideCollapser bool) {
 				<div class="ir-nav-header-left">
 					@registry.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
 					if !hideCollapser {
-						@registry.MustResolveStaticView(views.SidebarCollapser)
+						@registry.MustResolveStaticView(viewname.SidebarCollapser)
 					}
 					@registry.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
 				</div>

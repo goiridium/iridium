@@ -8,7 +8,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/blocks/config"
@@ -21,6 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	routes2 "github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -356,7 +356,7 @@ func (cf *FormResolvableBase) WithModalChrome(title, description string) {
 		Description: description,
 		Size:        size,
 	}
-	cf.FillViewOverride = views.FormViewModal
+	cf.FillViewOverride = viewname.FormViewModal
 }
 
 // SetModalSize stores the dialog width with the modal response markup.
@@ -365,7 +365,7 @@ func (cf *FormResolvableBase) SetModalSize(size config.ModalSize) {
 		cf.ModalHeaderObj = &ModalHeader{}
 	}
 	cf.ModalHeaderObj.Size = size.String()
-	cf.FillViewOverride = views.FormViewModal
+	cf.FillViewOverride = viewname.FormViewModal
 }
 
 func (cf *FormResolvableBase) ResolveSlugs(ctx ctxbase.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
@@ -396,7 +396,7 @@ func (cf *FormResolvable[T]) GetActionable() *traits.Actionable {
 
 func (cf *FormResolvable[T]) ResolveComponentRaw(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	comp, err := registry.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
-		w, r, resolvers.FormResolverFill, views.FormViewBase, cf,
+		w, r, resolvers.FormResolverFill, viewname.FormViewBase, cf,
 	)
 	return comp, err
 }

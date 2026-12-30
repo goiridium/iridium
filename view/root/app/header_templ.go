@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "strconv"
 import "github.com/goiridium/iridium-icons/icon/icons"
-import "github.com/goiridium/iridium/bootstrap/views"
+import "github.com/goiridium/iridium/internal/viewname"
 import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 import "github.com/goiridium/iridium/i18n"
 import "github.com/goiridium/iridium/internal/registry"
@@ -43,7 +43,7 @@ func SideBarHeader(hideCollapser bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if !hideCollapser {
-			templ_7745c5c3_Err = registry.MustResolveStaticView(views.SidebarCollapser).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = registry.MustResolveStaticView(viewname.SidebarCollapser).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

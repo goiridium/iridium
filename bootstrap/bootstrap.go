@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -17,12 +18,12 @@ func OverrideStaticView(name string, component templ.Component) {
 	registry.OverrideStaticView(name, component)
 }
 
-// OverrideView replaces the named view for payload type U (a name from
-// bootstrap/views) whether Iridium registers its own before or after. To
-// wrap Iridium's view, call ViewFor inside fn: some are registered only when
-// first needed.
-func OverrideView[U any](name string, fn func(u U) (templ.Component, error)) {
-	registry.OverrideView(name, fn)
+// OverrideView replaces the view called name (one of bootstrap/views), which
+// renders a U, whether Iridium registers its own before or after. A name knows
+// its U, so an override for another type doesn't compile. To wrap Iridium's
+// view, call ViewFor inside fn: some are registered only when first needed.
+func OverrideView[U any](name views.Name[U], fn func(u U) (templ.Component, error)) {
+	registry.OverrideView(string(name), fn)
 }
 
 // OverrideResolver replaces the context resolver name (from
@@ -41,8 +42,8 @@ func StaticViewFor(name string) (templ.Component, bool) {
 
 // ViewFor returns the named view registered for payload type U, overrides
 // aside: the one an override replaces, which the override can wrap.
-func ViewFor[U any](name string) (func(u U) (templ.Component, error), bool) {
-	return registry.ViewFor[U](name)
+func ViewFor[U any](name views.Name[U]) (func(u U) (templ.Component, error), bool) {
+	return registry.ViewFor[U](string(name))
 }
 
 // ResolverFor returns the context resolver registered for these types,
@@ -61,8 +62,8 @@ func RegisterStaticView(name string, component templ.Component) {
 // RegisterNamedView registers fn as the view name for payload type U, which
 // must be a pointer or an interface. Iridium's own registration of the same
 // view, made later, replaces it; OverrideView wins whenever it is made.
-func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)) {
-	registry.RegisterNamedView(name, fn)
+func RegisterNamedView[U any](name views.Name[U], fn func(u U) (templ.Component, error)) {
+	registry.RegisterNamedView(string(name), fn)
 }
 
 // ResolveConcreteWithRequest resolves v with the resolver resolverName for a

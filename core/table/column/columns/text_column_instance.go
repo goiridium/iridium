@@ -4,11 +4,11 @@ import (
 	stdcontext "context"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type TextColumnInstance[T core.Model] struct {
@@ -17,7 +17,7 @@ type TextColumnInstance[T core.Model] struct {
 }
 
 func (t *TextColumnInstance[T]) Component() templ.Component {
-	return instanceView(views.TextColumn, t, (*TextColumnInstance[T]).cell)
+	return instanceView(viewname.TextColumn, t, (*TextColumnInstance[T]).cell)
 }
 
 // cell returns the column's cell, as a text column's view renders it.

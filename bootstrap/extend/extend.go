@@ -14,6 +14,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -49,13 +50,13 @@ func MustResolveConcreteWithRequest[T any, M any, C ctxbase.CustomContext](w htt
 // MustResolveTypedView returns the view viewName rendering payload, the view
 // registered for payload's type or an override of it. A failure is logged
 // and gives the inline rendering error.
-func MustResolveTypedView[T any](viewName string, payload T) templ.Component {
-	return registry.MustResolveTypedView(viewName, payload)
+func MustResolveTypedView[T any](viewName views.Name[T], payload T) templ.Component {
+	return registry.MustResolveTypedView(string(viewName), payload)
 }
 
 // MustResolveComponentFromResolvableWithRequest resolves v for a request and
 // returns its view in one step: the resolver resolverName, then the view
 // viewName. A failure is logged and gives the inline rendering error.
-func MustResolveComponentFromResolvableWithRequest[T any, M any, C ctxbase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, viewName string, v T) templ.Component {
-	return registry.MustResolveComponentFromResolvableWithRequest[T, M, C](w, r, resolverName, viewName, v)
+func MustResolveComponentFromResolvableWithRequest[T any, M any, C ctxbase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, viewName views.Name[M], v T) templ.Component {
+	return registry.MustResolveComponentFromResolvableWithRequest[T, M, C](w, r, resolverName, string(viewName), v)
 }

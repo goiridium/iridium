@@ -5,11 +5,11 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type BadgeColumnInstance[T core.Model] struct {
@@ -106,7 +106,7 @@ func (b *BadgeColumnCellConcrete) GetCustomStyle() string {
 }
 
 func (b *BadgeColumnInstance[T]) Component() templ.Component {
-	return instanceView(views.BadgeColumn, b, (*BadgeColumnInstance[T]).cell)
+	return instanceView(viewname.BadgeColumn, b, (*BadgeColumnInstance[T]).cell)
 }
 
 // cell returns the column's cell, as a badge column's view renders it.

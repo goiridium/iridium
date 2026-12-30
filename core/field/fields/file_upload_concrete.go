@@ -12,9 +12,9 @@ import (
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type FileUploadConcrete struct {
@@ -166,7 +166,7 @@ func (i *FileUploadConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.FormFileUpload, i)
+	return registry.MustResolveTypedView(viewname.FormFileUpload, i)
 }
 
 func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {

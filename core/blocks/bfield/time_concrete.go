@@ -5,10 +5,10 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type ITimeBlock interface {
@@ -241,5 +241,5 @@ func (dtb *TimeBlock) GetPostfixIcon() *icon.Icon {
 }
 
 func (dtb *TimeBlock) BlockComponent(block ITimeBlock) templ.Component {
-	return registry.MustResolveTypedView(views.TimePickerBlock, block)
+	return registry.MustResolveTypedView(viewname.TimePickerBlock, block)
 }

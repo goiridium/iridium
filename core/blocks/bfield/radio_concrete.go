@@ -2,9 +2,9 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type IRadioBlock interface {
@@ -54,5 +54,5 @@ func (rb *RadioBlock) IsMultiple() bool {
 }
 
 func (rb *RadioBlock) BlockComponent(block IRadioBlock) templ.Component {
-	return registry.MustResolveTypedView(views.RadioBlock, block)
+	return registry.MustResolveTypedView(viewname.RadioBlock, block)
 }

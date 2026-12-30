@@ -9,13 +9,13 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 // Tone is the colour an icon is drawn in, from the theme.
@@ -143,7 +143,7 @@ func (i *IconConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveTypedView(views.DisplayIcon, i)
+	return registry.MustResolveTypedView(viewname.DisplayIcon, i)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

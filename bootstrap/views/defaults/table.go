@@ -7,7 +7,6 @@ import (
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/table/tableactions"
-	"github.com/goiridium/iridium/internal/registry"
 	tableView "github.com/goiridium/iridium/view/core/table"
 	"github.com/goiridium/iridium/view/core/table/actions"
 	columnView "github.com/goiridium/iridium/view/core/table/columns"
@@ -17,42 +16,42 @@ import (
 // tableViews registers the views of a table, its rows, columns and filters.
 // None of them depends on the table's model, so they register once.
 func tableViews() {
-	registry.RegisterNamedView[*tableactions.RowGroupedActionsConcrete](
+	register(
 		views.TableGroupedActions, func(u *tableactions.RowGroupedActionsConcrete) (templ.Component, error) {
 			return actions.NewRowGroupedActions(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.TableViewBase, func(v *table.TableInstance) (templ.Component, error) {
 			return tableView.NewTable(v).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.TableViewData, func(v *table.TableInstance) (templ.Component, error) {
 			return tableView.NewTable(v).TableContent(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.TableViewRow, func(v *table.TableInstance) (templ.Component, error) {
 			return tableView.NewTable(v).RowsResponse(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.TableRow, func(v *table.TableRowInstance) (templ.Component, error) {
 			return tableView.NewTableRow(v).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.TableFooter, func(u *table.TableFooterConcrete) (templ.Component, error) {
 			return tableView.NewTableFooter(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.TablePagination, func(u *table.PaginationConcrete) (templ.Component, error) {
 			return tableView.NewPaginator(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[filters.ITabFilterView](
+	register(
 		views.TableTabsFilter, func(u filters.ITabFilterView) (templ.Component, error) {
 			return filterView.NewTabFilter(u).Component(), nil
 		},
@@ -61,32 +60,32 @@ func tableViews() {
 }
 
 func columnViews() {
-	registry.RegisterNamedView(
+	register(
 		views.TextColumn, func(u *columns.TextCell) (templ.Component, error) {
 			return columnView.NewTextColumn(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.IconColumn, func(u *columns.IconCell) (templ.Component, error) {
 			return columnView.NewIconColumn(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.BadgeColumn, func(u *columns.BadgeCell) (templ.Component, error) {
 			return columnView.NewBadgeColumn(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.ImageColumn, func(u *columns.ImageCell) (templ.Component, error) {
 			return columnView.NewImageColumn(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.SelectColumn, func(u *columns.SelectCell) (templ.Component, error) {
 			return columnView.NewSelectColumn(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.CustomColumn, func(u *columns.CustomCell) (templ.Component, error) {
 			return columnView.NewCustomColumn(u).Component(), nil
 		},

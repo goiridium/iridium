@@ -769,7 +769,9 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
 - Add markup to the page shell with `bootstrap.OverrideStaticView(hooks.RootTop, component)`. Replace one of
   Iridium's views or resolvers with `bootstrap.OverrideView`, `OverrideStaticView` or `OverrideResolver` (names in
   `bootstrap/views` and `bootstrap/resolvers`); inside one, `bootstrap.ViewFor` returns the view it replaces. Use
-  the `Override...` calls: a plain `Register...` can be replaced by Iridium's own registration.
+  the `Override...` calls: a plain `Register...` can be replaced by Iridium's own registration. A view's name knows
+  the type it renders, so an `OverrideView` for another type doesn't compile; a column's or the tab filter's takes
+  one model's type, such as `*columns.TextColumnInstance[Order]`, which the compiler doesn't check.
 - A component of your own (builder, resolver and view) registers through `bootstrap/extend`.
 
 ### Testing your app

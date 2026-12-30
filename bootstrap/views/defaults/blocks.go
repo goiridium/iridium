@@ -11,54 +11,53 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks"
-	"github.com/goiridium/iridium/internal/registry"
 	blocksView "github.com/goiridium/iridium/view/blocks"
 )
 
 func blockViews() {
-	registry.RegisterNamedView(
+	register(
 		views.Button, func(u *blocks.ButtonConcrete) (templ.Component, error) {
 			return blocksView.NewButton(u).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView(
+	register(
 		views.TabButtons,
 		func(u *blocks.TabButtonsConcrete) (templ.Component, error) {
 			return blocksView.NewTabButtons(u).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView(
+	register(
 		views.Menu, func(u *menu.MenuConcrete) (templ.Component, error) {
 			return layout.NewMenu(u).UserMenuComponent(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.MenuAction, func(u *actions.MenuActionConcrete) (templ.Component, error) {
 			return layout.NewMenuAction(u.IActionConcrete.GetButtonBlock()).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView(
+	register(
 		views.InputBlock, func(u bfield.ITextInputBlock) (templ.Component, error) {
 			return fieldBlocks.NewInput(u).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView(
+	register(
 		views.SwitchBlock, func(u bfield.ISwitchBlock) (templ.Component, error) {
 			return fieldBlocks.NewSwitch(u).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView(
+	register(
 		views.RangeBlock, func(u bfield.IRangeBlock) (templ.Component, error) {
 			return fieldBlocks.NewRange(u).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView(
+	register(
 		views.ColorBlock, func(u bfield.IColorBlock) (templ.Component, error) {
 			return fieldBlocks.NewColor(u).Component(), nil
 		},
@@ -70,33 +69,33 @@ func blockViews() {
 	//	},
 	// )
 
-	registry.RegisterNamedView(
+	register(
 		views.SelectNativeBlock, func(u bfield.ISelectNativeBlock) (templ.Component, error) {
 			return fieldBlocks.NewSelectNative(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.SelectBlock, func(u bfield.ISelectBlock) (templ.Component, error) {
 			return fieldBlocks.NewSelect(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[collections.IOrderedMap[string, string]](
+	register(
 		views.SelectSearch, func(u collections.IOrderedMap[string, string]) (templ.Component, error) {
 			return fieldBlocks.SelectOptions(u), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.TextAreaBlock, func(u bfield.ITextAreaBlock) (templ.Component, error) {
 			return fieldBlocks.NewTextArea(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView(
+	register(
 		views.TimePickerBlock, func(u bfield.ITimeBlock) (templ.Component, error) {
 			return fieldBlocks.NewTime(u).Component(), nil
 		},
 	)
 
-	registry.RegisterNamedView(
+	register(
 		views.RadioBlock, func(u bfield.IRadioBlock) (templ.Component, error) {
 			return fieldBlocks.NewRadio(u).Component(), nil
 		},

@@ -3,9 +3,9 @@ package layout
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type GridConcrete struct {
@@ -45,5 +45,5 @@ func (g *GridConcrete) Component() templ.Component {
 	if g.HiddenBool {
 		return templ.NopComponent
 	}
-	return registry.MustResolveViewFromConcrete(views.Grid, g)
+	return registry.MustResolveViewFromConcrete(viewname.Grid, g)
 }

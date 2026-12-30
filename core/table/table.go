@@ -16,7 +16,6 @@ import (
 	"github.com/goiridium/iridium/network/wrapper"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/driver"
@@ -24,6 +23,7 @@ import (
 	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	routes2 "github.com/goiridium/iridium/network/routes"
 )
 
@@ -146,7 +146,7 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		echoTableRequestGeneration(w, r)
 
 		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxdriver.Column](
-			w, r, resolvers.TableResolverList, views.TableViewRow, t,
+			w, r, resolvers.TableResolverList, viewname.TableViewRow, t,
 		)
 		if err == nil {
 			err = callbackerr.Err(r.Context())
@@ -168,7 +168,7 @@ func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		echoTableRequestGeneration(w, r)
 		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxdriver.Column](
-			w, r, resolvers.TableResolverList, views.TableViewData, t,
+			w, r, resolvers.TableResolverList, viewname.TableViewData, t,
 		)
 		if err == nil {
 			err = callbackerr.Err(r.Context())
@@ -223,7 +223,7 @@ func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxdriver.Column](
-			w, r, resolvers.TableResolverList, views.TableViewBase, t,
+			w, r, resolvers.TableResolverList, viewname.TableViewBase, t,
 		)
 		if err == nil {
 			err = callbackerr.Err(r.Context())

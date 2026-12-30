@@ -8,7 +8,6 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/callbackerr"
@@ -20,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -118,7 +118,7 @@ func formViewName(view []string) string {
 	if len(view) > 0 {
 		return view[0]
 	}
-	return views.FormViewBase
+	return viewname.FormViewBase
 }
 
 // serveFormFill renders a form for its fill and refresh routes. The routes'

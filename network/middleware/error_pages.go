@@ -13,8 +13,8 @@ import (
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/view/root"
 )
 
@@ -89,18 +89,18 @@ func errorPages(next http.Handler, home string) http.Handler {
 				return
 			}
 
-			view := views.ErrorInternalServerErrorView
+			view := viewname.ErrorInternalServerErrorView
 			switch captured.status {
 			case http.StatusNotFound:
-				view = views.ErrorNotFoundView
+				view = viewname.ErrorNotFoundView
 			case http.StatusForbidden:
-				view = views.ErrorForbiddenPageView
+				view = viewname.ErrorForbiddenPageView
 			case http.StatusUnauthorized:
-				view = views.ErrorUnauthorizedView
+				view = viewname.ErrorUnauthorizedView
 			case http.StatusBadRequest:
-				view = views.ErrorBadRequestView
+				view = viewname.ErrorBadRequestView
 			case http.StatusServiceUnavailable:
-				view = views.ErrorServiceUnavailableView
+				view = viewname.ErrorServiceUnavailableView
 			}
 			comp, err := registry.ResolveStaticView(view)
 			if err != nil {

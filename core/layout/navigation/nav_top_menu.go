@@ -3,9 +3,9 @@ package navigation
 import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 )
 
 type NavTopMenu struct {
@@ -43,5 +43,5 @@ func (n NavTopMenu) WithAppDefaults(cfg *config.IridiumConfig) NavTopMenu {
 }
 
 func (n *NavTopMenu) Component() templ.Component {
-	return registry.MustResolveTypedView(views.NavTopMenu, n)
+	return registry.MustResolveTypedView(viewname.NavTopMenu, n)
 }

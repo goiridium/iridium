@@ -7,7 +7,6 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
@@ -19,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -53,7 +53,7 @@ func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
 
 func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	return registry.ResolveComponentFromResolvableWithRequest[*CustomPanelPage, *PanelPageInstance, *ctxpanel.PanelPage](
-		w, r, resolvers.CustomPanelPageResolver, views.PanelPage, cpp,
+		w, r, resolvers.CustomPanelPageResolver, viewname.PanelPage, cpp,
 	)
 }
 

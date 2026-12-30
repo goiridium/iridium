@@ -9,10 +9,10 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/table/config"
 
-	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/viewname"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -401,5 +401,5 @@ func (tc *TableInstance) HasRowActions() bool {
 }
 
 func (it *TableInstance) Component() templ.Component {
-	return registry.MustResolveTypedView(views.TableViewBase, it)
+	return registry.MustResolveTypedView(viewname.TableViewBase, it)
 }
