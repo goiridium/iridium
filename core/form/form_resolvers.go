@@ -1044,6 +1044,15 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	}
 
 	lifecycleManager.setActionPreparation(func() (func(), error) {
+		// The answer carries the draft. One that is too large for it is
+		// refused now, and not once the record is stored.
+		codec, err := formStateCodec(erasedConfig(ctx))
+		if err != nil {
+			return nil, err
+		}
+		if err := codec.CheckSize(lifecycleManager.State); err != nil {
+			return nil, err
+		}
 		return prepareActionFileReferences(ctx, lifecycleManager)
 	})
 	stays := func() bool {

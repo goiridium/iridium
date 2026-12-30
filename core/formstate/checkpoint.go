@@ -398,9 +398,6 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	if err != nil {
 		return "", err
 	}
-	if limit := c.config.Limits.MaxPlaintextBytes; len(payload) > limit {
-		return "", draftTooLarge(len(payload), "MaxPlaintextBytes", limit)
-	}
 
 	nonce := make([]byte, chacha20poly1305.NonceSizeX)
 	if _, err := rand.Read(nonce); err != nil {
@@ -410,6 +407,9 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	if err != nil {
 		return "", &Failure{kind: FailureConfiguration}
 	}
+	if err := c.checkTokenSize(header, payload); err != nil {
+		return "", err
+	}
 
 	aead, err := c.aeadFor(c.config.Active.ID)
 	if err != nil {
@@ -418,9 +418,6 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	sealed := aead.Seal(nil, nonce, payload, authenticatedData(header, binding))
 	tokenBytes := append(header, sealed...)
 	token := base64.RawURLEncoding.EncodeToString(tokenBytes)
-	if limit := c.config.Limits.MaxEncodedTokenBytes; len(token) > limit {
-		return "", draftTooLarge(len(token), "MaxEncodedTokenBytes", limit)
-	}
 	*state = *candidate
 	return token, nil
 }
@@ -563,7 +560,41 @@ func (c *Codec) encodeState(state *State) ([]byte, error) {
 	if err := state.validate(c.config.Limits); err != nil {
 		return nil, err
 	}
-	return encodeCheckpointPayload(state)
+	payload, err := encodeCheckpointPayload(state)
+	if err != nil {
+		return nil, err
+	}
+	if limit := c.config.Limits.MaxPlaintextBytes; len(payload) > limit {
+		return nil, draftTooLarge(len(payload), "MaxPlaintextBytes", limit)
+	}
+	return payload, nil
+}
+
+// checkTokenSize refuses a payload whose token would be over the limit.
+func (c *Codec) checkTokenSize(header, payload []byte) error {
+	size := base64.RawURLEncoding.EncodedLen(len(header) + len(payload) + chacha20poly1305.Overhead)
+	if limit := c.config.Limits.MaxEncodedTokenBytes; size > limit {
+		return draftTooLarge(size, "MaxEncodedTokenBytes", limit)
+	}
+	return nil
+}
+
+// CheckSize returns the error that Seal has for a draft over a limit. A save
+// asks before it stores the record, as its answer is sealed after.
+func (c *Codec) CheckSize(state *State) error {
+	if c == nil || state == nil {
+		return &Failure{kind: FailureConfiguration}
+	}
+	payload, err := c.encodeState(state.sealable())
+	if err != nil {
+		return err
+	}
+	nonce := make([]byte, chacha20poly1305.NonceSizeX)
+	header, err := makeCheckpointHeader(c.config.Active.ID, state.identity.Operation, state.identity.FEID, nonce)
+	if err != nil {
+		return &Failure{kind: FailureConfiguration}
+	}
+	return c.checkTokenSize(header, payload)
 }
 
 func (s *State) validate(limits Limits) error {
