@@ -5,12 +5,16 @@ import (
 	sqldriver "database/sql/driver"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -23,7 +27,9 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/network/wrapper"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -477,5 +483,131 @@ func TestFormKeepsAndSavesJSONDocuments(t *testing.T) {
 				t.Fatalf("saved %s for an emptied map, want none", written(saved.Meta))
 			}
 		})
+	}
+}
+
+type cabinet struct {
+	ID      uint
+	Name    string
+	Drawers []drawer
+}
+
+func (c cabinet) GetID() string { return strconv.FormatUint(uint64(c.ID), 10) }
+
+type drawer struct {
+	ID        uint
+	CabinetID uint
+	Name      string
+	Meta      jsonMap
+}
+
+// Any save of a form rewrote the JSON documents in its repeaters' rows, though
+// nobody had touched them: each was read back from its text, which rounds a
+// long number. A row keeps the document it is stored with, wherever it moved.
+func TestRowsKeepAndSaveTheirJSONDocuments(t *testing.T) {
+	// 2^53 + 1 and 2^53 + 3, whole numbers a float64 can't hold.
+	const upper, lower = `{"maker":9007199254740993}`, `{"maker":9007199254740995}`
+	stored := cabinet{ID: 1, Name: "Oak", Drawers: []drawer{
+		{ID: 1, CabinetID: 1, Name: "upper", Meta: jsonMap{"maker": int64(9007199254740993)}},
+		{ID: 2, CabinetID: 1, Name: "lower", Meta: jsonMap{"maker": int64(9007199254740995)}},
+	}}
+	stores := map[string]func(t *testing.T) (irdriver.IDriver[cabinet], func() cabinet){
+		"slice driver": func(*testing.T) (irdriver.IDriver[cabinet], func() cabinet) {
+			rows := []cabinet{stored}
+			return slicedriver.New(&rows, nil), func() cabinet { return rows[0] }
+		},
+		"GORM driver with SQLite": func(t *testing.T) (irdriver.IDriver[cabinet], func() cabinet) {
+			db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			row := stored
+			row.Drawers = slices.Clone(stored.Drawers)
+			if err := errors.Join(db.AutoMigrate(&cabinet{}, &drawer{}), db.Create(&row).Error); err != nil {
+				t.Fatal(err)
+			}
+			return gormdriver.New[cabinet](db), func() (saved cabinet) {
+				if err := db.Preload("Drawers").First(&saved, 1).Error; err != nil {
+					t.Fatal(err)
+				}
+				return saved
+			}
+		},
+	}
+	for name, test := range map[string]struct {
+		changes  url.Values
+		commands func(rows []string) []formstate.StructuralCommand
+		want     map[string]string // each drawer's document, by its name
+	}{
+		"a save of the cabinet's name": {
+			changes: url.Values{"Name": {"Pine"}},
+			want:    map[string]string{"upper": upper, "lower": lower},
+		},
+		"a save of a drawer's name": {
+			changes: url.Values{"Drawers[1].Name": {"bottom"}},
+			want:    map[string]string{"upper": upper, "bottom": lower},
+		},
+		"a save of a drawer's document": {
+			changes: url.Values{"Drawers[1].Meta": {`{"maker":7}`}},
+			want:    map[string]string{"upper": upper, "lower": `{"maker":7}`},
+		},
+		"the drawers swapped": {
+			commands: func(rows []string) []formstate.StructuralCommand {
+				return []formstate.StructuralCommand{{Type: formstate.StructuralCommandReorder, Path: "Drawers", Order: []string{rows[1], rows[0]}}}
+			},
+			want: map[string]string{"upper": upper, "lower": lower},
+		},
+		"the first drawer removed": {
+			commands: func(rows []string) []formstate.StructuralCommand {
+				return []formstate.StructuralCommand{{Type: formstate.StructuralCommandRemove, Path: "Drawers", ItemID: rows[0]}}
+			},
+			want: map[string]string{"lower": lower},
+		},
+	} {
+		for store, open := range stores {
+			t.Run(name+" with the "+store, func(t *testing.T) {
+				configureStatefulForms(t)
+				batch.RegisterUserType[cabinet]()
+				viewdefaults.RegisterDefaultViews()
+				driver, read := open(t)
+				definition := form.New[cabinet](driver).ID("cabinet").Operation("edit").Schema(
+					fields.NewInput[cabinet]("Name"),
+					repeater.NewRepeater[cabinet]("Drawers").Deletable().Reorderable().
+						Schema(fields.NewInput[cabinet]("Name"), fields.NewTextArea[cabinet]("Meta")),
+				)
+				mux := http.NewServeMux()
+				form.RegisterRoutes(form.NewFormResolvable("cabinets/{id}", definition), wrapper.NewGeneralMux(mux))
+				page, cookies := fillForm(t, mux, "/cabinets/1/form")
+				values := browserValues(t, page)
+				for name, value := range test.changes {
+					values[name] = value
+				}
+				if test.commands != nil {
+					rows := regexp.MustCompile(`data-repeater-item-id="([^"]+)"`).FindAllStringSubmatch(page, -1)
+					meta, err := json.Marshal(formstate.SubmissionMeta{
+						Version: formstate.SubmissionMetaProtocolVersion, Commands: test.commands([]string{rows[0][1], rows[1][1]}),
+					})
+					if err != nil {
+						t.Fatal(err)
+					}
+					values.Set(form.MetaFieldName, string(meta))
+				}
+				response := postForm(mux, "/cabinets/1/form/action?feid=cabinet", "/cabinets/1/edit", values, cookies, "")
+				if response.Code != http.StatusOK {
+					t.Fatalf("the save answered %d (%s)", response.Code, firstBodyLine(response.Body.String()))
+				}
+				got := map[string]string{}
+				for _, row := range read().Drawers {
+					written, err := row.Meta.MarshalJSON()
+					if err != nil {
+						t.Fatal(err)
+					}
+					got[row.Name] = string(written)
+				}
+				if !maps.Equal(got, test.want) {
+					t.Errorf("the drawers' documents are now %v, want %v", got, test.want)
+				}
+			})
+		}
 	}
 }

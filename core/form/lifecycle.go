@@ -768,13 +768,14 @@ func (flm *formLifecycle) currentFormModel() (model any, zeros []any, err error)
 	}
 
 	// The model paths this form writes. Layouts own no value of their own, and
-	// a JSON document left as it was stays the record's.
+	// a JSON document left as it was stays the record's. One in a row is
+	// compared with the row it came from (editableRowFields).
 	owned := newOwnedPaths()
 	for path := range allowedFields {
 		if _, isLayout := flm.currentResults.FieldsMap[path].(field.IFormLayout); isLayout {
 			continue
 		}
-		if holdsJSON(flm.FormCtx.ModelType, path) && slicesEqual(modelData[path], recordData[path]) {
+		if !strings.Contains(path, "[") && holdsJSON(flm.FormCtx.ModelType, path) && slicesEqual(modelData[path], recordData[path]) {
 			continue
 		}
 		owned.add(path)
@@ -802,6 +803,7 @@ func (flm *formLifecycle) currentFormModel() (model any, zeros []any, err error)
 			}
 		}
 	}
+	storedValues := maps.Clone(recordData)
 	for path := range allowedFields {
 		delete(recordData, path)
 		if start := strings.Index(path, "["); start >= 0 && strings.HasSuffix(path, "]") {
@@ -856,8 +858,8 @@ func (flm *formLifecycle) currentFormModel() (model any, zeros []any, err error)
 	// instead of losing them on every save.
 	if record != nil {
 		for _, collection := range collections {
-			restoreRecordRows(flm.rowKeySecret(), record, model, collection, flm.State.ItemOrigin, func(index int) *ownedPaths {
-				return flm.editableRowFields(collection.Path, index, allowedFields)
+			restoreRecordRows(flm.rowKeySecret(), record, model, collection, flm.State.ItemOrigin, func(index, origin int) *ownedPaths {
+				return flm.editableRowFields(collection.Path, index, origin, allowedFields, modelData, storedValues)
 			})
 		}
 	}
@@ -1002,16 +1004,22 @@ func (flm *formLifecycle) failFieldValue(path string) {
 // editableRowFields returns the model paths, relative to the row, that the
 // repeater at path writes for its row at index (e.g. "Note" for
 // "Items[0].Note"): the row's fields among allowed, the ones the user may
-// change now. Layouts own no value of their own.
-func (flm *formLifecycle) editableRowFields(path string, index int, allowed collections.Set[string]) *ownedPaths {
+// change now. Layouts own no value of their own. A JSON document stays the
+// record's while its text is the same in draft as in stored, the record's
+// values, where the row is at origin.
+func (flm *formLifecycle) editableRowFields(path string, index, origin int, allowed collections.Set[string], draft, stored url.Values) *ownedPaths {
 	owned := newOwnedPaths()
 	prefix := path + "[" + strconv.Itoa(index) + "]."
+	storedPrefix := path + "[" + strconv.Itoa(origin) + "]."
 	for key := range allowed {
 		relative, found := strings.CutPrefix(key, prefix)
 		if !found || relative == "" {
 			continue
 		}
 		if _, isLayout := flm.currentResults.FieldsMap[key].(field.IFormLayout); isLayout {
+			continue
+		}
+		if holdsJSON(flm.FormCtx.ModelType, key) && slicesEqual(draft[key], stored[storedPrefix+relative]) {
 			continue
 		}
 		owned.add(relative)

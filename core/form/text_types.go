@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
-	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -30,10 +29,6 @@ func isTextType(t reflect.Type) bool { return texttype.Of(t) != texttype.None }
 // document. Reading one back from its text can change it: encoding/json gives
 // a map of any each number as a float64, which rounds a long one.
 func holdsJSON(model reflect.Type, path string) bool {
-	if strings.Contains(path, "[") {
-		// A row's document may have come from another row of the record.
-		return false
-	}
 	t, ok := fieldutil.ModelFieldType(model, path)
 	if !ok {
 		return false
