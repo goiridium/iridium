@@ -4,12 +4,14 @@ import "github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/table"
 import "strconv"
+import appconfig "github.com/goiridium/iridium/config"
 import "github.com/goiridium/iridium/core/table/filters"
 import tablecolumn "github.com/goiridium/iridium/core/table/column"
 import "github.com/goiridium/iridium/core/field/fieldutil"
 import "encoding/json"
 import "github.com/goiridium/iridium/core/context/ctxkeys"
 import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/count"
 import "github.com/goiridium/iridium/view/blocks"
 import "github.com/goiridium/iridium/core/security/csp"
 
@@ -68,6 +70,7 @@ templ (c *Table) Component() {
 			PersistLocal         bool                         `json:"persistLocal"`
 			DefaultPerPage       int                          `json:"defaultPerPage"`
 			PerPageSizes         []int                        `json:"perPageSizes"`
+			SelectionLimit       int                          `json:"selectionLimit"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
 		// The request can name filters and sorts the table doesn't have (an old
@@ -134,6 +137,7 @@ templ (c *Table) Component() {
 			PersistLocal:         c.PersistClientState,
 			DefaultPerPage:       c.DefaultPerPage(),
 			PerPageSizes:         c.PerPageSizes(),
+			SelectionLimit:       appconfig.From(ctx).GetBulkActionMaxSelection(),
 			InitialState: initialTableState{
 				Search:        c.TableRequest.Search,
 				Page:          c.TableRequest.Page,
@@ -346,17 +350,56 @@ templ (c *Table) TopBar() {
 
 templ (c *Table) BulkActionSection() {
 	if c.HasBulkActions() {
-		<div x-show="selectedRows.length > 0" x-collapse x-cloak data-table-bar={ c.BulkActionPositionStr.String() }>
-			<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
-				<div class="ir-table-selection-summary">
-					<span x-text="selectedRowCountLabel()"></span>
-					<button type="button" @click="clearAllSelectionsFromTable">
-						{ i18n.T(ctx, "ui.actions.clear") }
-					</button>
-				</div>
-				for _, action := range c.BulkActions {
-					@action.Component()
-				}
+		if c.BulkActionPositionStr.String() == "header" {
+			// It opens at once, not in steps, so the rows below can stay where
+			// they are.
+			<div hidden :hidden="!hasSelectedRows" data-table-bar="header">
+				@c.bulkActionButtons()
+			</div>
+		} else {
+			<div x-show="selectedRows.length > 0" x-collapse x-cloak data-table-bar={ c.BulkActionPositionStr.String() }>
+				@c.bulkActionButtons()
+			</div>
+		}
+	}
+}
+
+templ (c *Table) bulkActionButtons() {
+	<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
+		for _, action := range c.BulkActions {
+			@action.Component()
+		}
+	</div>
+}
+
+// SelectionBar is open while rows are selected. It says how many are, and
+// offers to select every row that matches the table's filters and search,
+// whichever page it is on.
+templ (c *Table) SelectionBar() {
+	if c.HasSelectionColumn() {
+		<div class="ir-table-selection-bar" data-table-selection-bar :data-table-bar="hasSelectedRows ? 'header' : false">
+			// There while the bar is closed too, empty: a screen reader says
+			// what changes in a status it already knew.
+			<p class="ir-table-selection-count" role="status" x-text="selectionStatus()"></p>
+			<div class="ir-table-selection-actions" hidden :hidden="!hasSelectedRows">
+				<button type="button" data-focus-key="selection-clear" @click="clearAllSelectionsFromTable">
+					{ i18n.T(ctx, "ui.table.clear_selection") }
+				</button>
+				// Greyed, not disabled or hidden, while there is nothing to add:
+				// it keeps focus, and a second click finds it, not its neighbour.
+				<button
+					type="button"
+					data-focus-key="selection-all"
+					hidden
+					:hidden="matchingRowCount() === 0"
+					:aria-disabled="!canSelectAllMatchingRows()"
+					:aria-describedby="selectionLimitID()"
+					@click="selectAllMatchingRows"
+					x-text="selectAllMatchingLabel()"
+				></button>
+				<span id={ "selection-limit-" + c.GetFEID() } hidden :hidden="!matchesExceedSelectionLimit()">
+					@blocks.Tooltip(i18n.T(ctx, "ui.table.select_all_limit", count.Text(ctx, int64(appconfig.From(ctx).GetBulkActionMaxSelection()))))
+				</span>
 			</div>
 		</div>
 	}
@@ -445,6 +488,7 @@ templ (c *Table) TableContent() {
 		if c.BulkActionPositionStr.String() == "header" {
 			@c.BulkActionSection()
 		}
+		@c.SelectionBar()
 		<div class="ir-table-content-wrapper">
 			<div class="ir-table-scroll-area">
 				<div
@@ -1016,6 +1060,7 @@ templ (c *Table) TableFooterRegion(oob bool) {
 	<div
 		id={ "table-footer-" + c.GetFEID() }
 		class="contents"
+		data-total-records={ strconv.FormatInt(c.TotalRecords, 10) }
 		if oob {
 			hx-swap-oob="outerHTML"
 			{ csp.HTMXNonceAttrs(ctx)... }

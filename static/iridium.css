@@ -4756,10 +4756,11 @@ html[data-iridium-animation-mode="none"] {
   /* The container's rounded corners don't clip what is inside it, so that
      popovers can leave it. Without a title or top bar, the first row that
      paints a background meets the rounded top edge, so it rounds its own
-     corners: the active filters, or else the column header. The header is
-     rounded through the scroll wrapper, which clips it however far the table
-     is scrolled sideways. */
+     corners: the active filters, the selection bar, or else the column header.
+     The header is rounded through the scroll wrapper, which clips it however
+     far the table is scrolled sideways. */
   .ir-table-container[data-no-header-bars] [data-table-bar="header"] > .ir-active-filters-container,
+  .ir-table-container[data-no-header-bars]:not(:has([data-table-bar="header"]:not([hidden], [x-cloak], .ir-table-selection-bar))) .ir-table-selection-bar,
   .ir-table-container[data-no-header-bars]:not(:has([data-table-bar="header"]:not([hidden], [x-cloak]))) .ir-table-scroll-wrapper {
     border-start-start-radius: var(--ir-table-inner-radius);
     border-start-end-radius: var(--ir-table-inner-radius);
@@ -5296,19 +5297,55 @@ html[data-iridium-animation-mode="none"] {
 
   /* Bulk Actions */
   .ir-table-bulk-actions {
-    @apply flex items-center gap-2 px-4 py-3 border-b flex-wrap;
-  }
-
-  .ir-table-selection-summary {
-    @apply mr-auto flex items-center gap-2 text-sm text-muted-foreground;
-  }
-
-  .ir-table-selection-summary button {
-    @apply text-foreground underline-offset-4 hover:underline;
+    @apply flex items-center justify-end gap-2 px-4 py-3 border-b flex-wrap;
   }
 
   .ir-table-bulk-actions[data-position="footer"] {
     @apply border-b-0 border-t;
+  }
+
+  /* The selection bar, open while rows are selected. Closed, it holds an empty
+     status and has no height. */
+  .ir-table-selection-bar[data-table-bar] {
+    @apply flex flex-wrap items-center gap-x-4 px-4 py-1 border-b bg-muted/40 text-xs text-muted-foreground;
+  }
+
+  .ir-table-selection-count {
+    @apply font-medium text-foreground tabular-nums whitespace-nowrap;
+  }
+
+  .ir-table-selection-actions {
+    @apply ms-auto flex flex-wrap items-center justify-end gap-x-4;
+  }
+
+  /* 24px tall, as a finger needs. */
+  .ir-table-selection-actions button {
+    @apply inline-flex min-h-6 items-center font-medium tabular-nums whitespace-nowrap underline-offset-4 cursor-pointer transition-[color,opacity] hover:text-foreground hover:underline aria-disabled:pointer-events-none aria-disabled:opacity-50;
+  }
+
+  .ir-table-selection-actions button[data-focus-key="selection-all"] {
+    @apply text-primary;
+  }
+
+  /* The icon that says why "Select all" is greyed, right beside it. */
+  .ir-table-selection-actions > span {
+    @apply -ms-2.5 inline-flex;
+  }
+
+  /* A table that fits its page has nothing to scroll. While its bars push the
+     rows down, this makes room past the end of the page, so that the rows can
+     stay where they are (static/js/utils/keep_in_place.js). */
+  [data-page-room] {
+    @apply relative;
+  }
+
+  [data-page-room]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: var(--ir-page-room);
+    pointer-events: none;
   }
 
   /* Table Header */
@@ -5509,6 +5546,10 @@ html[data-iridium-animation-mode="none"] {
     .ir-active-filters-container,
     .ir-table-bulk-actions {
       @apply px-3 py-2 gap-2;
+    }
+
+    .ir-table-selection-bar[data-table-bar] {
+      @apply px-3;
     }
 
     .ir-table th {
@@ -6893,7 +6934,8 @@ html[data-iridium-animation-mode="none"] {
   .ir-nav-header,
   .ir-toast-container,
   .ir-persisted-notifications-layer,
-  .ir-table-row-space {
+  .ir-table-row-space,
+  [data-page-room]::after {
     display: none !important;
   }
 }

@@ -290,7 +290,7 @@ func registerTableResolvers[T core.Model]() {
 					RightClickContextMenuBool: concreteTable.RightClickContextMenuBool,
 					RenderLeftActionColumn:    hasLeftGroupedActionsColumn,
 					RenderRightActionColumn:   hasRightRowActionsColumn,
-					IsSelectable:              concreteTable.HasABulkAction() || concreteTable.ClickToSelectBool,
+					IsSelectable:              concreteTable.rowsAreSelectable(),
 					ClickToSelect:             concreteTable.ClickToSelectBool,
 					ClickURL:                  clickURL,
 					RowClickAttributes:        rowClickAttrs,
@@ -758,13 +758,20 @@ func resolveInfiniteRefreshWindow(r *http.Request, page int, perPage int, infini
 }
 
 // isTableRefreshRequest reports whether the request targets one of the
-// client-authoritative refresh routes (the data/row endpoints). Those routes
-// carry the live filter state from the client, so server-side default injection
-// must be skipped for them — otherwise a filter the user just cleared would be
-// silently re-applied. Only the base table render gets defaults injected.
+// client-authoritative routes (the data, row and selection endpoints). Those
+// routes carry the live filter state from the client, so server-side default
+// injection must be skipped for them — otherwise a filter the user just cleared
+// would be silently re-applied. Only the base table render gets defaults
+// injected.
 func isTableRefreshRequest(r *http.Request) bool {
 	path := r.URL.Path
-	return strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row")
+	return strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row") || isSelectionRequest(r)
+}
+
+// isSelectionRequest reports whether the request asks for the records that
+// match what a table shows (HandleTableSelection).
+func isSelectionRequest(r *http.Request) bool {
+	return strings.HasSuffix(r.URL.Path, "/table/selection")
 }
 
 // hasRecordPage reports whether a record's page can be linked to. One without a

@@ -126,7 +126,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 		}
 		widgetRoutes = append(widgetRoutes, route{method, path, registration.handler})
 	}
-	for _, want := range []string{"/orders/table/data", "/orders/table/row", "/archive", "/settings/form/action", "search/Status"} {
+	for _, want := range []string{"/orders/table/data", "/orders/table/row", "/orders/table/selection", "/archive", "/settings/form/action", "search/Status"} {
 		found := false
 		for _, r := range widgetRoutes {
 			found = found || strings.Contains(r.path, want)

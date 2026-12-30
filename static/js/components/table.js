@@ -5,6 +5,7 @@ import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 import { shortcutTakesKey } from '../utils/shortcut.js';
 import { tableStateKey } from '../utils/table_state.js';
 import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
+import { keepInPlace, releaseRoom } from '../utils/keep_in_place.js';
 import { restoreInlineEdit } from '../utils/inline_edit.js';
 import { createPageHeights, rowSpaceScale, steadyRowSpace, tallestRowSpace } from '../utils/row_spaces.js';
 import { motionMode } from '../utils/motion.js';
@@ -82,6 +83,14 @@ function canTakeFocus(element) {
 export default () => ({
     // State
     selectedRows: [],
+    // totalRecords: the number of rows in the table's whole result, as last
+    // rendered. selectionLimit: the most of them a bulk action takes.
+    totalRecords: 0,
+    selectionLimit: Infinity,
+    // selectAllRequest: the "Select all" that waits for its answer, and
+    // matchingRows: the rows the last one found (knownMatchingRows).
+    selectAllRequest: null,
+    matchingRows: null,
     rowIds: [],
     activeRowId: '',
     rowKeyboardNavigationActive: false,
@@ -243,6 +252,7 @@ export default () => ({
                 this.isInfinite = config.infinite ?? false;
                 this.isLive = config.live ?? false;
                 this.dragSelectRows = config.dragSelectRows ?? false;
+                this.selectionLimit = config.selectionLimit ?? this.selectionLimit;
                 this.allToggleableColumnKeys = config.allToggleableColKeys ?? [];
                 this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? [])];
                 this.hiddenColumns = [...this.defaultHiddenColumns];
@@ -430,6 +440,7 @@ export default () => ({
         // The content region is replaced by normal table refreshes. Keep these
         // listeners on the table root so they survive every content swap.
         this.addRootListener('htmx:before:request', event => this.handleTableBeforeRequest(event));
+        this.addRootListener('htmx:after:request', event => this.takeMatchingRows(event));
         this.addRootListener('htmx:before:swap', event => this.handleTableBeforeSwap(event));
         this.addRootListener('htmx:after:swap', event => this.handleTableAfterSwap(event));
         this.addRootListener('htmx:response:error', event => this.handleTableResponseError(event));
@@ -650,6 +661,8 @@ export default () => ({
 
     destroy() {
         releaseHeight(this.tableRoot);
+        releaseRoom(this.tableRoot);
+        this.selectAllRequest = null;
         this._windowListeners.forEach(({ name, handler }) => {
             window.removeEventListener(name, handler);
         });
@@ -1198,6 +1211,7 @@ export default () => ({
 
         this.clearPendingRowSelection();
         this.clearPendingRowClick();
+        this.leaveOutOfSelectAll([...invalidated]);
         this.replaceSelectedRows(this.selectedRows.filter(id => !invalidated.has(id)));
         this.updateBrowserURL();
     },
@@ -2592,8 +2606,29 @@ export default () => ({
         return this.rowIds;
     },
     replaceSelectedRows(ids) {
-        this.selectedRows = this.normaliseRowIds(ids);
+        const selected = this.normaliseRowIds(ids);
+        if (this.selectAllRequest) {
+            const kept = new Set(selected);
+            this.leaveOutOfSelectAll(this.selectedRows.filter(id => !kept.has(id)));
+        }
+        // Alpine opens and closes the bars above the rows in a microtask, and
+        // the page is put right in the next one, before the browser paints.
+        const putBack = keepInPlace(this.tableRoot?.querySelector?.('.ir-table-content-wrapper'), this.tableRoot);
+        const focused = globalThis.document?.activeElement;
+        this.selectedRows = selected;
         this.syncSelectionControls();
+        queueMicrotask(() => {
+            putBack();
+            if (!this.hasSelectedRows) this.handleSelectionBarsClosed(focused);
+        });
+    },
+    // The bars closed. A button in them can't keep focus, so the checkbox that
+    // selects the rows on screen takes it.
+    handleSelectionBarsClosed(focused) {
+        releaseRoom(this.tableRoot);
+        if (!focused?.closest?.('.ir-table-selection-bar, .ir-table-bulk-actions')) return;
+        if (focused.closest('[data-table-root]') !== this.tableRoot) return;
+        this.tableRoot.querySelector('[data-table-select-all]')?.focus({ preventScroll: true });
     },
     toggleSelectAllVisibleRows() {
         const visibleRows = this.refreshRowIds();
@@ -2639,6 +2674,7 @@ export default () => ({
         selectAll.indeterminate = selectedVisibleRows.length > 0 && selectedVisibleRows.length < visibleRows.length;
     },
     clearAllSelectionsFromTable() {
+        this.selectAllRequest = null;
         this.clearAllSelections();
         this.updateBrowserURL();
     },
@@ -2658,10 +2694,115 @@ export default () => ({
     selectedRowCountLabel() {
         return t('ui.table.selected_count', formatCount(this.selectedRowCount));
     },
+    // What a screen reader hears as rows are selected.
+    selectionStatus() {
+        return this.hasSelectedRows ? this.selectedRowCountLabel() : '';
+    },
     // The message of a bulk action's confirmation that has none of its own.
     selectedRowsConfirmation() {
         if (this.selectedRowCount === 1) return t('ui.confirm.selected_rows_one');
         return t('ui.confirm.selected_rows', formatCount(this.selectedRowCount));
+    },
+
+    // Select all //
+    //
+    // Selects every row that matches the table's search and filters, whichever
+    // page it is on. The server answers with their IDs, which join the rows
+    // selected before, so they stay selected when the filters change and a
+    // bulk action runs on exactly them.
+
+    selectAllMatchingRows() {
+        if (!this.canSelectAllMatchingRows()) return;
+        // The request's own event tells its answer from an earlier one's.
+        const event = new CustomEvent('iridium:select-all');
+        this.selectAllRequest = { event, key: this.matchingRowsKey(), leftOut: new Set() };
+        const finish = () => {
+            if (this.selectAllRequest?.event === event) this.selectAllRequest = null;
+        };
+        htmx.ajax('get', this.basePath + 'table/selection', {
+            source: this.tableRoot,
+            event,
+            swap: 'none',
+            values: this.getServerParams(),
+            push: 'false',
+        }).then(finish, finish);
+    },
+
+    // Takes the answer from htmx, which has nothing to swap. Any other, such
+    // as an error or a redirect to sign in, is left to it.
+    takeMatchingRows(event) {
+        const ctx = event.detail?.ctx;
+        const response = ctx?.response;
+        if (ctx?.sourceElement !== this.tableRoot || response?.status !== 200) return;
+        if (!response.headers.get('Content-Type')?.startsWith('application/json')) return;
+        event.preventDefault();
+        const request = this.selectAllRequest;
+        if (!request || ctx.sourceEvent !== request.event) return;
+
+        const ids = this.normaliseRowIds(JSON.parse(ctx.text).ids);
+        this.matchingRows = { key: request.key, total: this.totalRecords, ids };
+        const added = ids.filter(id => !request.leftOut.has(id));
+        const selected = this.normaliseRowIds([...this.selectedRows, ...added]);
+        if (selected.length > this.selectionLimit) this.notifySelectionLimit();
+        else this.replaceSelectedRows(selected);
+    },
+
+    // Rows deselected, or deleted, after "Select all" was pressed: its answer
+    // can still have them.
+    leaveOutOfSelectAll(ids) {
+        ids.forEach(id => this.selectAllRequest?.leftOut.add(id));
+    },
+
+    // What decides which rows match: the filters, and the search, which looks
+    // in the columns that are shown.
+    matchingRowsKey({ search, filters, hiddenColumns } = this) {
+        const applied = Object.entries(filters).filter(([, value]) => value)
+            .map(([key, value]) => [key, serializeFieldValue(value)]).sort();
+        return JSON.stringify([search, applied, hiddenColumns]);
+    },
+
+    // The rows the last "Select all" found, while they are still the ones that
+    // match: for the same search and filters, and with no other total since.
+    knownMatchingRows() {
+        const known = this.matchingRows;
+        if (!known || known.key !== this.matchingRowsKey()) return null;
+        return [known.total, known.ids.length].includes(this.totalRecords) ? known.ids : null;
+    },
+    matchingRowCount() {
+        return this.knownMatchingRows()?.length ?? this.totalRecords;
+    },
+    selectAllMatchingLabel() {
+        return t('ui.table.select_all_matching', formatCount(this.matchingRowCount()));
+    },
+
+    allMatchingRowsSelected() {
+        const selected = new Set(this.selectedRows);
+        const isSelected = id => selected.has(id);
+        if (!this.rowIds.every(isSelected)) return false;
+        return this.knownMatchingRows()?.every(isSelected) ?? this.rowIds.length >= this.totalRecords;
+    },
+    canSelectAllMatchingRows() {
+        if (this.selectAllRequest || this.matchesExceedSelectionLimit()) return false;
+        // Until a new search or filter is answered, the count is the old one's.
+        if (!this._shownState || this.matchingRowsKey(this._shownState) !== this.matchingRowsKey()) return false;
+        return !this.allMatchingRowsSelected();
+    },
+
+    matchesExceedSelectionLimit() {
+        return this.matchingRowCount() > this.selectionLimit;
+    },
+    // The element that says so, which describes the greyed button.
+    selectionLimitID() {
+        return this.matchesExceedSelectionLimit() ? `selection-limit-${this.feId}` : false;
+    },
+    notifySelectionLimit() {
+        window.dispatchEvent(new CustomEvent('notify', {
+            detail: {
+                id: 'ir-selection-limit',
+                type: 'warning',
+                message: t('ui.table.select_all_limit', formatCount(this.selectionLimit)),
+            },
+        }));
     },
 
     isSuccessfulHtmxRequest(event) {
@@ -3442,9 +3583,17 @@ export default () => ({
         this.updateInfiniteTableHeight();
     },
 
+    // The number of rows in the whole result. A live update renders a paged
+    // table's footer again, and its count, but not the content around it.
+    renderedTotalRecords() {
+        const rendered = [...(this.tableRoot?.querySelectorAll?.('[data-total-records]') ?? [])].at(-1);
+        return Number.parseInt(rendered?.dataset.totalRecords, 10) || 0;
+    },
+
     // scan DOM for all rows and register them (replaces per-row x-init)
     syncRows() {
         this.refreshRowIds();
+        this.totalRecords = this.renderedTotalRecords();
         if (this.activeRowId && !this.rowIds.includes(this.activeRowId)) {
             this.activeRowId = '';
             this.rowKeyboardNavigationActive = false;

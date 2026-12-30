@@ -115,8 +115,10 @@ func TestApplyTableRequestLifecycleDoesNotSaveUnchangedExplicitState(t *testing.
 
 // A live refresh asks again for what the table shows, and sends that state
 // along. The app's store has nothing to add to it, and every viewer of a live
-// table would read it on every refresh.
-func TestApplyTableRequestLifecycleLeavesTheStoreAloneOnALiveRefresh(t *testing.T) {
+// table would read it on every refresh. Asking for the matching records of a
+// "Select all" sends what the table shows too, even when that is no search and
+// no filter: the stored ones would select other records.
+func TestApplyTableRequestLifecycleLeavesTheStoreAloneWhenTheTableStaysAsItIs(t *testing.T) {
 	calls := ""
 	definition := New[struct{}](nil).
 		Persist().
@@ -133,6 +135,8 @@ func TestApplyTableRequestLifecycleLeavesTheStoreAloneOnALiveRefresh(t *testing.
 		{"/events/table/data?feid=events&per_page=10&search=ada", "load save ", "ada"},
 		{"/events/table/row?feid=events&per_page=10&search=ada&page=2", "load save ", "ada"},
 		{"/events/table/row?feid=events&per_page=10&search=ada&live_refresh=true", "", "ada"},
+		{"/events/table/selection?feid=events&per_page=10&search=ada", "", "ada"},
+		{"/events/table/selection?feid=events", "", ""},
 	} {
 		calls = ""
 		ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", c.url, nil), httptest.NewRecorder(), request.TableRequest{})

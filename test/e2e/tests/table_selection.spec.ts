@@ -1,0 +1,184 @@
+import { test, expect, Page } from '../fixtures';
+
+/**
+ * While rows are selected, a bar above them counts them and offers to select
+ * every row that matches the table's search and filters, whichever page it is
+ * on. The selection is a list of IDs: it outlives a change of filters, and a
+ * bulk action runs on exactly the rows in it.
+ *
+ * The bars open above the rows, so the page scrolls by as much as they push
+ * the rows down: the row under the pointer stays there.
+ */
+
+const PAGED = '/test/city/paged-actions';
+const INFINITE = '/test/city/infinite-actions';
+const LONG = '/test/entry/long-select';
+
+const tableRoot = (page: Page) => page.locator('[data-table-root]');
+const selectionBar = (page: Page) => page.locator('[data-table-selection-bar]');
+const count = (page: Page) => selectionBar(page).getByRole('status');
+const selectAll = (page: Page) => selectionBar(page).getByRole('button', { name: /^Select all/ });
+const removeSelections = (page: Page) => selectionBar(page).getByRole('button', { name: 'Remove selections' });
+const boxes = (page: Page) => tableRoot(page).locator('[data-table-select-row]');
+const boxOf = (page: Page, name: string) => tableRoot(page).locator('tr[data-row-id]', { hasText: name }).locator('[data-table-select-row]');
+
+async function open(page: Page, url: string) {
+  await page.goto(url);
+  await expect(boxes(page).first()).toBeVisible();
+  await expect(selectionBar(page).getByRole('button')).toHaveCount(0);
+}
+
+// Changes the region the table is filtered by, and waits for its rows.
+async function filterRegion(page: Page, region: string) {
+  const reloaded = page.waitForResponse(response => response.url().includes('/table/data') && response.ok());
+  await page.locator('input[name="Region"]').fill(region);
+  await reloaded;
+  await expect.poll(() => page.evaluate(() => (window as any).Alpine.$data(document.querySelector('[data-table-root]')).tableReloadInFlight)).toBe(false);
+}
+
+// Opens a live table, once the page hears of updates: it misses earlier ones.
+async function openLive(page: Page, url: string) {
+  await open(page, url);
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[x-data="global_sse"]');
+    return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+  });
+}
+
+test('select all takes the matching rows of every page, and a bulk action runs on exactly those', async ({ page }) => {
+  await open(page, '/test/city?per_page=2');
+  await boxOf(page, 'Auckland').check();
+  await expect(count(page)).toHaveText('1 selected');
+  await expect(selectAll(page)).toHaveText('Select all 15');
+
+  await filterRegion(page, 'Kamloops');
+  await expect(selectAll(page)).toHaveText('Select all 5');
+  await selectAll(page).click();
+  await expect(count(page)).toHaveText('6 selected');
+  await expect(boxOf(page, 'Montreal')).toBeChecked();
+  // Greyed, and still there: a double click must not reach its neighbour.
+  await expect(selectAll(page)).toHaveAttribute('aria-disabled', 'true');
+
+  await filterRegion(page, '');
+  await expect(count(page)).toHaveText('6 selected');
+  await expect(selectAll(page)).toHaveText('Select all 15');
+  await expect(selectAll(page)).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(boxOf(page, 'Auckland')).toBeChecked();
+  await expect(boxOf(page, 'Berlin')).not.toBeChecked();
+  await page.locator('input[name="Region"]').blur();
+  await page.keyboard.press('End');
+  await expect(boxOf(page, 'Zurich')).toBeChecked();
+
+  const verification = page.waitForResponse(response => response.url().includes('/bulk-actions/verify-selected'));
+  await tableRoot(page).getByRole('button', { name: 'Verify selected', exact: true }).click();
+  const response = await verification;
+  expect(response.headers()['x-iridium-e2e-selected-count']).toBe('6');
+  const sent: string[] = JSON.parse(new URLSearchParams(response.request().postData() ?? '').get('ids') ?? '[]');
+  const names = await Promise.all(sent.map(async id => (await (await page.request.get(`/e2e/city?id=${id}`)).json()).name));
+  expect(names.sort()).toEqual(['Auckland', 'Montreal', 'Ottawa', 'Toronto', 'Vancouver', 'Zurich']);
+  await expect(count(page)).toHaveText('');
+});
+
+for (const [size, viewport] of [['in a wide window', { width: 1280, height: 720 }], ['on a phone', { width: 390, height: 844 }], ['in a window taller than the page', { width: 1280, height: 1500 }]] as const) {
+  for (const [kind, url] of [['a paged', PAGED], ['an infinite', INFINITE]] as const) {
+    test(`ticking one row after another in ${kind} table ticks the rows aimed at, ${size}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, url);
+      const places = await boxes(page).evaluateAll(inputs => inputs.slice(0, 4).map(input => {
+        const box = input.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      }));
+      const ticked = () => boxes(page).evaluateAll(inputs => inputs.flatMap((input, row) => ((input as HTMLInputElement).checked ? [row] : [])));
+      // Clicks where a row was before any bar opened, and gives the bars, and
+      // the browser's own scroll anchoring, time to move something.
+      const clickPlace = async (row: number, selected: number[]) => {
+        await page.mouse.click(places[row].x, places[row].y);
+        await page.waitForTimeout(400);
+        expect(await ticked()).toEqual(selected);
+      };
+
+      await clickPlace(2, [2]);
+      await clickPlace(3, [2, 3]);
+      await clickPlace(1, [1, 2, 3]);
+      await expect(tableRoot(page).getByText('3 selected', { exact: true })).toBeVisible();
+      await clickPlace(3, [1, 2]);
+      await clickPlace(2, [1]);
+      await clickPlace(1, []);
+      const after = (await boxes(page).nth(1).boundingBox())!;
+      expect(Math.abs(after.y + after.height / 2 - places[1].y), 'the rows are back where they were').toBeLessThan(1);
+    });
+  }
+}
+
+test('a page prints without the room its rows took to stay in place', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  await open(page, PAGED);
+  await boxes(page).first().check();
+  await expect.poll(() => page.locator('[data-main]').evaluate(main => main.scrollTop)).toBeGreaterThan(0);
+
+  await page.emulateMedia({ media: 'print' });
+  const { content, printed } = await page.evaluate(() => ({ content: document.body.offsetHeight, printed: document.body.scrollHeight }));
+  expect(printed, 'nothing reaches past the content, onto a blank sheet').toBe(content);
+});
+
+test('the bar works from the keyboard, and says each count once', async ({ page }) => {
+  await open(page, PAGED);
+  await count(page).evaluate(status => {
+    const heard: string[] = [];
+    (window as any).heard = heard;
+    new MutationObserver(() => heard.push(status.textContent ?? '')).observe(status, { childList: true, characterData: true, subtree: true });
+  });
+  await boxes(page).nth(0).focus();
+  await page.keyboard.press('Space');
+  await boxes(page).nth(1).focus();
+  await page.keyboard.press('Space');
+  await expect(count(page)).toHaveText('2 selected');
+
+  await selectAll(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(count(page)).toHaveText('15 selected');
+  // It has nothing left to add, and keeps focus.
+  await expect(selectAll(page)).toHaveAttribute('aria-disabled', 'true');
+  await expect(selectAll(page)).toBeFocused();
+  await removeSelections(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(selectionBar(page).getByRole('button')).toHaveCount(0);
+  // The button is gone, so the box that selects the rows on screen has focus.
+  await expect(tableRoot(page).locator('[data-table-select-all]')).toBeFocused();
+  await expect(boxes(page).nth(0)).not.toBeChecked();
+  expect(await page.evaluate(() => (window as any).heard)).toEqual(['1 selected', '2 selected', '15 selected', '']);
+});
+
+test('select all follows a live update, and takes no more rows than a bulk action does', async ({ page }) => {
+  await openLive(page, LONG);
+  await boxes(page).first().check();
+  await expect(selectAll(page)).toHaveText('Select all 3,000');
+  await expect(selectAll(page)).toHaveAttribute('aria-disabled', 'true');
+  await expect(selectAll(page)).toHaveAccessibleDescription('Too many rows to select at once. Limit: 1,000');
+
+  // Someone else removes 2,000 of them.
+  await page.request.post('/e2e/entries?remove=1001-3000&feid=long-select-entries');
+  await expect(selectAll(page)).toHaveText('Select all 1,000');
+  await expect(selectAll(page)).toHaveAccessibleDescription('');
+  await selectAll(page).click();
+  await expect(count(page)).toHaveText('1,000 selected');
+
+  const counted = page.waitForResponse(response => response.url().includes('/bulk-actions/count-selected'));
+  await tableRoot(page).getByRole('button', { name: 'Count selected', exact: true }).click();
+  expect((await counted).headers()['x-iridium-e2e-selected-count']).toBe('1000');
+});
+
+test("a live update of a paged table's rows changes what select all offers", async ({ page }) => {
+  await openLive(page, PAGED);
+  await filterRegion(page, 'Kamloops');
+  await tableRoot(page).locator('[data-table-select-all]').check();
+  await expect(count(page)).toHaveText('5 selected');
+  await expect(selectAll(page)).toHaveAttribute('aria-disabled', 'true');
+
+  // A city moves to the region: one more row matches, and it isn't selected.
+  const feid = await tableRoot(page).getAttribute('id');
+  await page.request.post(`/e2e/city-region?id=1&region=Kamloops&feid=${feid}`);
+  await expect(selectAll(page)).toHaveText('Select all 6');
+  await expect(selectAll(page)).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(count(page)).toHaveText('5 selected');
+});

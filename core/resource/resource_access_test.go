@@ -8,11 +8,15 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
+	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/network/wrapper"
 )
+
+type accessPerson struct{ ID uint }
 
 func allowIf(allowed bool) func(*ctxpanel.PanelPage) bool {
 	return func(*ctxpanel.PanelPage) bool { return allowed }
@@ -33,8 +37,13 @@ func TestResourceCanAccessGuardsEveryPage(t *testing.T) {
 	}
 	for name, test := range tests {
 		for _, tiered := range []bool{true, false} {
+			rows := []accessPerson{{ID: 1}}
 			people := resource.New[struct{}]("People").Authorize(auth.AllowWhen(allowIf(test.resource))).
-				Pages(pages.NewCustomPanelPage("List", "/list").Authorize(auth.AllowWhen(allowIf(test.page))))
+				Pages(
+					pages.NewCustomPanelPage("List", "/list").Authorize(auth.AllowWhen(allowIf(test.page))),
+					pages.NewPanelTablePage("Table", "/table-page", table.New[accessPerson](slicedriver.New(&rows, nil)).ClickToSelect()).
+						Authorize(auth.AllowWhen(allowIf(test.page))),
+				)
 			mux := http.NewServeMux()
 			general := wrapper.NewGeneralMux(mux)
 			if tiered {
@@ -42,10 +51,12 @@ func TestResourceCanAccessGuardsEveryPage(t *testing.T) {
 			} else {
 				people.RegisterRoutes(general)
 			}
-			response := httptest.NewRecorder()
-			mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/people/list", nil))
-			if response.Code != test.want {
-				t.Errorf("%s (tiered %t): status %d, want %d", name, tiered, response.Code, test.want)
+			for _, target := range []string{"/people/list", "/people/table-page/table/data", "/people/table-page/table/selection"} {
+				response := httptest.NewRecorder()
+				mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, target, nil))
+				if response.Code != test.want {
+					t.Errorf("%s (tiered %t): %s answered %d, want %d", name, tiered, target, response.Code, test.want)
+				}
 			}
 		}
 	}

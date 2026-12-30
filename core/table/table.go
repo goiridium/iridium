@@ -32,6 +32,7 @@ func RegisterRoutes[T core.Model](t *TableResolvable[T], mux wrapper.IMux) {
 	mux.Handle(t.TableSlug, HandleTable(t))
 	mux.Handle(t.DataSlug, HandleTableData(t))
 	mux.Handle(t.RowSlug, HandleTableRows(t))
+	mux.Handle(t.SelectionSlug, HandleTableSelection(t))
 	mux.Handle(t.InlineUpdateSlug, HandleInlineTableUpdate(t))
 }
 

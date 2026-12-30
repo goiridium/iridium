@@ -64,6 +64,7 @@ func TestATableOnARecordsPageTellsItsRowsFromTheRecord(t *testing.T) {
 	// build makes the lines table for one page: a table belongs to one.
 	build := func() *tablewidget.TableWidgetResolvable[orderLine] {
 		return tablewidget.New("lines", table.New[orderLine](nil).ID("lines").
+			ClickToSelect().
 			DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[orderLine], error) {
 				order := ctx.Param("id")
 				if order == "" || ctx.Param("order") != "" {
@@ -171,6 +172,11 @@ func TestATableOnARecordsPageTellsItsRowsFromTheRecord(t *testing.T) {
 			}
 			if seen = slices.Compact(seen); !slices.Equal(seen, want) {
 				t.Errorf("the row's callbacks saw\n%s\nwant\n%s", strings.Join(seen, "\n"), strings.Join(want, "\n"))
+			}
+
+			// "Select all" takes the lines of the order alone.
+			if selected := serve(http.MethodGet, at+"/lines/table/selection?feid=lines", nil); strings.TrimSpace(selected) != `{"ids":["1","2"]}` {
+				t.Errorf("the table selects %s, want the order's lines 1 and 2", selected)
 			}
 
 			for _, action := range []string{"2/edit", "2/menu-actions/rename"} {

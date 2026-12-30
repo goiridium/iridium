@@ -241,9 +241,9 @@ type IridiumConfig struct {
 	ReadTimeout time.Duration
 
 	// BulkActionMaxSelection is the most rows one bulk action request may
-	// select. Each selected row is looked up through the driver before the
-	// action's checks run, so a larger selection is refused (400) before any
-	// lookup. Defaults to 1000.
+	// select, and the most a table's "Select all" takes. Each selected row is
+	// looked up through the driver before the action's checks run, so a larger
+	// selection is refused (400) before any lookup. Defaults to 1000.
 	BulkActionMaxSelection int
 
 	// CSPMode loads Alpine's CSP build and htmx's CSP extension, so the panel

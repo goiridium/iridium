@@ -984,3 +984,197 @@ test('a bulk confirmation counts the selected rows', t => {
     table.selectedRows = ['7'];
     assert.equal(table.selectedRowsConfirmation(), 'Dies gilt für 1 ausgewählte Zeile.');
 });
+
+// matchingTable is a table that shows total rows, those in shown, for its
+// search and filters, with the requests "Select all" makes and the toasts the
+// reader sees.
+function matchingTable(t, { total, shown = [], limit = 1000, filters = {} }) {
+    const requests = [];
+    const toasts = [];
+    const previous = { htmx: globalThis.htmx, window: globalThis.window };
+    t.after(() => Object.assign(globalThis, previous));
+    globalThis.htmx = {
+        ajax: (verb, path, options) => new Promise(resolve => requests.push({ verb, path, options, resolve })),
+    };
+    globalThis.window = {
+        location: { search: '', pathname: '/cities' },
+        history: { replaceState() {} },
+        dispatchEvent: event => toasts.push(event.detail),
+    };
+    const table = createTable();
+    table.feId = 'cities';
+    table.basePath = '/cities/';
+    table.filters = filters;
+    table.selectionLimit = limit;
+    table.tableRoot = {
+        querySelector: () => null,
+        querySelectorAll: selector => (selector === '[data-total-records]'
+            ? [{ dataset: { totalRecords: String(total) } }]
+            : shown.map(rowId => ({ dataset: { rowId } }))),
+    };
+    table.syncRows();
+    table._shownState = table.tableStateSnapshot();
+
+    // The server's answer to a request, which htmx hands to the page, and
+    // then finishes.
+    const answer = async (request, body, { status = 200, type = 'application/json' } = {}) => {
+        const event = {
+            prevented: false,
+            preventDefault() { this.prevented = true; },
+            detail: {
+                ctx: {
+                    sourceElement: request.options.source,
+                    sourceEvent: request.options.event,
+                    response: { status, headers: new Headers({ 'Content-Type': type }) },
+                    text: type === 'application/json' ? JSON.stringify(body) : body,
+                },
+            },
+        };
+        table.takeMatchingRows(event);
+        request.resolve();
+        await new Promise(resolve => setImmediate(resolve));
+        return event;
+    };
+    return { table, requests, toasts, answer };
+}
+
+test('select all adds every row that matches, whichever page it is on', async t => {
+    translatePage(t, 'en', { 'ui.table.select_all_matching': 'Select all {0}', 'ui.table.selected_count': '{0} selected' });
+    const { table, requests, answer } = matchingTable(t, { total: 3, shown: ['3', '7'], filters: { Region: 'West' } });
+    assert.equal(table.selectionStatus(), '', 'nothing is said about no rows');
+    table.selectRow('1');
+    assert.equal(table.selectAllMatchingLabel(), 'Select all 3');
+    assert.equal(table.canSelectAllMatchingRows(), true);
+
+    table.selectAllMatchingRows();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].path, '/cities/table/selection');
+    assert.equal(requests[0].options.values['filter[Region]'], 'West');
+    assert.equal(table.canSelectAllMatchingRows(), false, 'it is on its way');
+    table.selectAllMatchingRows();
+    assert.equal(requests.length, 1);
+    assert.deepEqual(table.selectedRows, ['1']);
+
+    const event = await answer(requests[0], { ids: ['3', '7', '9'] });
+    assert.equal(event.prevented, true, 'htmx has nothing to swap');
+    assert.deepEqual(table.selectedRows, ['1', '3', '7', '9']);
+    assert.equal(table.selectionStatus(), '4 selected');
+    assert.equal(table.canSelectAllMatchingRows(), false, 'every row that matches is selected');
+
+    // Other filters match other rows. Those selected stay.
+    table.filters = { Region: 'East' };
+    assert.equal(table.canSelectAllMatchingRows(), false, 'the table still shows the rows of the filters before');
+    table._shownState = table.tableStateSnapshot();
+    assert.equal(table.canSelectAllMatchingRows(), true);
+    assert.deepEqual(table.selectedRows, ['1', '3', '7', '9']);
+});
+
+test('select all is offered again when a row that matches is deselected', async t => {
+    const { table, requests, answer } = matchingTable(t, { total: 3, shown: ['3', '7'] });
+    table.selectAllMatchingRows();
+    await answer(requests[0], { ids: ['3', '7', '9'] });
+    assert.equal(table.canSelectAllMatchingRows(), false);
+    table.deselectRow('9');
+    assert.equal(table.canSelectAllMatchingRows(), true);
+});
+
+test('select all has nothing to add when every row is on screen and selected', t => {
+    const { table } = matchingTable(t, { total: 2, shown: ['1', '2'] });
+    table.selectRow('1');
+    assert.equal(table.canSelectAllMatchingRows(), true);
+    table.selectRow('2');
+    assert.equal(table.canSelectAllMatchingRows(), false);
+});
+
+test('select all counts the rows it found, until the table shows another count', async t => {
+    translatePage(t, 'en', { 'ui.table.select_all_matching': 'Select all {0}' });
+    let total = 3;
+    const { table, requests, answer } = matchingTable(t, { total, shown: ['1', '2'] });
+    table.tableRoot.querySelectorAll = selector => (selector === '[data-total-records]'
+        ? [{ dataset: { totalRecords: String(total) } }]
+        : ['1', '2'].map(rowId => ({ dataset: { rowId } })));
+
+    // Two rows were added since the table was rendered.
+    table.selectAllMatchingRows();
+    await answer(requests[0], { ids: ['1', '2', '3', '4', '5'] });
+    assert.equal(table.selectAllMatchingLabel(), 'Select all 5');
+    assert.equal(table.canSelectAllMatchingRows(), false);
+
+    // Another page of the table shows them.
+    total = 5;
+    table.syncRows();
+    assert.equal(table.selectAllMatchingLabel(), 'Select all 5');
+    assert.equal(table.canSelectAllMatchingRows(), false);
+
+    // A live update adds one more.
+    total = 6;
+    table.syncRows();
+    assert.equal(table.selectAllMatchingLabel(), 'Select all 6');
+    assert.equal(table.canSelectAllMatchingRows(), true);
+});
+
+test('select all takes no more rows than a bulk action does', t => {
+    const { table, requests } = matchingTable(t, { total: 1001, shown: ['1'] });
+    assert.equal(table.canSelectAllMatchingRows(), false);
+    assert.equal(table.selectionLimitID(), 'selection-limit-cities', 'the button says why');
+    table.selectAllMatchingRows();
+    assert.equal(requests.length, 0);
+
+    const exact = matchingTable(t, { total: 1000, shown: ['1'] });
+    assert.equal(exact.table.canSelectAllMatchingRows(), true);
+    assert.equal(exact.table.selectionLimitID(), false);
+});
+
+test('a selection select all would take past the limit stays as it is', async t => {
+    translatePage(t, 'en', { 'ui.table.select_all_limit': 'Too many rows to select at once. Limit: {0}' });
+    const { table, requests, toasts, answer } = matchingTable(t, { total: 3, shown: ['3'], limit: 5 });
+    table.selectedRows = ['a', 'b', 'c'];
+    table.selectAllMatchingRows();
+    await answer(requests[0], { ids: ['1', '2', '3'] });
+    assert.deepEqual(table.selectedRows, ['a', 'b', 'c']);
+    assert.deepEqual(toasts.map(toast => toast.message), ['Too many rows to select at once. Limit: 5']);
+});
+
+test('rows deselected or deleted while select all waits stay out of it', async t => {
+    const { table, requests, answer } = matchingTable(t, { total: 4, shown: ['1', '2'] });
+    table.isLive = true;
+    table.selectedRows = ['1', '2'];
+    table.selectAllMatchingRows();
+    table.deselectRow('2');
+    table.handleLiveSelectionInvalidation({ detail: { ids: ['4'] } });
+    await answer(requests[0], { ids: ['1', '2', '3', '4'] });
+    assert.deepEqual(table.selectedRows, ['1', '3']);
+});
+
+test('a selection cleared while select all waits stays cleared', async t => {
+    const { table, requests, answer } = matchingTable(t, { total: 3, shown: ['1'] });
+    table.selectRow('1');
+    table.selectAllMatchingRows();
+    table.clearAllSelectionsFromTable();
+    const event = await answer(requests[0], { ids: ['1', '2', '3'] });
+    assert.equal(event.prevented, true);
+    assert.deepEqual(table.selectedRows, []);
+
+    // The answer to an earlier request isn't taken for the next one's.
+    table.selectRow('1');
+    table.selectAllMatchingRows();
+    await answer(requests[0], { ids: ['7'] });
+    assert.deepEqual(table.selectedRows, ['1']);
+    await answer(requests[1], { ids: ['1', '2', '3'] });
+    assert.deepEqual(table.selectedRows, ['1', '2', '3']);
+});
+
+test('a select all that failed leaves the selection, and can be asked for again', async t => {
+    const { table, requests, answer } = matchingTable(t, { total: 3, shown: ['1'] });
+    table.selectRow('1');
+    table.selectAllMatchingRows();
+    const event = await answer(requests[0], 'Something went wrong', { status: 500, type: 'text/plain' });
+    assert.equal(event.prevented, false, 'htmx tells the reader');
+    assert.deepEqual(table.selectedRows, ['1']);
+    assert.equal(table.canSelectAllMatchingRows(), true);
+
+    // The page an expired session is sent to isn't an answer either.
+    table.selectAllMatchingRows();
+    assert.equal((await answer(requests[1], '', { type: 'text/html' })).prevented, false);
+    assert.deepEqual(table.selectedRows, ['1']);
+});

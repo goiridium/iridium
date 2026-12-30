@@ -225,7 +225,7 @@ The alias generator writes short, typed helpers for one struct into its package:
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
 | `SessionMaxAge`, `Cookie*`, `LoginThrottle`, `TrustedProxies` | Sessions, cookies and sign-in limits; list your proxies or every client shares one address |
 | `NotificationPosition`, `HideConnectionNotifications` | Where toasts appear; hide the "Connection lost" toasts (for a phone's web view) |
-| `BulkActionMaxSelection` | Most rows a bulk action takes (1000) |
+| `BulkActionMaxSelection` | Most rows a bulk action takes, and "Select all" selects (1000) |
 | `AnimationMode`, `HideLoadingBar` | How much the UI moves (full, reduced, none); hide only the bar across the top during requests (for pages that poll often) |
 
 **Languages.** Iridium ships en, fr, es, de, pt (and pt-br), ja, ko, zh (and zh-tw) and ar. Install your own
@@ -453,6 +453,9 @@ Table(d).
   one that fails, `HiddenFn` and `DisabledFn` included, fails the request, and the action's routes refuse.
 - `RequiresConfirmation()` asks before an action runs, by its label ("Refund?", with a "Refund" button; a bulk action
   counts its rows). `ConfirmationTitle`, `ConfirmationMessage` and `ConfirmationButtonLabel` set the words.
+- While rows are selected, a bar above them counts them and has "Select all N", which selects every row matching the
+  table's filters and search, on every page. They stay selected when the filters change, and a bulk action runs on
+  exactly the rows selected. With more matches than `BulkActionMaxSelection` the button is greyed, the reason beside it.
 - A menu action can open a submenu: `MenuAction("status").Submenu(MenuAction("draft").Callback(...), ...)`. A
   trigger with a `Callback`, `URL` or `ModalForm` panics.
 - Order: `DefaultSort("CreatedAt", driver.Descending)` orders rows until the user sorts by a column; the field need
