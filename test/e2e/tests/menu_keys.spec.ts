@@ -1,4 +1,4 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, Locator, Page } from '../fixtures';
 
 // An action menu is moved to the end of the page, away from its trigger, so
 // Tab alone never reached it. Enter or an arrow on the trigger opens it at an
@@ -189,11 +189,16 @@ for (const { name, path, open, part } of [
   });
 }
 
+// The Filters popup takes the focus a moment after it opens, and again after
+// the list or the calendar in it has closed. The rest of the page is hidden then.
+const holdsFocus = (button: Locator) => expect(button).toHaveAttribute('aria-hidden', 'true');
+
 test('Escape closes a list or a calendar in the Filters popup, and then the popup', async ({ page }) => {
   await page.goto('/test/city/date-filter');
   const button = page.locator('button[aria-label="Filters"]');
   const popup = page.locator('.ir-filter-popover-content', { hasText: 'Filters' });
   await button.click();
+  await holdsFocus(button);
   for (const [box, part] of [
     [popup.getByRole('combobox', { name: 'Region' }), page.getByRole('listbox')],
     [popup.locator('input[data-name="Inspected"]'), page.locator('.flatpickr-calendar.open')],
@@ -204,6 +209,7 @@ test('Escape closes a list or a calendar in the Filters popup, and then the popu
     await expect(part).toBeHidden();
     await expect(button).toHaveAttribute('aria-expanded', 'true');
     await expect(box).toBeFocused();
+    await holdsFocus(button);
   }
   await page.keyboard.press('Escape');
   await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -216,6 +222,7 @@ test('a date can be picked by keys in the Filters popup', async ({ page }) => {
   await page.goto('/test/city/date-filter');
   const button = page.locator('button[aria-label="Filters"]');
   await button.press('Enter');
+  await holdsFocus(button);
   const box = page.locator('.ir-filter-popover-content input[data-name="Inspected"]');
   const calendar = page.locator('.flatpickr-calendar.open');
   await box.press('ArrowDown');
@@ -227,9 +234,7 @@ test('a date can be picked by keys in the Filters popup', async ({ page }) => {
   await expect(calendar).toHaveCount(0);
   await expect(box).not.toHaveValue('');
 
-  // The popup holds the focus again a moment after the calendar closed, and
-  // what is outside it is hidden until it closes.
-  await expect(button).toHaveAttribute('aria-hidden', 'true');
+  await holdsFocus(button);
   await page.keyboard.press('Escape');
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await expect(button).toBeFocused();
