@@ -15,7 +15,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	attributes2 "github.com/goiridium/iridium/core/field/attributes"
-	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/report"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/rules"
@@ -100,7 +99,6 @@ func registerSelectResolver[T core.Model]() {
 			if v.SearchResultsCallback != nil {
 				options, err := v.SearchResultsCallback(ctx)
 				if err != nil {
-					logger.Error("select %q: search results callback failed: %v", v.Name, err)
 					return nil, err
 				}
 				if options == nil {
