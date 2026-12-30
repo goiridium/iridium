@@ -86,12 +86,38 @@ func TestLocalePlaceholdersMatchEnglish(t *testing.T) {
 	}
 }
 
+// "Maximum length is 1 characters", and in Arabic a noun whose form changes
+// with every few numbers: the length is told as a label and a number instead.
+func TestLengthMessagesReadRightForEveryNumber(t *testing.T) {
+	previous := GlobalTranslator
+	GlobalTranslator = NewTranslator("en", "en", defaultCatalog)
+	t.Cleanup(func() { GlobalTranslator = previous })
+
+	// The nouns that need another form after some numbers. The other languages
+	// have one form for all of them.
+	nouns := map[string]string{"en": "characters", "fr": "caractères", "es": "caracteres", "pt": "caracteres", "ar": "حرفًا"}
+	for locale, noun := range nouns {
+		ctx := context.WithValue(context.Background(), ctxkeys.Locale, locale)
+		for _, key := range []string{"validation.min_length", "validation.max_length"} {
+			if got := T(ctx, key, 1); strings.Contains(got, "1 "+noun) {
+				t.Errorf("%s in %q reads %q", key, locale, got)
+			}
+			if got := T(ctx, key, 27); !strings.Contains(got, "27") {
+				t.Errorf("%s in %q reads %q, without its number", key, locale, got)
+			}
+		}
+		if got := T(ctx, "validation.length_between", 2, 5); locale == "ar" && strings.Contains(got, "5 "+noun) {
+			t.Errorf("validation.length_between in %q reads %q", locale, got)
+		}
+	}
+}
+
 func TestTranslatorFormatsGoAndClientPlaceholders(t *testing.T) {
 	previous := GlobalTranslator
 	GlobalTranslator = NewTranslator("en", "en", defaultCatalog)
 	t.Cleanup(func() { GlobalTranslator = previous })
 
-	if got := T("validation.max_length", 4); got != "Maximum length is 4 characters" {
+	if got := T("validation.max_length", 4); got != "Maximum number of characters: 4" {
 		t.Fatalf("Go placeholder formatting = %q", got)
 	}
 	if got := T("ui.table.resize_column", "Name"); got != "Resize Name column" {

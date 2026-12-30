@@ -723,12 +723,12 @@ open: 200
   Budget (Budget of Visit) = 100
   [Save Visit]
 submitted: 422
-  Name = long long long long long long long long long  ! Maximum length is 40 characters
+  Name = long long long long long long long long long  ! Maximum number of characters: 40
   Budget (Budget of renamed) = 100
   [Save renamed]
 stored: 1 Visit, work, ca tor, a client, 100, Ottawa 1
 submitted again: 422
-  Name = long long long long long long long long long  ! Maximum length is 40 characters
+  Name = long long long long long long long long long  ! Maximum number of characters: 40
   Budget (Budget of renamed) = 100
   [Save renamed]
 stored: 1 Visit, work, ca tor, a client, 100, Ottawa 1

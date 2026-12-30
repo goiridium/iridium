@@ -36,7 +36,7 @@ var indexedPlaceholder = regexp.MustCompile(`\{\d+\}`)
 // formatMessage fills a field's own message with the rule's arguments as the
 // catalogue fills its messages: {0}, {1}, ... placeholders when it has them,
 // else its fmt verbs (%d, %s, ...). A message with neither is used as it is,
-// so a field can replace "Maximum length is %d characters" with wording that
+// so a field can replace "Maximum number of characters: %d" with wording that
 // leaves the number out.
 func formatMessage(message string, args ...any) string {
 	if len(args) == 0 {

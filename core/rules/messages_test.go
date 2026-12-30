@@ -36,7 +36,7 @@ func TestFieldValidationMessagesReplaceTheCatalogues(t *testing.T) {
 	}
 
 	// MinLength isn't listed: the catalogue's message stands.
-	if err := MinLength(9).Validate(ctx, []string{"abcd"}); err == nil || err.Error() != "Minimum length is 9 characters" {
+	if err := MinLength(9).Validate(ctx, []string{"abcd"}); err == nil || err.Error() != "Minimum number of characters: 9" {
 		t.Errorf("unlisted key: got %v, want the catalogue's message", err)
 	}
 }

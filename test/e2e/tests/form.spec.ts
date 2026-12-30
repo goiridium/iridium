@@ -356,8 +356,7 @@ test.describe('Form - server-side validation', () => {
 
     await page.waitForSelector('.ir-validation-message-primary', { state: 'visible', timeout: 3_000 });
     const errText = await page.locator('.ir-validation-message-primary').first().textContent() ?? '';
-    // Iridium i18n: "Minimum length is %d characters" or "Too short"
-    expect(errText.toLowerCase()).toMatch(/minimum|length|short/);
+    expect(errText).toContain('Minimum number of characters: 2');
   });
 
   test('a refused save moves focus to the first invalid field', async ({ page }) => {
