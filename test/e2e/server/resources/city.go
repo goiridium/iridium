@@ -507,6 +507,7 @@ func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 			// Card section containing two nested fields
 			layout.NewCard[City]("details-card").
 				Label("Additional Details").
+				Collapsible().
 				SchemaColumnsFixed(2).
 				ColumnSpanFull().
 				Schema(
