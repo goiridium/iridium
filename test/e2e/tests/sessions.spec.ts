@@ -61,6 +61,8 @@ const signInMessage = (page: Page) => page.locator('.ir-toast-item', { hasText: 
 /** Follows the message's link and signs in, on the tab it opens. */
 async function signInFromTheMessage(page: Page, landing: RegExp, who: 'ada' | 'bob' = 'ada') {
   await expect(signInMessage(page)).toContainText('Log in again in a new tab, then save here.');
+  // It slides in, and a click on its link while it does can land beside it.
+  await signInMessage(page).evaluate(toast => Promise.all(toast.getAnimations({ subtree: true }).map(slide => slide.finished)));
   const opened = page.context().waitForEvent('page');
   await signInMessage(page).getByRole('link', { name: 'Log in' }).click();
   const tab = await opened;
