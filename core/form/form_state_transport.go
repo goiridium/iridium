@@ -541,9 +541,14 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 			continue
 		}
 		values = shownBrowserValues(item, values)
-		// Input too long for the draft is refused on its field each time it is
-		// sent, though the browser was shown it again.
+		// Input that is too long is refused on its field each time it is sent,
+		// though the browser was shown it again. The draft itself can hold a
+		// longer text, the record's or one a callback set: sent back as it is,
+		// that is no change.
 		if item.Omission == formstate.OmissionAccept && limits.TooLong(values) {
+			if held, ok := state.Get(item.Path); ok && slices.Equal(shownBrowserValues(item, held.Values()), values) {
+				continue
+			}
 			if err := state.SetTooLong(item.Path, values); err != nil {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}

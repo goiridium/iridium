@@ -33,8 +33,8 @@ type Value struct {
 	values  []string
 	raw     []string
 	message string
-	// before is set on input too long for a checkpoint (SetTooLong): the value
-	// it replaced, KindMissing when there was none.
+	// before is set on input refused for its length (SetTooLong): the value it
+	// replaced, KindMissing when there was none.
 	before *Value
 }
 
@@ -91,8 +91,8 @@ func (v Value) IsInvalid() bool {
 	return v.kind == KindInvalid
 }
 
-// IsTooLong reports whether the value is input longer than a checkpoint may
-// hold (SetTooLong).
+// IsTooLong reports whether the value is input refused for its length
+// (SetTooLong).
 func (v Value) IsTooLong() bool {
 	return v.before != nil
 }
@@ -633,10 +633,10 @@ func (s *State) SetInvalid(path string, raw []string, err error) error {
 	return s.Set(path, Invalid(raw, err))
 }
 
-// SetTooLong records browser input that is too long for a checkpoint
-// (Limits.TooLong). It is invalid input for as long as the request lasts. A
-// checkpoint keeps the path's value before it, and the browser, which still
-// shows the input, sends it again with the next request.
+// SetTooLong records input longer than a browser may send (Limits.TooLong). It
+// is invalid input for as long as the request lasts. A checkpoint keeps the
+// path's value before it, and the browser, which still shows the input, sends it
+// again with the next request.
 func (s *State) SetTooLong(path string, raw []string) error {
 	var before Value
 	if held, ok := s.Get(path); ok {
@@ -648,7 +648,7 @@ func (s *State) SetTooLong(path string, raw []string) error {
 }
 
 // TooLong returns the length in bytes of the longest value at path when it is
-// input too long for a checkpoint (SetTooLong), and 0 for any other value.
+// input refused for its length (SetTooLong), and 0 for any other value.
 func (s *State) TooLong(path string) int {
 	if s == nil || !s.values[path].IsTooLong() {
 		return 0

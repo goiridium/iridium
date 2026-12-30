@@ -897,9 +897,9 @@ func (flm *formLifecycle) currentFormModel() (model any, zeros []any, err error)
 }
 
 // refused reports whether the field at path holds input that isn't one of its
-// values: a date typed wrongly (CanonicalizeBrowserState), or text too long for
-// the draft. It fails on the field until the user corrects it, and no callback
-// that takes the field's value runs on it.
+// values: a date typed wrongly (CanonicalizeBrowserState), or text that is too
+// long. It fails on the field until the user corrects it, and no callback that
+// takes the field's value runs on it.
 func (flm *formLifecycle) refused(path string) bool {
 	value, _ := flm.State.Get(path)
 	return value.IsInvalid()

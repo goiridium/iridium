@@ -50,10 +50,11 @@ func (i *TextAreaResolvable[T]) ResizableFn(fn func(fieldContext *ctxform.Field[
 	return i
 }
 
-// MaxLength is the most characters the text area takes. A form holds at most
+// MaxLength is the most characters the text area takes. A form takes at most
 // FormStateLimits.MaxStringBytes of one value (64 KB unless the app's config
 // says otherwise), so a longer limit stops the app as it starts, and a text
-// area without one refuses a longer text on its field.
+// area without one refuses a longer text on its field. A longer text that the
+// record already holds is shown, and kept until someone changes it.
 func (i *TextAreaResolvable[T]) MaxLength(maxLength int) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&i.MaxLengthInt, maxLength)
 	i.FieldNode().SetMaxLength(maxLength)

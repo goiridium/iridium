@@ -18,9 +18,11 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -132,6 +134,113 @@ func TestATextTooLongForTheFormIsRefusedOnItsField(t *testing.T) {
 	}
 	if rows[0] != (article{ID: 1, Title: "Desks", Slug: "desks", Notes: "shorter"}) {
 		t.Fatalf("saved %+v, want the edits made beside the long text too", rows[0])
+	}
+}
+
+type guide struct {
+	ID       uint
+	Title    string
+	Body     string
+	Chapters []guideChapter
+}
+
+type guideChapter struct{ Text string }
+
+func (g guide) GetID() string { return strconv.FormatUint(uint64(g.ID), 10) }
+
+// A record whose stored text is over the limit couldn't be opened, whatever
+// showed the text: its form answered 413, "Form state is too large". The limit
+// is on what a browser sends, so the record opens, and a save keeps the text as
+// it is stored until someone changes it.
+func TestARecordWithALongStoredTextStaysEditable(t *testing.T) {
+	const message = "This is too long: it takes up 87.9 KB, and the limit is 64 KB"
+	stored := strings.Repeat("caf\u00e9\r\n", 12_000) // 84,000 bytes
+	shown := strings.ReplaceAll(stored, "\r\n", "\n") // 72,000 bytes
+	for name, test := range map[string]struct {
+		control string // of a text the user can change
+		text    field.IFormFieldResolvable[guide]
+	}{
+		"a text area":     {"Body", fields.NewTextArea[guide]("Body")},
+		"a row's text":    {"Chapters[0].Text", repeater.NewRepeater[guide]("Chapters").Schema(fields.NewTextArea[guide]("Text"))},
+		"read-only":       {"", fields.NewTextArea[guide]("Body").ReadOnly()},
+		"disabled":        {"", fields.NewTextArea[guide]("Body").Disabled()},
+		"hidden":          {"", fields.NewTextArea[guide]("Body").Hidden()},
+		"a display field": {"", display.NewText[guide]("Body")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[guide]()
+			viewdefaults.RegisterDefaultViews()
+			rows := []guide{{ID: 1, Title: "Lamps", Body: stored, Chapters: []guideChapter{{Text: stored}}}}
+			definition := form.New[guide](slicedriver.New(&rows, nil)).ID("guide").Operation("edit").RerenderAfterSubmit().
+				Schema(fields.NewInput[guide]("Title"), test.text)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(form.NewFormResolvable("guides/{id}", definition), wrapper.NewGeneralMux(mux))
+			page, cookies := fillForm(t, mux, "/guides/1/form")
+			send := func(route string, changes url.Values, want int) {
+				t.Helper()
+				response := browserSubmit(t, mux, "/guides/1/form/"+route+"?feid=guide", "/guides/1/edit", page, cookies, changes)
+				if page = response.Body.String(); response.Code != want {
+					t.Fatalf("the %s request answered %d, want %d (%s)", route, response.Code, want, firstBodyLine(page))
+				}
+			}
+			saved := func(title string) {
+				t.Helper()
+				if rows[0].Title != title || rows[0].Body != stored || rows[0].Chapters[0].Text != stored {
+					t.Fatalf("saved the title %q with texts of %d and %d bytes, want %q and the stored texts", rows[0].Title, len(rows[0].Body), len(rows[0].Chapters[0].Text), title)
+				}
+			}
+
+			send("live", url.Values{"Title": {"Desks"}}, http.StatusOK)
+			send("action", url.Values{"Title": {"Desks"}}, http.StatusOK)
+			saved("Desks")
+			if test.control == "" {
+				return
+			}
+
+			// A change to it is held to the limit, for as long as it stands.
+			longer := strings.Repeat("abcdefghi\n", 9_000)
+			for _, route := range []string{"live", "action"} {
+				send(route, url.Values{test.control: {longer}}, http.StatusUnprocessableEntity)
+				if !strings.Contains(page, message) || browserValues(t, page).Get(test.control) != longer {
+					t.Fatalf("the %s request shows a text of %d bytes, and its refusal: %v; want the text as typed and why it's refused", route, len(browserValues(t, page).Get(test.control)), strings.Contains(page, message))
+				}
+			}
+			saved("Desks")
+			send("action", url.Values{"Title": {"Chairs"}, test.control: {shown}}, http.StatusOK)
+			saved("Chairs")
+		})
+	}
+}
+
+// All of a form's values together are still held to the draft's own limit. The
+// user is told the form is too large, and the log which limit it is over.
+func TestAFormOverTheDraftsLimitIsNamedInTheLog(t *testing.T) {
+	recorder := &warningRecorder{}
+	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
+	logger.SetLogger(recorder)
+	logger.SetEnabled(true)
+	logger.SetLevel(config.LogLevelWarn)
+	t.Cleanup(func() {
+		logger.SetLogger(previousLogger)
+		logger.SetEnabled(previousEnabled)
+		logger.SetLevel(previousLevel)
+	})
+	configureStatefulForms(t)
+	batch.RegisterUserType[guide]()
+	viewdefaults.RegisterDefaultViews()
+	rows := []guide{{ID: 1, Title: "Lamps", Body: strings.Repeat("a", 800_000)}}
+	definition := form.New[guide](slicedriver.New(&rows, nil)).ID("guide").Operation("edit").
+		Schema(fields.NewTextArea[guide]("Body"))
+	mux := http.NewServeMux()
+	form.RegisterRoutes(form.NewFormResolvable("guides/{id}", definition), wrapper.NewGeneralMux(mux))
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/guides/1/form", nil))
+	if body := strings.TrimSpace(response.Body.String()); response.Code != http.StatusRequestEntityTooLarge || body != "Form state is too large. Reload it to continue." {
+		t.Errorf("answered %d with %q, want %d and only that the form is too large", response.Code, firstBodyLine(body), http.StatusRequestEntityTooLarge)
+	}
+	if warnings := recorder.all(); !strings.Contains(warnings, "FormStateLimits.MaxPlaintextBytes is 786432") {
+		t.Errorf("the log says %q, want it to name the limit", warnings)
 	}
 }
 

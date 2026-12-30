@@ -419,7 +419,7 @@ func (ir *InputResolvable[T]) MinLengthFn(length func(ctx *ctxform.Field[T]) (in
 	return ir
 }
 
-// MaxLength is the most characters the input takes. A form holds at most
+// MaxLength is the most characters the input takes. A form takes at most
 // FormStateLimits.MaxStringBytes of one value (64 KB unless the app's config
 // says otherwise), so a longer limit stops the app as it starts.
 func (ir *InputResolvable[T]) MaxLength(length int) *InputResolvable[T] {

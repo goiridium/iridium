@@ -446,7 +446,7 @@ func decodeCheckpointPayload(data []byte, limits Limits) (*State, error) {
 		var value Value
 		switch ValueKind(kindByte) {
 		case KindPresent:
-			values, readErr := reader.readStrings(limits.MaxValuesPerField, limits.MaxStringBytes)
+			values, readErr := reader.readStrings(limits.MaxValuesPerField, limits.MaxPlaintextBytes)
 			if readErr != nil {
 				return nil, checkpointPayloadFailure(readErr)
 			}
@@ -454,7 +454,7 @@ func decodeCheckpointPayload(data []byte, limits Limits) (*State, error) {
 		case KindNull:
 			value = Null()
 		case KindInvalid:
-			raw, readErr := reader.readStrings(limits.MaxValuesPerField, limits.MaxStringBytes)
+			raw, readErr := reader.readStrings(limits.MaxValuesPerField, limits.MaxPlaintextBytes)
 			if readErr != nil {
 				return nil, checkpointPayloadFailure(readErr)
 			}

@@ -9,6 +9,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -397,8 +398,8 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	if err != nil {
 		return "", err
 	}
-	if len(payload) > c.config.Limits.MaxPlaintextBytes {
-		return "", &Failure{kind: FailureTooLarge}
+	if limit := c.config.Limits.MaxPlaintextBytes; len(payload) > limit {
+		return "", draftTooLarge(len(payload), "MaxPlaintextBytes", limit)
 	}
 
 	nonce := make([]byte, chacha20poly1305.NonceSizeX)
@@ -417,11 +418,17 @@ func (c *Codec) sealAt(state *State, binding Binding, now time.Time) (string, er
 	sealed := aead.Seal(nil, nonce, payload, authenticatedData(header, binding))
 	tokenBytes := append(header, sealed...)
 	token := base64.RawURLEncoding.EncodeToString(tokenBytes)
-	if len(token) > c.config.Limits.MaxEncodedTokenBytes {
-		return "", &Failure{kind: FailureTooLarge}
+	if limit := c.config.Limits.MaxEncodedTokenBytes; len(token) > limit {
+		return "", draftTooLarge(len(token), "MaxEncodedTokenBytes", limit)
 	}
 	*state = *candidate
 	return token, nil
+}
+
+// draftTooLarge is the failure of a draft over one of the Limits. It names the
+// limit for the log; the user is told only that the form is too large.
+func draftTooLarge(size int, name string, limit int) error {
+	return fmt.Errorf("the form's draft takes up %d bytes, and FormStateLimits.%s is %d: %w", size, name, limit, NewFailure(FailureTooLarge))
 }
 
 func (c *Codec) Open(token string, binding Binding) (*State, error) {
@@ -594,9 +601,11 @@ func (s *State) validate(limits Limits) error {
 		if len(value.values) > limits.MaxValuesPerField || len(value.raw) > limits.MaxValuesPerField {
 			return &Failure{kind: FailureTooLarge}
 		}
+		// How long each may be is decided when a browser sends it (Limits.TooLong).
+		// A value from the record or a callback has only the draft's own limit.
 		for _, item := range append(cloneStrings(value.values), value.raw...) {
-			if err := validateString(item, limits.MaxStringBytes); err != nil {
-				return &Failure{kind: FailureTooLarge}
+			if err := validateString(item, 0); err != nil {
+				return &Failure{kind: FailureInvalid}
 			}
 		}
 		if err := validateString(value.message, limits.MaxStringBytes); err != nil {

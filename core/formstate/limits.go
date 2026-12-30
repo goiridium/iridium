@@ -9,12 +9,16 @@ import (
 // the form lifecycle from unexpectedly large authenticated input.
 type Limits struct {
 	MaxEncodedTokenBytes int
-	MaxPlaintextBytes    int
-	MaxFields            int
-	MaxValuesPerField    int
-	// MaxStringBytes is the most bytes one value may take, 64 KB by default. It
-	// counts bytes, not characters: an accented letter takes two, a Chinese
-	// character three. A longer value is refused on its field (TooLong).
+	// MaxPlaintextBytes is the most bytes a form's draft may take, 768 KB by
+	// default: the values of all its fields together. A form over it is refused.
+	MaxPlaintextBytes int
+	MaxFields         int
+	MaxValuesPerField int
+	// MaxStringBytes is the most bytes a browser may send of one value, 64 KB by
+	// default. It counts bytes, not characters: an accented letter takes two, a
+	// Chinese character three. A longer value is refused on its field (TooLong),
+	// unless it is the text the field already had: a record's stored text, and
+	// one that a callback sets, may be longer.
 	MaxStringBytes  int
 	MaxPathSegments int
 
@@ -47,8 +51,8 @@ func DefaultLimits() Limits {
 	}
 }
 
-// StringBytes is the most bytes one value may take: MaxStringBytes, or its
-// default when it isn't set.
+// StringBytes is the most bytes a browser may send of one value:
+// MaxStringBytes, or its default when it isn't set.
 func (l Limits) StringBytes() int {
 	return l.withDefaults().MaxStringBytes
 }
