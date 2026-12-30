@@ -17,6 +17,9 @@ async function openTooltipModal(page: Page, { tap = false } = {}) {
 
   const modal = page.locator('#global-modal');
   await expect(modal).toHaveClass(/pointer-events-auto/);
+  // The dialog slides up as it opens. A tooltip shown before it is in place
+  // may open above its icon and then have room only below it.
+  await expect(modal.locator('.ir-modal-dialog')).toHaveCSS('scale', 'none');
   const icon = modal.locator('.ir-tooltip-icon');
   await expect(icon).toBeVisible();
   return { modal, icon };
