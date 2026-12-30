@@ -281,6 +281,24 @@ test.describe('File upload - server upload', () => {
     await expect(completedItem).toBeVisible();
   });
 
+  // It was white in every colour scheme, so in the light one the button it
+  // goes round was a blank disc until the file was up.
+  test("an upload's ring has the colour of the button it goes round", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await gotoCreateForm(page);
+    const uploads = await holdUploads(page);
+    await setFilePondFiles(page, [makeTempPng('ring.png')]);
+    await expect.poll(uploads.sent).toBe(1);
+
+    const item = logoUpload(page).locator('.filepond--item');
+    const button = item.locator('.filepond--action-abort-item-processing');
+    await expect(button).toBeVisible();
+    const colour = await button.evaluate(element => getComputedStyle(element).color);
+    await expect(item.locator('.filepond--process-indicator')).toHaveCSS('color', colour);
+    uploads.release();
+    await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
+  });
+
   test('removing an uploaded file removes it from the list', async ({ page }) => {
     await gotoCreateForm(page);
 

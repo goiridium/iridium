@@ -960,7 +960,7 @@
     position: static;
     width: 1.25em;
     height: 1.25em;
-    color: #fff;
+    color: var(--foreground);
     margin: 0;
     pointer-events: none;
     will-change: transform, opacity;
