@@ -69,6 +69,12 @@ export default () => ({
             this.isModalFilterOpen = true;
             return;
         }
+        // The list or calendar open in it closes for this Escape, and the
+        // popup for the next.
+        if (detail.reason === 'escape' && this.isModalFilterOpen) {
+            this.isModalFilterOpen = false;
+            return;
+        }
 
         this.closePopover();
         event.preventDefault();

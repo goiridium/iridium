@@ -189,6 +189,27 @@ for (const { name, path, open, part } of [
   });
 }
 
+test('Escape closes a list or a calendar in the Filters popup, and then the popup', async ({ page }) => {
+  await page.goto('/test/city/date-filter');
+  const button = page.locator('button[aria-label="Filters"]');
+  const popup = page.locator('.ir-filter-popover-content', { hasText: 'Filters' });
+  await button.click();
+  for (const [box, part] of [
+    [popup.getByRole('combobox', { name: 'Region' }), page.getByRole('listbox')],
+    [popup.locator('input[data-name="Inspected"]'), page.locator('.flatpickr-calendar.open')],
+  ]) {
+    await box.click();
+    await expect(part).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(part).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(box).toBeFocused();
+  }
+  await page.keyboard.press('Escape');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(popup).toBeHidden();
+});
+
 // The popup gave the focus to its button as a calendar opened in it, so the
 // arrow keys did nothing there and Enter closed the popup.
 test('a date can be picked by keys in the Filters popup', async ({ page }) => {

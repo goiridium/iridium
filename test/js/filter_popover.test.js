@@ -14,3 +14,20 @@ test('a click on a tooltip leaves the filter popover open', () => {
     popover.handleClickAway({ target: { closest: () => null } });
     assert.equal(popover.popoverOpen, false);
 });
+
+// Escape closed the popup along with the list or the calendar open in it.
+test('Escape leaves the filter popover to what is open in it', () => {
+    const popover = createFilterPopover();
+    popover.popoverOpen = true;
+    popover.isModalFilterOpen = true;
+    let used = 0;
+    const escape = { detail: { reason: 'escape' }, preventDefault: () => { used++; } };
+
+    popover.closeFromGlobalEvent(escape);
+    assert.equal(popover.popoverOpen, true);
+    assert.equal(used, 0, 'what closes marks the key used');
+
+    popover.closeFromGlobalEvent(escape);
+    assert.equal(popover.popoverOpen, false);
+    assert.equal(used, 1);
+});
