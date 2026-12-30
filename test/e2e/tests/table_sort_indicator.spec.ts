@@ -78,6 +78,23 @@ test('one chevron turns to show the sort direction', async ({ page }) => {
   await expect.poll(state).toEqual({ sort: 'none', both: 1, arrow: 0, rotate: 'none' });
 });
 
+// The header of a sortable column is a button, which browsers draw without the
+// capitals around it, so a theme's reached the other columns only.
+test("a theme's capitals reach the sortable headers", async ({ page }) => {
+  await page.goto('/test/city');
+  await page.evaluate(() => {
+    const theme = new CSSStyleSheet();
+    theme.replaceSync('.ir-table thead th { text-transform: uppercase; letter-spacing: 0.04em; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, theme];
+  });
+  const headers = await page.locator('.ir-table thead th[data-col-key]').evaluateAll(cells => cells.map(cell => {
+    const label = getComputedStyle(cell.querySelector('.ir-table-header-sort-icon') ?? cell);
+    return { sortable: cell.hasAttribute('data-sort-col') || !!cell.querySelector('.ir-table-header-sort-icon'), capitals: label.textTransform, spaced: label.letterSpacing !== 'normal' };
+  }));
+  expect(headers.map(header => header.sortable), 'both kinds of column').toContain(true);
+  for (const header of headers) expect(header).toMatchObject({ capitals: 'uppercase', spaced: true });
+});
+
 // A sortable header was a div with a click handler, so the keyboard couldn't
 // reach it, and nothing told a screen reader how the rows were sorted.
 test('a column sorts from the keyboard and says how the rows are sorted', async ({ page }) => {

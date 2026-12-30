@@ -5433,6 +5433,8 @@ html[data-iridium-animation-mode="none"] {
      keyboard-active row's goes round the row. */
   .ir-table-header-sort-icon {
     @apply flex items-center justify-start gap-1 cursor-pointer text-start focus-visible:outline-none;
+    /* Browsers give a button none, so a theme's capitals would stop at it. */
+    text-transform: inherit;
   }
 
   .ir-table-header-cell:has(> .ir-table-header-cell-inner > .ir-table-header-sort-icon:focus-visible) {
