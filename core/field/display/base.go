@@ -19,7 +19,6 @@ import (
 	"errors"
 	"io"
 	"reflect"
-	"strings"
 
 	"github.com/a-h/templ"
 
@@ -114,7 +113,7 @@ func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) (Field
 	for _, value := range raw {
 		text, labelled := labels.Label(ctxbase.RequestContext(ctx), value)
 		if !labelled {
-			if strings.TrimSpace(value) == "" {
+			if format.IsBlank(value) {
 				continue
 			}
 			text = value

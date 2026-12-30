@@ -338,6 +338,42 @@ func TestDisplayFieldsRenderTheRecord(t *testing.T) {
 	}
 }
 
+// A value of nothing but spaces or invisible characters is an empty one, as in
+// a table: the field shows its Placeholder, and no badge around nothing,
+// unless an option labels the value.
+func TestAValueThatShowsNothingShowsThePlaceholder(t *testing.T) {
+	for name, blank := range map[string]string{
+		"spaces": "  ", "no-break space": "\u00A0", "zero-width space": "\u200B", "direction marks": "\u200E\u200F",
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[article]()
+			viewdefaults.RegisterDefaultViews()
+			rows := []article{{ID: 1, Title: blank, Slug: blank, Notes: blank}}
+			definition := form.New[article](slicedriver.New(&rows, nil)).ID("article").Operation("view").Schema(
+				display.NewText[article]("Title").Placeholder("none"),
+				display.NewBadge[article]("Slug").Placeholder("none"),
+				display.NewBadge[article]("Notes").Options([]collections.Pair[string, string]{collections.Option(blank, "Unknown")}),
+			)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(form.NewFormResolvable("articles/{id}", definition), wrapper.NewGeneralMux(mux))
+			body, _ := fillForm(t, mux, "/articles/1/form")
+			doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for label, want := range map[string]string{"Title": "none", "Slug": "none", "Notes": "Unknown"} {
+				if got := squash(displayValue(t, doc, label).Text()); got != want {
+					t.Errorf("%s shows %q, want %q", label, got, want)
+				}
+			}
+			if badges := doc.Find("[class^='ir-badge']").Length(); badges != 1 {
+				t.Errorf("%d badges, want only the labelled one", badges)
+			}
+		})
+	}
+}
+
 // A display field is read-only: a submission carrying values for it, or a
 // command adding a row or an item, never changes the record. Each case is
 // sent on its own, so a refusal of one doesn't hide another.
