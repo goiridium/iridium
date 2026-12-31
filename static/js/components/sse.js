@@ -1,9 +1,7 @@
 import { t } from '../utils/i18n.js';
+import { followArrivals, liveComponents, RESYNC_EVENT, tellComponents } from '../utils/live_components.js';
 import { showServerToast } from '../utils/server_toasts.js';
 import { toastMarkup } from '../utils/toast_markup.js';
-
-// The broker sends this in place of events it could not deliver.
-export const RESYNC_EVENT = 'iridium-resync';
 
 // The server sends this, and ends the stream, once the stream's authorization
 // has changed (the session expired, the user lost access to the panel) or the
@@ -22,19 +20,6 @@ const isHidden = (documentRef = globalThis.document) => documentRef?.visibilityS
 // dropping and coming back.
 const connectionNotificationsOff = (documentRef = globalThis.document) =>
     documentRef?.documentElement?.dataset?.iridiumConnectionNotifications === 'off';
-
-// resyncPage refreshes every live component on the page: the events it
-// missed (while its tab was hidden or its stream was down) are gone, so it
-// asks for the current state instead.
-export function resyncPage(documentRef = globalThis.document) {
-    documentRef?.querySelectorAll?.('[data-syncable][id]').forEach(el => {
-        documentRef.body?.dispatchEvent(new CustomEvent('sync-' + el.id, {
-            bubbles: true,
-            composed: true,
-            detail: { sse: true, resync: true },
-        }));
-    });
-}
 
 // streamMarkup returns the token for the HTML of a toast the stream delivered.
 // The page's content is inside this component, so an Alpine expression in it
@@ -70,6 +55,10 @@ export default () => ({
     // When the next request from the server to reconnect is met at once.
     reconnectAtOnceFrom: 0,
 
+    // When the server got the request for this page, until its first stream.
+    pageRequested: null,
+    arrivals: null,
+
     // Backoff State
     reconnectAttempts: 0,
     maxReconnectAttempts: 7,
@@ -83,6 +72,8 @@ export default () => ({
             try { this.endpoint = JSON.parse(raw); } catch { this.endpoint = raw; }
         }
         if (!this.endpoint) return;
+        this.pageRequested = this.$el.dataset.sseSince || null;
+        this.arrivals = followArrivals(callback => this.$nextTick(callback));
         // A page that leaves is hidden, and pauses its stream as a hidden tab
         // does; pagehide covers a browser that doesn't say so. Not
         // beforeunload: the person can still stay ("Leave site?"), and the
@@ -164,11 +155,20 @@ export default () => ({
         this.startupTimeout = window.setTimeout(connect, 0);
     },
 
+    // What the page shows was read before it had a stream. Its first stream
+    // asks for the changes since; any later one refreshes everything instead.
+    streamURL() {
+        const since = this.pageRequested;
+        this.pageRequested = null;
+        if (!since || this.resyncOnOpen || this.reconnectAttempts > 0) return this.endpoint;
+        return `${this.endpoint}${this.endpoint.includes('?') ? '&' : '?'}since=${encodeURIComponent(since)}`;
+    },
+
     connect() {
         if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
         if (this.source) this.disconnect();
 
-        const source = new EventSource(this.endpoint);
+        const source = new EventSource(this.streamURL());
         this.source = source;
 
         this.source.onopen = () => {
@@ -184,7 +184,7 @@ export default () => ({
             // Events sent while the stream was down are gone: catch up.
             if (this.reconnectAttempts > 0 || this.resyncOnOpen) {
                 this.resyncOnOpen = false;
-                resyncPage();
+                this.handleSseMessage({ type: RESYNC_EVENT });
             }
             // Send a successful reconnection message if we've been attempting, not on boot.
             if (this.reconnectAttempts > 0) {
@@ -256,9 +256,12 @@ export default () => ({
     // HTML as text, which the notification component refuses.
     handleSseMessage(data, markup) {
         const payload = data.payload || {};
+        this.arrivals?.note(data);
         switch (data.type) {
             case RESYNC_EVENT:
-                resyncPage();
+            case 'fe-sync-prefix':
+            case 'fe-event-prefix':
+                tellComponents(data, liveComponents());
                 break;
             case RECONNECT_EVENT: {
                 // Not a lost connection: open the new stream at once, with
@@ -281,46 +284,6 @@ export default () => ({
                     detail: { position: payload.position },
                 }));
                 break;
-            case 'fe-sync-prefix': {
-                // Prefix-matched refresh: the server asked us to refresh every
-                // component whose FeID (element id) starts with payload.prefix,
-                // in one shot. We translate that into the normal per-component
-                // "sync-<feid>" body event each component already listens for
-                // (hx-trigger="sync-<FeId> from:document"), so no component needs
-                // special wiring.
-                const prefix = payload.prefix;
-                if (!prefix) break;
-                const escaped = (window.CSS && CSS.escape) ? CSS.escape(prefix) : prefix.replace(/"/g, '\\"');
-                document.querySelectorAll(`[id^="${escaped}"]`).forEach((el) => {
-                    if (el.hasAttribute('data-syncable')) {
-                        document.body.dispatchEvent(new CustomEvent('sync-' + el.id, {
-                            bubbles: true,
-                            composed: true,
-                            detail: { sse: true, prefix }
-                        }));
-                    }
-                });
-                break;
-            }
-            case 'fe-event-prefix': {
-                const prefix = payload.prefix;
-                const eventName = payload.eventName;
-                if (!prefix || !eventName) break;
-                const escaped = (window.CSS && CSS.escape) ? CSS.escape(prefix) : prefix.replace(/"/g, '\\"');
-                const detail = typeof payload.detail === 'object' && payload.detail !== null
-                    ? payload.detail
-                    : {};
-                document.querySelectorAll(`[id^="${escaped}"]`).forEach((el) => {
-                    if (el.hasAttribute('data-syncable')) {
-                        document.body.dispatchEvent(new CustomEvent(`${eventName}-${el.id}`, {
-                            bubbles: true,
-                            composed: true,
-                            detail: { ...detail, sse: true, prefix },
-                        }));
-                    }
-                });
-                break;
-            }
             default:
                 document.body.dispatchEvent(new CustomEvent(data.type, {
                     bubbles: true,
@@ -360,6 +323,7 @@ export default () => ({
 
     destroy() {
         this.destroyed = true;
+        this.arrivals?.stop();
         if (this.pageLoadHandler) window.removeEventListener('load', this.pageLoadHandler);
         if (this.pageHideHandler) window.removeEventListener('pagehide', this.pageHideHandler);
         if (this.pageShowHandler) window.removeEventListener('pageshow', this.pageShowHandler);

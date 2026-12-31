@@ -1,7 +1,8 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-import createSse, { RESYNC_EVENT } from '../../static/js/components/sse.js';
+import createSse from '../../static/js/components/sse.js';
+import { RESYNC_EVENT } from '../../static/js/utils/live_components.js';
 
 test('SSE waits for page load and an idle period before connecting', () => {
     const previousWindow = globalThis.window;
@@ -272,6 +273,40 @@ test('a tab opened in the background connects when it is first shown', () => {
         env.documentRef.visibilityState = 'visible';
         env.documentListeners.get('visibilitychange')();
         assert.equal(env.sources.length, 1);
+    });
+});
+
+// A page's stream opens once the page has loaded. What another user changed
+// after the page was read and before that was never told to it.
+test("a page's first stream asks for the changes since the page was requested", () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withSseEnvironment(env, component => {
+        component.$el.dataset.sseSince = '1798729007890';
+        component.init();
+        assert.equal(env.sources[0].url, '/events?since=1798729007890');
+        env.sources[0].onopen();
+        assert.deepEqual(env.dispatched, [], 'the stream brings what it missed');
+
+        env.documentRef.visibilityState = 'hidden';
+        env.documentListeners.get('visibilitychange')();
+        env.documentRef.visibilityState = 'visible';
+        env.documentListeners.get('visibilitychange')();
+        assert.equal(env.sources[1].url, '/events');
+        env.sources[1].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'a later one refreshes everything');
+    });
+});
+
+test('a page first shown long after it was requested refreshes everything', () => {
+    const env = sseEnvironment({ visibility: 'hidden', syncable: ['table-cities'] });
+    withSseEnvironment(env, component => {
+        component.$el.dataset.sseSince = '1798729007890';
+        component.init();
+        env.documentRef.visibilityState = 'visible';
+        env.documentListeners.get('visibilitychange')();
+        assert.equal(env.sources[0].url, '/events');
+        env.sources[0].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities']);
     });
 });
 

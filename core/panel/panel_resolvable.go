@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
@@ -567,7 +568,7 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		if loadNewBuild(w, r) || redirectCrossPanelNavigation(w, r, a) {
 			return
 		}
-		ctx := r.Context()
+		ctx := sse.WithRequested(r.Context(), time.Now())
 		if a.SSEBroker != nil {
 			// The broker the panel's streams are on: the app's, or its own.
 			ctx = sse.NewContext(ctx, a.SSEBroker)
