@@ -49,6 +49,7 @@ test.describe('Tab keys', () => {
   test('up and down move in a vertical container, which keeps its keys from the tabs around it', async ({ page }) => {
     await openTabs(page);
     await tab(page, 'Place').click();
+    await expect(tab(page, 'Area')).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(tab(page, 'Area')).toBeFocused();
     await page.keyboard.press('ArrowDown');
