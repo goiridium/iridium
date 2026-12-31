@@ -57,8 +57,9 @@ in a note or a test can add a rule to the shipped stylesheet. Check the CSS diff
 
 ## Checks
 
-Run these before pushing. The workflow in `.github/workflows/ci.yml` runs the same set; it is switched off until
-the repository variable `IRIDIUM_CI_ENABLED` is `true`.
+Run these before pushing. GitHub runs them again once for each merge into `main`, along with Firefox, WebKit and the
+GORM driver on Postgres (`.github/workflows/ci.yml`). Pull requests and other branches run nothing there; a run can be
+started by hand under Actions. The repository variable `IRIDIUM_CI_ENABLED` switches it all off.
 
 ```sh
 go build ./... && go vet ./...
@@ -179,6 +180,4 @@ These were each a real bug at some point.
 - **Bugs and open questions:** [GitHub issues](https://github.com/goiridium/iridium/issues).
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
-  - Postgres runs;
-  - the CI matrix, now written but off;
   - more fuzzing.

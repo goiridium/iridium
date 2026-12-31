@@ -1,27 +1,23 @@
 name: CI
 
-# Off until a runner is set up: every job is skipped unless the repository
-# variable IRIDIUM_CI_ENABLED is "true" (Settings > Secrets and variables >
-# Actions > Variables). IRIDIUM_CI_RUNNER picks the runner label, for example
-# "self-hosted"; it defaults to ubuntu-latest. Building the core/form test
-# binary takes about 11 to 14 GB of memory, more than GitHub's standard runner
-# for private repositories has (8 GB). The actions run on Node 24, so a
-# self-hosted runner needs version 2.327.1 or later.
+# Runs once for each merge into main, however many commits it brings, and when
+# somebody starts it by hand (Actions > CI > Run workflow). Pull requests and
+# other branches run nothing: run the checks in MAINTAINING.md before pushing.
 #
-# Pull requests to main run "Checks" and "E2E (Chromium)", the two checks a
-# branch rule on main should require; drafts skip them until marked ready.
-# Commits on a branch with no pull request run nothing. The nightly run on
-# main (or a manual run) adds a second time zone, the race detector, Firefox
-# and WebKit, and the GORM driver on Postgres.
+# Every job is skipped unless the repository variable IRIDIUM_CI_ENABLED is
+# "true" (Settings > Secrets and variables > Actions > Variables), so a fork
+# runs nothing until it asks for it. IRIDIUM_CI_RUNNER picks the runner label,
+# for example "self-hosted"; it defaults to ubuntu-latest, which has 16 GB of
+# memory in a public repository and 8 GB in a private one. Building the
+# core/form test binary takes about 7 GB. The actions run on Node 24, so a
+# self-hosted runner needs version 2.327.1 or later.
 
 on:
-  pull_request:
+  push:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
-  schedule:
-    - cron: '17 7 * * *'
   workflow_dispatch:
 
+# A merge that comes while the last one is still being checked replaces it.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -36,7 +32,7 @@ env:
 jobs:
   checks:
     name: Checks
-    if: vars.IRIDIUM_CI_ENABLED == 'true' && !github.event.pull_request.draft
+    if: vars.IRIDIUM_CI_ENABLED == 'true'
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
@@ -78,7 +74,7 @@ jobs:
 
   e2e:
     name: E2E (Chromium)
-    if: vars.IRIDIUM_CI_ENABLED == 'true' && !github.event.pull_request.draft
+    if: vars.IRIDIUM_CI_ENABLED == 'true'
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
@@ -106,9 +102,9 @@ jobs:
             test-results
           retention-days: 14
 
-  nightly-go:
-    name: Nightly Go (Toronto, race)
-    if: vars.IRIDIUM_CI_ENABLED == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+  go:
+    name: Go (Toronto, race detector)
+    if: vars.IRIDIUM_CI_ENABLED == 'true'
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 90
     steps:
@@ -127,9 +123,9 @@ jobs:
         env:
           TZ: UTC
 
-  nightly-postgres:
-    name: Nightly Postgres
-    if: vars.IRIDIUM_CI_ENABLED == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+  postgres:
+    name: Postgres
+    if: vars.IRIDIUM_CI_ENABLED == 'true'
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     services:
@@ -157,9 +153,9 @@ jobs:
           TZ: UTC
           TEST_POSTGRES_DSN: host=localhost port=5433 user=iridium password=secret dbname=iridium_test sslmode=disable
 
-  nightly-browsers:
-    name: Nightly E2E (Firefox, WebKit)
-    if: vars.IRIDIUM_CI_ENABLED == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+  browsers:
+    name: E2E (Firefox, WebKit)
+    if: vars.IRIDIUM_CI_ENABLED == 'true'
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
