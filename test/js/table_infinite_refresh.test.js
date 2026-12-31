@@ -1498,6 +1498,60 @@ test('only the swap of the table itself notes the place again', withInfiniteTabl
     assert.notEqual(fake.state().place, noted);
 }));
 
+// The rows on screen are old until a refresh goes through. One that failed left
+// them so until the next update, which could be hours away.
+test('a live refresh that fails is tried again after a wait that doubles, up to 30 seconds', withInfiniteTable({ pages: [1, 3] }, async fake => {
+    fake.table.liveRefreshThrottleMs = 0;
+    fake.table.handleLiveSync();
+    fake.tick();
+    // The server is restarting, the connection is lost, there were too many
+    // requests: each may pass.
+    for (const [index, [status, wait]] of [[500, 1000], [0, 2000], [429, 4000], [503, 8000]].entries()) {
+        assert.equal(fake.requests.length, index + 1);
+        assert.equal(fake.requests[index].values.live_refresh, 'true');
+        await fake.answer(fake.requests[index], [], { status });
+        fake.advance(wait - 1);
+        fake.tick();
+        assert.equal(fake.requests.length, index + 1);
+        fake.advance(1);
+        fake.tick();
+    }
+    // The reader hears of the first one only.
+    assert.deepEqual(fake.reported, [500]);
+
+    fake.table.backgroundRefreshRetries = 10;
+    await fake.answer(fake.requests[4], [], { status: 500 });
+    fake.advance(29999);
+    fake.tick();
+    assert.equal(fake.requests.length, 5);
+    fake.advance(1);
+    fake.tick();
+    assert.equal(fake.requests.length, 6);
+
+    // Once one goes through, it is over, and the next failure starts anew.
+    await fake.answer(fake.requests[5], fake.rowsOf(1, 3));
+    fake.advance(60000);
+    fake.tick();
+    assert.equal(fake.requests.length, 6);
+    fake.table.handleLiveSync();
+    fake.tick();
+    await fake.answer(fake.requests[6], [], { status: 500 });
+    assert.deepEqual(fake.reported, [500, 500]);
+    fake.advance(1000);
+    fake.tick();
+    assert.equal(fake.requests.length, 8);
+}));
+
+test('a live refresh refused for good is not tried again', withInfiniteTable({ pages: [1, 3] }, async fake => {
+    fake.table.handleLiveSync();
+    fake.tick();
+    await fake.answer(fake.requests[0], [], { status: 403 });
+    fake.advance(60000);
+    fake.tick();
+    assert.equal(fake.requests.length, 1);
+    assert.deepEqual(fake.reported, [403]);
+}));
+
 test('a live refresh answered with an error leaves the table loading rows and refreshing', withInfiniteTable({ pages: [1, 3] }, async fake => {
     fake.scroll(200);
     fake.rest();

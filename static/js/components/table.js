@@ -203,13 +203,15 @@ export default () => ({
     loadedFromPage: 1,
     loadedThroughPage: 1,
     infiniteRequestInFlight: false,
-    infiniteRetryBaseDelayMs: 1000,
-    infiniteRetryMaxDelayMs: 30000,
     // The rows of an infinite table's scroll area (initInfiniteRows).
     _infiniteRows: null,
     backgroundRefreshInFlight: false,
     backgroundRefreshQueued: false,
     backgroundRefreshTimer: null,
+    // A refresh that failed is tried again (retryBackgroundRefresh).
+    backgroundRefreshFailed: false,
+    backgroundRefreshRetries: 0,
+    backgroundRefreshRetryTimer: null,
     tableReloadQueued: false,
     tableReloadInFlight: false,
     tableRequestGeneration: 0,
@@ -217,6 +219,10 @@ export default () => ({
     rejectedTableGenerations: {},
     lastLiveRefreshAt: 0,
     liveRefreshThrottleMs: 400,
+    // The wait before a request that failed is tried again doubles each time,
+    // from the first of these to the second.
+    retryBaseDelayMs: 1000,
+    retryMaxDelayMs: 30000,
     liveUpdatesEnabled: true,
     liveUpdatePending: false,
     liveUpdatePulse: false,
@@ -455,6 +461,8 @@ export default () => ({
         this.addRootListener('htmx:before:swap', event => this.handleTableBeforeSwap(event));
         this.addRootListener('htmx:after:swap', event => this.handleTableAfterSwap(event));
         this.addRootListener('htmx:response:error', event => this.handleTableResponseError(event));
+        this.addRootListener('htmx:response:error', event => this.noteRefreshError(event));
+        this.addRootListener('htmx:error', event => this.noteRefreshError(event));
         this.addRootListener('htmx:response:error', restoreInlineEdit);
         this.addRootListener('htmx:error', restoreInlineEdit);
 
@@ -716,6 +724,7 @@ export default () => ({
 
         if (this.pollTimer) window.clearInterval(this.pollTimer);
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
+        this.forgetRefreshFailures();
         if (this.loadingTimer) window.clearTimeout(this.loadingTimer);
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
         this.forgetAddedRows();
@@ -953,6 +962,7 @@ export default () => ({
         this.tableReloadInFlight = false;
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         this.backgroundRefreshTimer = null;
+        this.forgetRefreshFailures();
         // A table that is no longer infinite has no rows to keep; one that
         // became infinite starts its own with its scroll area.
         if (!nextInfinite) this.teardownInfiniteRows();
@@ -1159,15 +1169,20 @@ export default () => ({
                     if (!liveRefresh) {
                         checkHeldHeight(this.tableRoot);
                         this.tableReloadInFlight = false;
-                        if (!failed) this._shownState = requested;
-                        else if (!this.tableReloadQueued) this.restoreShownState();
+                        if (!failed) {
+                            this._shownState = requested;
+                            this.forgetRefreshFailures();
+                        } else if (!this.tableReloadQueued) this.restoreShownState();
                         this.resumeAfterTableReload();
                     }
                 });
                 if (liveRefresh && this.pendingLiveSelectionRowIds !== null) {
                     this.pendingLiveSelectionRowIds = null;
                 }
-                if (liveRefresh && settled) this.flashLiveUpdateIndicator();
+                if (liveRefresh && settled) {
+                    this.forgetRefreshFailures();
+                    this.flashLiveUpdateIndicator();
+                }
                 if (liveRefresh) this.finishBackgroundRefresh();
             }).catch(() => {
                 this._managedTableSettleTarget = null;
@@ -1224,8 +1239,43 @@ export default () => ({
         }
 
         this.backgroundRefreshInFlight = true;
+        this.backgroundRefreshFailed = false;
         this.lastLiveRefreshAt = Date.now();
         this.triggerTableUpdate({ preserveViewport: true });
+    },
+
+    // An error that may pass, such as a server that is restarting, a lost
+    // connection or too many requests. The reader hears of the first one only.
+    noteRefreshError(event) {
+        const ctx = event.detail?.ctx;
+        if (!this.backgroundRefreshInFlight || ctx?.target?.id !== `table-body-${this.feId}`) return;
+        const status = ctx.response?.status ?? 0;
+        this.backgroundRefreshFailed = status === 0 || status === 408 || status === 429 || status >= 500;
+        if (this.backgroundRefreshRetries > 0) event.stopPropagation();
+    },
+
+    // Until a refresh that failed has gone through, the rows on screen are
+    // old. It is tried again after a wait, or as soon as another update asks
+    // for one.
+    retryBackgroundRefresh() {
+        this.backgroundRefreshRetries++;
+        if (this.backgroundRefreshRetryTimer) window.clearTimeout(this.backgroundRefreshRetryTimer);
+        this.backgroundRefreshRetryTimer = window.setTimeout(() => {
+            this.backgroundRefreshRetryTimer = null;
+            this.refreshInBackground();
+        }, this.retryDelay(this.backgroundRefreshRetries));
+    },
+
+    forgetRefreshFailures() {
+        if (this.backgroundRefreshRetryTimer) window.clearTimeout(this.backgroundRefreshRetryTimer);
+        this.backgroundRefreshRetryTimer = null;
+        this.backgroundRefreshRetries = 0;
+        this.backgroundRefreshFailed = false;
+    },
+
+    // The wait before a request that failed this many times is tried again.
+    retryDelay(failures) {
+        return Math.min(this.retryMaxDelayMs, this.retryBaseDelayMs * (2 ** (failures - 1)));
     },
 
     resumeQueuedBackgroundRefresh() {
@@ -1376,6 +1426,7 @@ export default () => ({
     finishBackgroundRefresh() {
         if (!this.backgroundRefreshInFlight) return;
         this.backgroundRefreshInFlight = false;
+        if (this.backgroundRefreshFailed) this.retryBackgroundRefresh();
         if (this.resumeQueuedTableReload()) return;
         // Another refresh waits for a reader who is scrolling: the rows they
         // need go first.
@@ -2210,21 +2261,17 @@ export default () => ({
         this.loadInfiniteRows();
     },
 
-    // Tries a failed request again after a wait that doubles each time, up
-    // to 30 seconds. Rows elsewhere load without waiting.
+    // Tries a failed request again after a wait (retryDelay). Rows elsewhere
+    // load without waiting.
     retryInfiniteRows(state, request) {
         state.retries++;
         state.failed = { from: request.from, through: request.through };
-        const delay = Math.min(
-            this.infiniteRetryMaxDelayMs,
-            this.infiniteRetryBaseDelayMs * (2 ** (state.retries - 1)),
-        );
         if (state.retryTimer) window.clearTimeout(state.retryTimer);
         state.retryTimer = window.setTimeout(() => {
             state.retryTimer = null;
             state.failed = null;
             if (this.infiniteRowsState() === state) this.loadInfiniteRows({ now: true });
-        }, delay);
+        }, this.retryDelay(state.retries));
     },
 
     // Home and End go straight to the first or the last row: smoothly when
