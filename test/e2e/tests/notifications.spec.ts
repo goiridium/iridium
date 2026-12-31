@@ -1,5 +1,6 @@
 import { test, expect, Page } from '../fixtures';
 import { streamConnected } from '../support/tabs';
+import { pressInToast, slidIn } from '../support/toasts';
 
 /**
  * Notification E2E tests.
@@ -591,7 +592,9 @@ test.describe('Notifications - toast actions', () => {
     await gotoAndWaitForAlpine(page);
     await page.evaluate(url => fetch(`${url}?action=hint`, { method: 'POST' }), NOTIFY_URL);
 
-    await page.locator('.ir-toast-item').getByRole('button', { name: 'Hint' }).hover();
+    const hint = page.locator('.ir-toast-item').getByRole('button', { name: 'Hint' });
+    await slidIn(hint);
+    await hint.hover();
     await expect(page.locator('.ir-tooltip', { hasText: 'What this does' })).toBeVisible();
   });
 
@@ -608,7 +611,7 @@ test.describe('Notifications - toast actions', () => {
     const toast = page.locator('.ir-toast-item').last();
 
     // Alpine renders this button, and binds its URL, after htmx first ran.
-    await toast.getByRole('button', { name: 'Bound' }).click();
+    await pressInToast(toast.getByRole('button', { name: 'Bound' }));
     await expect.poll(() => probes).toContain('bound');
 
     await toast.getByRole('button', { name: 'Clicked 0' }).click();
@@ -629,7 +632,7 @@ test.describe('Notifications - toast actions', () => {
     await gotoAndWaitForAlpine(page);
     const probes = recordProbes(page);
     await sendToastHTML(page, '<button hx-nonce="{nonce}" hx-post="/e2e/notify?toast-probe=confirmed" hx-swap="none" hx-confirm="Warning: this cannot be undone" hx-confirm-title="Delete: all records">Delete all</button>');
-    await page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }).click();
+    await pressInToast(page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }));
 
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toContainText('Warning: this cannot be undone');
@@ -644,7 +647,7 @@ test.describe('Notifications - toast actions', () => {
     await gotoAndWaitForAlpine(page);
     const message = 'This removes every record in every table, and the files they hold. '.repeat(6).trim();
     await sendToastHTML(page, `<button hx-nonce="{nonce}" hx-post="/e2e/notify?toast-probe=tall" hx-swap="none" hx-confirm="${message}" hx-confirm-title="Delete everything?">Delete all</button>`);
-    await page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }).click();
+    await pressInToast(page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }));
 
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toContainText('Delete everything?');
@@ -663,7 +666,7 @@ test.describe('Notifications - toast actions', () => {
   test('a confirmation opens on its proceed button, so Enter confirms', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
     await sendToastHTML(page, '<button hx-nonce="{nonce}" hx-post="/e2e/notify?toast-probe=enter" hx-swap="none" hx-confirm="Archive these records?">Archive</button>');
-    await page.locator('.ir-toast-item').getByRole('button', { name: 'Archive' }).click();
+    await pressInToast(page.locator('.ir-toast-item').getByRole('button', { name: 'Archive' }));
 
     const dialog = page.locator('dialog[open]');
     await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toBeFocused();
@@ -697,7 +700,7 @@ test.describe('Notifications - injected toast markup', () => {
       const toast = page.locator('.ir-toast-item');
       await expect(toast.getByText('Injected')).toBeVisible();
 
-      await toast.getByText('Script link').click();
+      await pressInToast(toast.getByText('Script link'));
       for (const name of ['Handler', 'Unvouched', 'Guessed', 'Confirm']) {
         await toast.getByRole('button', { name }).click();
       }
@@ -1102,7 +1105,7 @@ for (const { to, region, url } of [
     await expect(toast).toHaveCount(1);
     // htmx ignores a button without the nonce of the page it is on now.
     const seen = page.waitForResponse(r => r.url().includes('/actions/e2e-handover-seen/invoke'));
-    await toast.getByRole('button', { name: 'Seen' }).click();
+    await pressInToast(toast.getByRole('button', { name: 'Seen' }));
     expect((await seen).ok()).toBe(true);
 
     await page.reload();

@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext, type Locator, type Page, type Request } from '../fixtures';
 import { waitForCoordinator } from '../support/live_form';
 import { emulateVisibility, setHidden, streamConnected } from '../support/tabs';
+import { pressInToast } from '../support/toasts';
 
 /**
  * Signing in and out while the browser has other tabs open. The /members
@@ -61,10 +62,8 @@ const signInMessage = (page: Page) => page.locator('.ir-toast-item', { hasText: 
 /** Follows the message's link and signs in, on the tab it opens. */
 async function signInFromTheMessage(page: Page, landing: RegExp, who: 'ada' | 'bob' = 'ada') {
   await expect(signInMessage(page)).toContainText('Log in again in a new tab, then save here.');
-  // It slides in, and a click on its link while it does can land beside it.
-  await signInMessage(page).evaluate(toast => Promise.all(toast.getAnimations({ subtree: true }).map(slide => slide.finished)));
   const opened = page.context().waitForEvent('page');
-  await signInMessage(page).getByRole('link', { name: 'Log in' }).click();
+  await pressInToast(signInMessage(page).getByRole('link', { name: 'Log in' }));
   const tab = await opened;
   await tab.waitForURL(/\/members\/login\?return=/);
   await signIn(tab, who, landing);
@@ -155,7 +154,7 @@ test.describe('Sessions', () => {
     await endSession(context);
     await form.locator('input[name="Topic"]').fill('Budget');
     await expect(signInMessage(page)).toBeVisible();
-    await signInMessage(page).getByRole('button').click();
+    await pressInToast(signInMessage(page).getByRole('button'));
     await expect(signInMessage(page)).toHaveCount(0);
     await save(page, form);
 
