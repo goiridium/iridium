@@ -26,7 +26,8 @@ function refreshes(page: Page) {
 
 test('a save refreshes the widgets it names and leaves the rest of the page alone', async ({ page }) => {
   await gotoWidgets(page);
-  const before = Number(await number(page).textContent());
+  // The text counts up to the number as the page opens; the attribute has it from the start.
+  const before = Number(await number(page).getAttribute('data-count-to'));
   const city = `Moncton ${Date.now()}`;
 
   // A search, and a choice in the other form: a reload would lose the choice.
