@@ -9,6 +9,9 @@ import { test, expect, Page } from '../fixtures';
  *
  * At every width, the three parts must sit side by side or wrap, never
  * overlap, and every visible paginator button must stay inside the footer.
+ *
+ * The select sits in the footer's centre. Below 560px it followed the record
+ * total instead, so on a tablet it stood over 100px off to the left.
  */
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -59,15 +62,37 @@ for (const width of [360, 560, 760, 1000, 1400]) {
   });
 }
 
-for (const width of [760, 1000, 1600]) {
+// How far the middle of the page-size select is from the footer's.
+async function offCentre(page: Page): Promise<number> {
+  const footer = (await page.locator('.ir-table-footer').first().boundingBox())!;
+  const select = (await page.locator('.ir-table-footer >> nth=0 >> .ir-table-footer-center .ir-select').boundingBox())!;
+  return Math.abs(footer.x + footer.width / 2 - (select.x + select.width / 2));
+}
+
+for (const width of [340, 390, 480, 560, 640, 768, 1000, 1600]) {
   test(`the page-size select sits in the footer's centre at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/test/city?per_page=2&page=4');
     await page.waitForLoadState('load');
-    const footer = (await page.locator('.ir-table-footer').first().boundingBox())!;
-    const select = (await page.locator('.ir-table-footer >> nth=0 >> .ir-table-footer-center .ir-select').boundingBox())!;
-    const footerCentre = footer.x + footer.width / 2;
-    const selectCentre = select.x + select.width / 2;
-    expect(Math.abs(footerCentre - selectCentre)).toBeLessThan(4);
+    expect(await offCentre(page)).toBeLessThan(2);
   });
 }
+
+test('a long record total takes a second line beside the centred select', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  await page.goto('/test/city?per_page=2&page=4');
+  await page.waitForLoadState('load');
+  const label = page.locator('.ir-table-footer-info > span').first();
+  const lineHeight = (await label.boundingBox())!.height;
+  await label.evaluate(el => { el.textContent = 'Records: 1,234,567'; });
+
+  const [total] = await visibleBoxes(page, '.ir-table-footer >> nth=0 >> .ir-table-footer-info > span');
+  const [select] = await visibleBoxes(page, '.ir-table-footer >> nth=0 >> .ir-table-footer-center .ir-select');
+  expect(total.height, 'the total takes more lines').toBeGreaterThan(lineHeight * 1.5);
+  expect(overlaps(total, select), 'the select covers the record total').toBe(false);
+  expect(await offCentre(page)).toBeLessThan(2);
+  for (const button of await visibleBoxes(page, '.ir-table-footer >> nth=0 >> .ir-paginator-list > li')) {
+    expect(overlaps(button, total), 'a paginator button covers the record total').toBe(false);
+    expect(overlaps(button, select), 'the select covers a paginator button').toBe(false);
+  }
+});

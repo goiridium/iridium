@@ -5550,53 +5550,30 @@ html[data-iridium-animation-mode="none"] {
     @apply inline-flex;
   }
 
-  /* On a narrow table the footer flows: the total, the page-size select,
-     then the paginator in whatever room is left, wrapping to a line of its
-     own rather than overlapping. Once the total fits beside a centred
-     select, the select moves to the centre (below). */
+  /* The page-size select sits in the footer's centre: the total and the
+     paginator beside it share the rest of the line equally. In a narrow table
+     a long total takes two lines, and only what still doesn't fit beside the
+     select moves it aside, or the paginator to a line of its own. */
   .ir-table-footer {
     @apply flex flex-wrap items-center px-2 py-2 border-t gap-2;
   }
 
   .ir-table-footer-info {
-    @apply flex items-center gap-3 text-sm text-muted-foreground whitespace-nowrap;
+    @apply flex flex-1 basis-0 items-center gap-3 text-sm text-muted-foreground;
   }
 
   .ir-table-footer-center {
     @apply flex items-center gap-3;
   }
 
-  /* The paginator sizes itself to this cell, not to the whole footer: the
-     cell is what it actually gets once the total and the select are placed.
-     The cell hides what overflows it, so its padding, which the negative
-     margin takes back, leaves room for a focused control's ring, and for the
-     outline it has in forced colours, 4px out. */
+  /* The paginator sizes itself to this cell, not to the whole footer: prev
+     and next only until the cell reaches 480px, then page numbers (see
+     table-paginator). The cell hides what overflows it, so its padding, which
+     the negative margin takes back, leaves room for a focused control's ring,
+     and for the outline it has in forced colours, 4px out. */
   .ir-table-footer-right {
     @apply flex flex-1 basis-0 min-w-[calc(5rem+8px)] items-center justify-end overflow-hidden -m-1 p-1;
     container: table-paginator / inline-size;
-  }
-
-  /* The select sits in the footer's centre, with equal cells either side.
-     The paginator fits its cell (see table-paginator): prev/next only until
-     the cell reaches 480px, then page numbers. Below 560px a side cell gets
-     too narrow for the record total, so the footer flows instead. An element
-     can't query its own size, so this asks the table's. */
-  @container ir-table (min-width: 560px) {
-    .ir-table-footer {
-      @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)];
-    }
-
-    .ir-table-footer-info {
-      @apply justify-self-start;
-    }
-
-    .ir-table-footer-center {
-      @apply justify-self-center;
-    }
-
-    .ir-table-footer-right {
-      @apply min-w-0;
-    }
   }
 
   .ir-table-container[data-density="compact"],
