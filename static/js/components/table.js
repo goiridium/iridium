@@ -1656,6 +1656,12 @@ export default () => ({
         return Boolean(state && (state.restTimer || state.mouseDown || state.touching));
     },
 
+    // Whether the scroll area is laid out. Without a size, as in a tab that
+    // isn't open, nothing says which rows the reader needs.
+    infiniteRowsLaidOut({ wrapper }) {
+        return wrapper.isConnected && wrapper.getClientRects().length > 0;
+    },
+
     // The offset in the whole result of a point on screen: a share of the
     // pages a space stands for, or a place in a loaded page.
     infiniteOffsetAt(state, clientY) {
@@ -1727,8 +1733,10 @@ export default () => ({
     },
 
     // Notes where the reader is, so the table can keep them there when rows
-    // load, are dropped or are refreshed.
+    // load, are dropped or are refreshed. While the table isn't on screen, the
+    // place noted last stands.
     noteInfinitePlace(state) {
+        if (!this.infiniteRowsLaidOut(state)) return;
         const { wrapper } = state;
         const scrollTop = wrapper.scrollTop;
         if (scrollTop <= 1) {
@@ -1810,7 +1818,7 @@ export default () => ({
         if (!state) return;
         const { wrapper, heights } = state;
         const { above, body, below } = this.infiniteRowParts(state);
-        if (!above || !body || !below || !wrapper.isConnected || wrapper.getClientRects().length === 0) return;
+        if (!above || !body || !below || !this.infiniteRowsLaidOut(state)) return;
 
         const rows = this.infiniteRowElements(state);
         const pages = this.infinitePageGroups(rows);
@@ -1895,7 +1903,7 @@ export default () => ({
     handleInfiniteResize(state) {
         if (this.infiniteRowsState() !== state) return;
         const { wrapper } = state;
-        if (!wrapper.isConnected || wrapper.getClientRects().length === 0) return;
+        if (!this.infiniteRowsLaidOut(state)) return;
         // A narrower or wider table wraps its rows differently.
         const width = wrapper.getBoundingClientRect().width;
         if (state.width !== null && Math.abs(width - state.width) >= 1) state.heights.forget();
@@ -2008,7 +2016,7 @@ export default () => ({
     // doesn't load every page on its way.
     loadInfiniteRows({ now = false } = {}) {
         const state = this.infiniteRowsState();
-        if (!state || !this.isInfinite || !state.placed) return;
+        if (!state || !this.isInfinite || !state.placed || !this.infiniteRowsLaidOut(state)) return;
         if (this.tableReloadInFlight || this.tableReloadQueued || this.backgroundRefreshInFlight) return;
         const { heights } = state;
         // A new page size reloads the table.

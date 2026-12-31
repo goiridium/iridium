@@ -729,10 +729,14 @@ test('restoring persisted state that differs from the server render refetches ro
 // page p holds rows (p-1)*perPage+1 to p*perPage. The table is set up by
 // init() and the scroll area's x-init, as on a page; the test drives it with:
 //   scroll(top): the reader scrolls there, and a scroll event follows;
-//   answer(request, rows, {total, status, settled, morph}): htmx's answer to a
-//     request, with the swap and its events in one task, which ends with
+//   answer(request, rows, {total, status, settled, morph, moved}): htmx's answer
+//     to a request, with the swap and its events in one task, which ends with
 //     settled(). With morph, the rows already there show the new ones in
-//     turn, as htmx's morph matches rows by their tag;
+//     turn, as htmx's morph matches rows by their tag. With moved, the server
+//     says the loaded rows have moved. An error status, or 0 for a lost
+//     connection, swaps nothing, and reported notes each one the page tells
+//     the reader of;
+//   show(shown): the table is hidden, as in a tab that isn't open, or shown;
 //   advance(ms), tick(): run the timers due, or what waits for the next tick.
 // A row's classList and getAnimations() stand in for the browser's: while
 // the row has the class of a row a live update added, it has the animation
@@ -753,13 +757,18 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
     let nextTimer = 1;
     const clock = { now: 1000 };
     const observers = [];
+    const reported = [];
+    let shown = true;
 
     const spaceHeight = space => (space.hidden ? 0 : Number.parseFloat(space.firstElementChild.style.height) || 0);
     const rowHeight = row => heightOf(Number(row.dataset.rowId));
     const rowsHeight = () => body.children.reduce((sum, row) => sum + rowHeight(row), 0);
     const contentHeight = () => HEADER + spaceHeight(above) + rowsHeight() + spaceHeight(below);
     const clamp = value => Math.max(0, Math.min(value, Math.max(0, contentHeight() - VIEW)));
+    // What isn't on screen has no size and no place.
+    const nowhere = { top: 0, bottom: 0, height: 0, left: 0, right: 0, width: 0 };
     const rect = (offset, height) => {
+        if (!shown) return nowhere;
         const rectTop = AREA_TOP + offset - wrapper.scrollTop;
         return { top: rectTop, bottom: rectTop + height, height, left: 0, right: 800, width: 800 };
     };
@@ -783,7 +792,7 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
                     if (other === element) return rect(offset, rowHeight(element));
                     offset += rowHeight(other);
                 }
-                return { top: 0, bottom: 0, height: 0, left: 0, right: 0, width: 0 };
+                return nowhere;
             },
             remove() {
                 const index = body.children.indexOf(element);
@@ -819,7 +828,7 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
         matches: selector => selector === '#table-body-events',
         getBoundingClientRect: () => rect(HEADER + spaceHeight(above), rowsHeight()),
     };
-    const header = { getBoundingClientRect: () => ({ top: AREA_TOP, bottom: AREA_TOP + HEADER, height: HEADER }) };
+    const header = { getBoundingClientRect: () => (shown ? { top: AREA_TOP, bottom: AREA_TOP + HEADER, height: HEADER } : nowhere) };
     const attributes = { 'aria-rowcount': String(total + 1) };
     const tableElement = {
         querySelector: selector => ({
@@ -833,22 +842,28 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
     };
     const content = { dataset: { totalRecords: String(total) } };
     const wrapper = {
-        clientHeight: VIEW,
+        get clientHeight() { return shown ? VIEW : 0; },
         clientTop: 0,
         scrollLeft: 0,
         isConnected: true,
         style: { setProperty() {} },
-        get scrollTop() { top = clamp(top); return top; },
-        set scrollTop(value) { top = clamp(value); },
-        get scrollHeight() { return Math.max(VIEW, contentHeight()); },
+        get scrollTop() {
+            if (!shown) return 0;
+            top = clamp(top);
+            return top;
+        },
+        set scrollTop(value) { if (shown) top = clamp(value); },
+        get scrollHeight() { return shown ? Math.max(VIEW, contentHeight()) : 0; },
         scrollBy({ top: distance }) { writes.push({ by: distance }); top = clamp(top + distance); },
         // A smooth scroll takes its time: the test moves the reader on.
         scrollTo({ top: to, behavior }) {
             writes.push({ to, behavior });
             if (behavior !== 'smooth') top = clamp(to);
         },
-        getClientRects: () => [{}],
-        getBoundingClientRect: () => ({ top: AREA_TOP, bottom: AREA_TOP + VIEW, height: VIEW, left: 0, right: 800, width: 800 }),
+        getClientRects: () => (shown ? [{}] : []),
+        getBoundingClientRect: () => (shown
+            ? { top: AREA_TOP, bottom: AREA_TOP + VIEW, height: VIEW, left: 0, right: 800, width: 800 }
+            : nowhere),
         addEventListener() {},
         removeEventListener() {},
         querySelector: selector => (selector === 'table.ir-table' ? tableElement : null),
@@ -925,8 +940,12 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
     const emit = (name, event) => (rootListeners[name] ?? []).forEach(handler => handler(event));
     const flush = () => new Promise(resolve => setImmediate(resolve));
     const fake = {
-        table, wrapper, above, below, body, content, attributes, requests, writes, clock,
+        table, wrapper, above, below, body, content, attributes, requests, writes, clock, reported,
         state, rowsOf, row,
+        show(value) {
+            shown = value;
+            if (shown) resize();
+        },
         scroll(position) {
             wrapper.scrollTop = position;
             clock.now += 16;
@@ -970,7 +989,7 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
             emit('htmx:before:request', { detail: { ctx } });
             return { fetch: () => ctx.fetch(request.url, {}), release };
         },
-        async answer(request, rows, { total: newTotal = Number(content.dataset.totalRecords), status = 200, settled, morph = false } = {}) {
+        async answer(request, rows, { total: newTotal = Number(content.dataset.totalRecords), status = 200, settled, morph = false, moved = false } = {}) {
             const { options } = request;
             const target = typeof options.target === 'string' ? body : options.target;
             if (status >= 200 && status < 300) {
@@ -983,10 +1002,12 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
                         headers: new Headers({
                             'X-Iridium-Table-Total': String(newTotal),
                             'X-Iridium-Table-Generation': String(options.values.request_generation),
+                            ...(moved ? { 'X-Iridium-Table-Moved': 'true' } : {}),
                         }),
                     },
                 };
-                emit('htmx:before:swap', { detail: { ctx }, preventDefault() { prevented = true; } });
+                const tasks = [{ fragment: { querySelectorAll: () => rows } }];
+                emit('htmx:before:swap', { detail: { ctx, tasks }, preventDefault() { prevented = true; } });
                 if (!prevented) {
                     if (options.swap === 'beforeend') body.children.push(...rows);
                     else if (options.swap === 'afterbegin') body.children.unshift(...rows);
@@ -1006,6 +1027,11 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
                     // htmx 4 sends after:swap once the swap has settled.
                     emit('htmx:after:swap', { detail: { ctx } });
                 }
+            } else {
+                let stopped = false;
+                const ctx = { sourceElement: target, target, response: status ? { status } : undefined };
+                emit(status ? 'htmx:response:error' : 'htmx:error', { detail: { ctx }, stopPropagation() { stopped = true; } });
+                if (!stopped) reported.push(status);
             }
             request.resolve();
             await flush();
@@ -1321,6 +1347,30 @@ test('a live update waits while the reader scrolls, and the rows they scroll int
     assert.equal(fake.requests[2].values.live_refresh, 'true');
     assert.equal(fake.requests[2].values.loaded_from_page, 1);
     assert.equal(fake.requests[2].values.loaded_through_page, 4);
+}));
+
+// Off screen, the rows and spaces have no size, so each page that loaded left
+// the reader short of the next one: a live update to a table in a tab that
+// wasn't open asked for its rows hundreds of times.
+test('a table that is not on screen loads no more rows after a live update, and keeps the reader\'s place', withInfiniteTable({ pages: [1, 4] }, async fake => {
+    fake.scroll(530);
+    fake.rest();
+    const before = fake.firstInView();
+    fake.show(false);
+    fake.table.handleLiveSync();
+    fake.tick();
+    assert.equal(fake.requests.length, 1);
+    await fake.answer(fake.requests[0], fake.rowsOf(1, 4));
+    fake.advance(60000);
+    fake.tick();
+    assert.equal(fake.requests.length, 1);
+
+    fake.show(true);
+    assert.deepEqual(fake.firstInView(), before);
+    // The rows below load again as the reader goes on.
+    fake.scroll(1300);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].values.loaded_from_page, 5);
 }));
 
 test('a live refresh asks for every loaded page again', withInfiniteTable({ pages: [1, 4] }, fake => {

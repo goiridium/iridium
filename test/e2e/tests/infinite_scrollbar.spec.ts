@@ -481,6 +481,39 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
     expect(view.first!.entry! - 3).toBe(await entryAt(page, metrics.top));
   });
 
+  // Off screen, the rows and spaces have no size: each page that loaded left
+  // the reader short of the next one, so the table asked for rows without end.
+  test('a table that is not on screen asks for its rows once after a live update, and keeps the reader\'s place', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+    });
+    await wheel(page, 300, 10);
+    await settled(page, requests);
+    const before = await rowsInView(page);
+    expect(before.first!.entry!).toBeGreaterThan(40);
+
+    // A tab that isn't open hides what it holds.
+    const show = (display: string) => page.locator('[data-table-root]').evaluate((root, value) => {
+      root.parentElement!.style.display = value;
+    }, display);
+    let asked = 0;
+    page.on('request', request => { if (new URL(request.url()).pathname.endsWith('/table/row')) asked++; });
+    await show('none');
+    const refreshed = page.waitForResponse(response => new URL(response.url()).searchParams.get('live_refresh') === 'true');
+    const removed = await page.request.post(`/e2e/entries?remove=${ENTRIES - 5}&feid=long-entries`);
+    expect(removed.status()).toBe(204);
+    await refreshed;
+    await page.waitForTimeout(600);
+    expect(asked).toBe(1);
+
+    await show('');
+    await settled(page, requests);
+    const after = await rowsInView(page);
+    expect(after.first).toEqual(before.first);
+  });
+
   // The table asks for one thing at a time, and a live refresh asks for every
   // loaded page again. Sent while the reader scrolled, it held back the rows
   // they scrolled into for as long as it took to answer.
