@@ -27,7 +27,8 @@ type Column struct {
 }
 
 // PaginationWindow lets server-side table refreshes request a bounded range
-// without changing the user-facing page and per-page state.
+// without changing the user-facing page and per-page state. The range can start
+// at any row, not only where a page does.
 type PaginationWindow struct {
 	Offset int
 	Limit  int

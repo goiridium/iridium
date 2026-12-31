@@ -91,3 +91,55 @@ func TestInfiniteRowResponsesCarryTheTotal(t *testing.T) {
 		t.Fatalf("a page's %s = %q, want none", InfiniteTotalHeader, got)
 	}
 }
+
+// A request for the rows next to an infinite table's loaded ones names the
+// loaded row it has to join. Rows added or removed above since that row came
+// move the rest along, so the rows at the place asked for would repeat some of
+// the loaded ones, or leave some out: the answer brings none, and says so.
+func TestInfiniteRowsHaveToJoinTheLoadedOnes(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		// total is the number of rows now: the table's rows are numbered from
+		// 1, so the row numbered 20 is the twentieth.
+		total int
+		query string
+		// first and last are the rows the answer brings, 0 for none.
+		first, last uint
+		moved       bool
+	}{
+		{name: "rows below", total: 95, query: "loaded_from_page=3&loaded_through_page=4&row_before=20", first: 21, last: 40},
+		{name: "rows below after one above was removed", total: 95, query: "loaded_from_page=3&loaded_through_page=4&row_before=19", moved: true},
+		{name: "rows below after one above was added", total: 95, query: "loaded_from_page=3&loaded_through_page=4&row_before=21", moved: true},
+		{name: "rows below whose loaded neighbour is gone", total: 15, query: "loaded_from_page=3&loaded_through_page=4&row_before=20", moved: true},
+		{name: "the last rows", total: 25, query: "loaded_from_page=3&loaded_through_page=4&row_before=20", first: 21, last: 25},
+		{name: "no rows below the last loaded one", total: 20, query: "loaded_from_page=3&loaded_through_page=3&row_before=20"},
+		{name: "rows above", total: 95, query: "loaded_from_page=3&loaded_through_page=4&row_after=41", first: 21, last: 40},
+		{name: "rows above from the first", total: 95, query: "loaded_from_page=1&loaded_through_page=2&row_after=21", first: 1, last: 20},
+		{name: "rows above after one was removed", total: 95, query: "loaded_from_page=3&loaded_through_page=4&row_after=42", moved: true},
+		{name: "rows above whose loaded neighbour is gone", total: 40, query: "loaded_from_page=3&loaded_through_page=4&row_after=41", moved: true},
+		{name: "rows elsewhere, which join none", total: 95, query: "loaded_from_page=5&loaded_through_page=6", first: 41, last: 60},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			instance, recorder := resolveInfiniteTable(t, tt.total, "/events/table/row?per_page=10&"+tt.query)
+			if got := recorder.Header().Get(InfiniteMovedHeader) == "true"; got != tt.moved {
+				t.Fatalf("%s: %q, want %v", InfiniteMovedHeader, recorder.Header().Get(InfiniteMovedHeader), tt.moved)
+			}
+			rows := instance.TableRowInstances
+			if tt.first == 0 {
+				if len(rows) != 0 {
+					t.Fatalf("the answer brings %d rows, want none", len(rows))
+				}
+				return
+			}
+			if want := int(tt.last - tt.first + 1); len(rows) != want {
+				t.Fatalf("the answer brings %d rows, want %d", len(rows), want)
+			}
+			for index, row := range rows {
+				want := tt.first + uint(index)
+				if id := row.Model.(tableDriverContextModel).ID; id != want || row.RowNumber != int(want) || row.InfinitePage != int(want-1)/10+1 {
+					t.Fatalf("row %d is record %d, numbered %d on page %d", index, id, row.RowNumber, row.InfinitePage)
+				}
+			}
+		})
+	}
+}

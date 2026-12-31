@@ -1391,6 +1391,114 @@ test('a live refresh asks for every loaded page again', withInfiniteTable({ page
     assert.equal(fake.table.backgroundRefreshInFlight, true);
 }));
 
+// Rows are loaded by their place in the result. A row removed above moved the
+// rest up by one, so the next rows left one out, and a row added there showed
+// one twice, until a live refresh.
+test('rows that load say which loaded row they have to join', withInfiniteTable({ pages: [50, 52] }, async fake => {
+    fake.scroll(490 * 40);
+    assert.equal(fake.requests.length, 1);
+    assert.equal(fake.requests[0].values.loaded_through_page, 49);
+    assert.equal(fake.requests[0].values.row_after, '491');
+    assert.equal('row_before' in fake.requests[0].values, false);
+    await fake.answer(fake.requests[0], fake.rowsOf(49, 49));
+
+    fake.scroll(515 * 40);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].values.loaded_from_page, 53);
+    assert.equal(fake.requests[1].values.row_before, '520');
+    assert.equal('row_after' in fake.requests[1].values, false);
+    await fake.answer(fake.requests[1], fake.rowsOf(53, fake.requests[1].values.loaded_through_page));
+
+    // Rows elsewhere join none.
+    fake.scroll(100);
+    fake.advance(200);
+    assert.equal(fake.requests.length, 3);
+    assert.equal(fake.requests[2].values.loaded_from_page, 1);
+    assert.equal('row_before' in fake.requests[2].values, false);
+    assert.equal('row_after' in fake.requests[2].values, false);
+}));
+
+for (const [name, answer] of Object.entries({
+    // The server found another row where the last loaded one was.
+    'that no longer join the loaded ones': { rows: () => [], options: { moved: true } },
+    // The last loaded row is still in its place, but the third is now among
+    // the rows below it.
+    'that bring a loaded one again': { rows: fake => [fake.row(3, 3), ...fake.rowsOf(3, 3).slice(1)], options: {} },
+})) {
+    test(`rows ${name} are left out, and all of them load again at once`, withInfiniteTable({}, async fake => {
+        fake.table.liveUpdatesEnabled = false;
+        fake.table.lastLiveRefreshAt = Date.now();
+        fake.scroll(500);
+        assert.equal(fake.requests.length, 1);
+        await fake.answer(fake.requests[0], answer.rows(fake), answer.options);
+        assert.deepEqual(fake.loadedPages(), [1, 2]);
+        assert.equal(fake.body.children.length, 20);
+
+        // It waits neither for the reader to stop nor for a while after the
+        // last live update, and pausing those doesn't hold it back: these are
+        // the rows the reader scrolls into.
+        fake.tick();
+        assert.equal(fake.requests.length, 2);
+        const { values } = fake.requests[1];
+        assert.equal(values.live_refresh, 'true');
+        assert.equal(values.loaded_from_page, 1);
+        assert.equal(values.loaded_through_page, 4);
+        assert.equal('row_before' in values, false);
+
+        await fake.answer(fake.requests[1], fake.rowsOf(1, 4));
+        assert.deepEqual(fake.loadedPages(), [1, 2, 3, 4]);
+        fake.rest();
+        fake.tick();
+        assert.equal(fake.requests.length, 2);
+
+        // The rows after them load as before.
+        fake.scroll(900);
+        assert.equal(fake.requests.length, 3);
+        assert.equal(fake.requests[2].values.row_before, '40');
+    }));
+}
+
+test('while the rows that moved cannot load again, only a jump loads rows', withInfiniteTable({}, async fake => {
+    fake.scroll(500);
+    await fake.answer(fake.requests[0], [], { moved: true });
+    fake.tick();
+    await fake.answer(fake.requests[1], [], { status: 503 });
+
+    // Rows next to the loaded ones would leave one out, or repeat one.
+    fake.scroll(540);
+    fake.scroll(600);
+    assert.equal(fake.requests.length, 2);
+
+    // Rows elsewhere replace every loaded one.
+    fake.scroll(20000);
+    fake.advance(200);
+    assert.equal(fake.requests.length, 3);
+    assert.equal(fake.requests[2].values.live_refresh, undefined);
+    const { loaded_from_page: from, loaded_through_page: through } = fake.requests[2].values;
+    await fake.answer(fake.requests[2], fake.rowsOf(from, through));
+    fake.scroll(20000 + (through - from) * 400);
+    assert.equal(fake.requests.at(-1).values.loaded_from_page, through + 1);
+}));
+
+test('a refresh for rows that moved keeps to the window, and to what the reader selected', withInfiniteTable({ pages: [1, 10] }, async fake => {
+    // The table finds its rows through its root, as on a page.
+    fake.table.tableRoot.querySelectorAll = selector => (selector.includes('tr[data-row-id]') ? [...fake.body.children] : []);
+    fake.table.selectedRows = ['5', '55'];
+    fake.scroll(3700);
+    await fake.answer(fake.requests[0], [], { moved: true });
+    fake.tick();
+    const { values } = fake.requests[1];
+    assert.equal(values.loaded_from_page, 3);
+    assert.equal(values.loaded_through_page, 12);
+
+    // Row 55 is gone. Row 5 is only no longer loaded, and pages 11 and 12 are
+    // new to the table, not to the result.
+    const rows = fake.rowsOf(3, 12).filter(row => row.dataset.rowId !== '55');
+    await fake.answer(fake.requests[1], rows, { morph: true });
+    assert.deepEqual(fake.table.selectedRows, ['5']);
+    assert.deepEqual(highlighted(fake.body.children), []);
+}));
+
 // The place is noted again in the task that swaps the rows, and the reader
 // is put back there in that task: a tick later, the browser could have painted
 // the rows out of place, or moved on with the reader's scrolling, which

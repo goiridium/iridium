@@ -108,6 +108,30 @@ const rowsInView = (page: Page) => scrollArea(page).evaluate(area => {
   };
 });
 
+// The number of the entry a name stands for, or null for an added one.
+const entryNumber = (name: string) => {
+  const match = /^Entry (\d+)$/.exec(name);
+  return match ? Number(match[1]) : null;
+};
+
+// The entries loaded, in order.
+const loadedEntries = async (page: Page) =>
+  (await rows(page).locator('td[data-col-key="Name"]').allTextContents()).map(name => entryNumber(name.trim()));
+
+// What is wrong with the entries loaded, when `gone` were removed: rows left
+// out, shown twice, out of order, or shown after they were removed. Added
+// rows have other names, and don't count.
+function wrongRows(entries: (number | null)[], gone: number[] = []) {
+  const numbers = entries.filter(entry => entry !== null);
+  const wrong: string[] = [];
+  for (let i = 1; i < numbers.length; i++) {
+    let next = numbers[i - 1] + 1;
+    while (gone.includes(next)) next++;
+    if (numbers[i] !== next) wrong.push(`${numbers[i]} after ${numbers[i - 1]}`);
+  }
+  return [...wrong, ...gone.filter(entry => numbers.includes(entry)).map(entry => `${entry} was removed`)];
+}
+
 // The entry a scroll position shows at the top of the view, in a table whose
 // rows are all as tall as its first.
 async function entryAt(page: Page, scrollTop: number) {
@@ -481,6 +505,73 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
     expect(view.first!.entry! - 3).toBe(await entryAt(page, metrics.top));
   });
 
+  // Rows load by their place in the result, so a row removed above moved the
+  // rest up by one: the next rows left one out. One added there showed a row
+  // twice. It stayed so until a live refresh, which waits for a reader who
+  // scrolls.
+  for (const [name, edit, direction] of [
+    ['removed above', 'remove=5', 'down'],
+    ['added above', 'insert-after=5&count=3', 'down'],
+    ['removed above', 'remove=5', 'up'],
+  ] as const) {
+    test(`rows ${name} leave none out and show none twice as the reader scrolls ${direction}`, async ({ page }) => {
+      const requests = await openTable(page, LONG);
+      if (direction === 'up') await dragThumb(page, 0.4, requests);
+      const before = await loadedEntries(page);
+
+      // The table hears of it only from the rows it loads.
+      const edited = await page.request.post(`/e2e/entries?${edit}`);
+      expect(edited.status()).toBe(204);
+      await wheel(page, direction === 'down' ? 200 : -200, 12);
+      await settled(page, requests);
+
+      const entries = await loadedEntries(page);
+      expect(entries, 'no rows loaded').not.toEqual(before);
+      expect(wrongRows(entries, edit === 'remove=5' ? [5] : [])).toEqual([]);
+      // The scrollbar covers the rows there are now.
+      const left = ENTRIES + (edit === 'remove=5' ? -1 : 3);
+      await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(left + 1));
+    });
+  }
+
+  test('a live update while the reader scrolls on leaves no row out and shows none twice, in any frame', async ({ page }) => {
+    await openTable(page, LONG);
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+    });
+    await scrollArea(page).evaluate(area => {
+      const seen: string[][] = (window as any).seen = [];
+      let last = '';
+      const look = () => {
+        const names = Array.from(area.querySelectorAll('tbody.ir-table-body > tr[data-row-id] td[data-col-key="Name"]'), cell => cell.textContent!.trim());
+        if (names.join() !== last) seen.push(names);
+        last = names.join();
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await scrollArea(page).hover();
+    for (let step = 0; step < 24; step++) {
+      if (step === 5) {
+        const removed = await page.request.post('/e2e/entries?remove=5&feid=long-entries');
+        expect(removed.status()).toBe(204);
+      }
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(60);
+    }
+    await expect.poll(async () => (await loadedEntries(page)).includes(5)).toBe(false);
+
+    // Entry 5 is in the rows until the table loads them again, with the rest
+    // as they were; from then on it is gone, and nothing else.
+    const seen = await page.evaluate(() => (window as any).seen as string[][]);
+    expect(seen.length).toBeGreaterThan(3);
+    for (const names of seen) {
+      const entries = names.map(entryNumber);
+      expect(wrongRows(entries, entries.includes(5) ? [] : [5])).toEqual([]);
+    }
+  });
+
   // Off screen, the rows and spaces have no size: each page that loaded left
   // the reader short of the next one, so the table asked for rows without end.
   test('a table that is not on screen asks for its rows once after a live update, and keeps the reader\'s place', async ({ page }) => {
@@ -550,16 +641,16 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
       };
     });
 
-    // The reader scrolls down steadily, and a row is added at the top
-    // meanwhile, as another user's edit would.
+    // The reader scrolls down steadily, and a row far below is removed
+    // meanwhile, as another user's edit would. It moves none of theirs.
     await scrollArea(page).hover();
     let editedAt = 0;
     for (let step = 0; step < 40; step++) {
       await page.mouse.wheel(0, 100);
       await page.waitForTimeout(50);
       if (step === 4) {
-        const added = await page.request.post(`/e2e/entries?insert-after=0&count=1&feid=${encodeURIComponent(feid)}`);
-        expect(added.status()).toBe(204);
+        const removed = await page.request.post(`/e2e/entries?remove=${ENTRIES - 5}&feid=${encodeURIComponent(feid)}`);
+        expect(removed.status()).toBe(204);
         editedAt = await page.evaluate(() => performance.now());
       }
     }
@@ -577,7 +668,7 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
     expect(Number.isFinite(lastScroll), 'the reader scrolled before the live refresh').toBe(true);
     expect(live.at - lastScroll, 'the live refresh went while the reader scrolled').toBeGreaterThanOrEqual(145);
     expect(requests.filter(request => !request.live && request.at > editedAt).length).toBeGreaterThan(2);
-    await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(ENTRIES + 2));
+    await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(ENTRIES));
   });
 
   test('a reader who goes everywhere keeps no more rows than the window', async ({ page }) => {
