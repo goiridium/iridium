@@ -675,8 +675,17 @@ test.describe('Table - row menu submenus', () => {
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     // Brush the next item, then reach the submenu before the close delay.
-    await menu.getByRole('menuitem', { name: 'Pin', exact: true }).hover();
-    await status.getByRole('menuitem', { name: 'Draft' }).hover();
+    // hover() waits for steady frames first, longer than that on a busy
+    // machine, so the places are found while the pointer rests on the trigger.
+    await page.waitForTimeout(400);
+    const middleOf = async (item: Locator) => {
+      const box = (await item.boundingBox())!;
+      return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    const next = await middleOf(menu.getByRole('menuitem', { name: 'Pin', exact: true }));
+    const inside = await middleOf(status.getByRole('menuitem', { name: 'Draft' }));
+    await page.mouse.move(...next);
+    await page.mouse.move(...inside);
     await page.waitForTimeout(400);
     await expect(status).toBeVisible();
 
