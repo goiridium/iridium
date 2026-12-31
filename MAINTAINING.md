@@ -81,7 +81,8 @@ npx playwright test --project=chromium            # each worker starts its own e
 - **Firefox and WebKit:** they run a subset of specs (`form`, `live_latency`, `live_widgets`,
   `table_column_widths`, and `alpine_morph`, `app_scripts`, `fresh_form`, `infinite_scrollbar`, `key_value`,
   `live_opening`, `menu_keys`, `modal_form`, `nav_orientation`, `new_build` and `table_selection` in WebKit only);
-  see `playwright.config.ts`.
+  see `playwright.config.ts`. GitHub runs WebKit on a Mac, where it stands for Safari: its Linux port has scrollbars,
+  fonts and networking that no Safari has.
 - **Flakes:** "flaky" is not a root cause. Every flake fixed in the audit hid a real bug, such as an endless reload
   loop or a lost upload.
 

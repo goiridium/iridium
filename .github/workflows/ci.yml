@@ -8,14 +8,15 @@ name: CI
 # Every job is skipped unless the repository variable IRIDIUM_CI_ENABLED is
 # "true" (Settings > Secrets and variables > Actions > Variables), so a fork
 # runs nothing until it asks for it. IRIDIUM_CI_RUNNER picks the runner label,
-# for example "self-hosted"; it defaults to ubuntu-24.04, which has 16 GB of
-# memory in a public repository and 8 GB in a private one. Building the
+# for example "self-hosted", and IRIDIUM_CI_MAC_RUNNER that of the Mac for the
+# WebKit job. They default to ubuntu-24.04, which has 16 GB of memory in a
+# public repository and 8 GB in a private one, and to macos-15. Building the
 # core/form test binary takes about 7 GB. The actions run on Node 24, so a
 # self-hosted runner needs version 2.327.1 or later.
 #
-# The version is named because Playwright installs its browsers only on the
-# Ubuntu releases it knows, and ubuntu-latest moves on before it does. Raise it
-# with an update of Playwright that knows the next one.
+# The versions are named because Playwright installs its browsers only on the
+# systems it knows, and ubuntu-latest and macos-latest move on before it does.
+# Raise them with an update of Playwright that knows the next ones.
 
 on:
   push:
@@ -164,8 +165,8 @@ jobs:
           TZ: UTC
           TEST_POSTGRES_DSN: host=localhost port=5433 user=iridium password=secret dbname=iridium_test sslmode=disable
 
-  browsers:
-    name: E2E (Firefox, WebKit)
+  firefox:
+    name: E2E (Firefox)
     if: vars.IRIDIUM_CI_ENABLED == 'true'
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
@@ -179,14 +180,44 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npx --no -- playwright install --with-deps firefox webkit
-      - run: npx --no -- playwright test --project=firefox --project=webkit ${SPECS:+--pass-with-no-tests $SPECS}
+      - run: npx --no -- playwright install --with-deps firefox
+      - run: npx --no -- playwright test --project=firefox ${SPECS:+--pass-with-no-tests $SPECS}
         env:
           SPECS: ${{ inputs.specs }}
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: e2e-firefox-webkit
+          name: e2e-firefox
+          path: |
+            test/e2e/report
+            test-results
+          retention-days: 14
+
+  # These specs stand for Safari, so they run on a Mac: WebKit's Linux port has
+  # scrollbars, fonts and networking that no Safari has.
+  webkit:
+    name: E2E (WebKit)
+    if: vars.IRIDIUM_CI_ENABLED == 'true'
+    runs-on: ${{ vars.IRIDIUM_CI_MAC_RUNNER || 'macos-15' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx --no -- playwright install --with-deps webkit
+      - run: npx --no -- playwright test --project=webkit ${SPECS:+--pass-with-no-tests $SPECS}
+        env:
+          SPECS: ${{ inputs.specs }}
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-webkit
           path: |
             test/e2e/report
             test-results
