@@ -50,6 +50,42 @@ test.describe('Modal forms', () => {
     }
   });
 
+  // Safari on an iPhone fills the space behind its toolbar with a flat strip
+  // while something fixed covers the bottom of the screen, and keeps the strip
+  // until that has left the layout. The modal's overlay stayed in it, empty.
+  test('a closed modal leaves nothing over the page', async ({ page }) => {
+    await gotoModalTable(page);
+    const overlay = page.locator('#global-modal');
+    await expect(overlay).toBeHidden();
+
+    await page.locator('table tbody tr').first().click();
+    await expect(overlay).toBeVisible();
+    await overlay.locator('.ir-modal-close-btn').click();
+    await expect(overlay).toBeHidden();
+  });
+
+  // The overlay goes once its parts have faded out, which a modal opened in
+  // the meantime calls off.
+  test('a modal opened while the last one fades out stays open', async ({ page }) => {
+    await gotoModalTable(page);
+    const overlay = page.locator('#global-modal');
+    const name = overlay.locator('input[name="Name"]');
+    await page.locator('table tbody tr').first().click();
+    await expect(name).toBeFocused();
+
+    for (const wait of [0, 40, 120, 160]) {
+      await page.evaluate(async delay => {
+        document.querySelector<HTMLElement>('#global-modal .ir-modal-close-btn')!.click();
+        await new Promise(resolve => setTimeout(resolve, delay));
+        document.querySelector<HTMLElement>('table tbody tr')!.click();
+      }, wait);
+      await expect(name, `opened again after ${wait} ms`).toBeFocused();
+      await page.waitForTimeout(400);
+      await expect(name, `still open, ${wait} ms`).toBeVisible();
+      await expect(overlay.locator('.ir-modal-backdrop'), `backdrop, ${wait} ms`).toHaveCSS('opacity', '1');
+    }
+  });
+
   // htmx sends the events that come with an answer from the form that asked,
   // or from the document once that form has gone. The sidebar and the bell
   // listened on the body, so they missed those of a save answered after its

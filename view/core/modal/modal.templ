@@ -5,10 +5,16 @@ import "github.com/goiridium/iridium/i18n"
 // Modal renders the global modal shell that lives at the top of the
 // document. The actual content is swapped into #modal-content by HTMX, and
 // its title (ModalForm's) names the dialog.
+//
+// The overlay is shown and hidden itself, not only its parts. Safari on an
+// iPhone fills the space behind its toolbar with a flat strip while a fixed
+// layer covers the page, and keeps the strip for as long as that layer is laid
+// out, even empty. Alpine hides the overlay once its parts have faded out.
 templ Modal() {
 	<div
 		id="global-modal"
 		x-data="global_modal"
+		x-show="open"
 		x-cloak
 		class="ir-modal-overlay"
 		:class="open ? 'pointer-events-auto' : 'pointer-events-none'"

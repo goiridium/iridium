@@ -127,6 +127,10 @@ These were each a real bug at some point.
   - after a request's source element is detached, htmx sends its events to `document`; listen through
     `static/js/utils/htmx_events.js`;
   - htmx morph soft-matches elements by tag; an element that gains or loses `x-data` is replaced, not morphed.
+- **Safari's toolbar on an iPhone:** Safari fills the space behind it with a flat strip while something fixed lies on
+  the bottom of the screen, and keeps the strip until that element is no longer displayed, even if it is empty by then:
+  - a layer hides itself once it has closed (`x-show` on the layer, not only on its parts);
+  - a container that has to stay in the page, like the toasts', leaves the layout for a frame when it empties.
 - **Form state:**
   - the server's draft is the truth, and `form_state.js` is the client half of that protocol;
   - fill mutators receive the loaded value;
