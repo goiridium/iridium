@@ -7,10 +7,14 @@ name: CI
 # Every job is skipped unless the repository variable IRIDIUM_CI_ENABLED is
 # "true" (Settings > Secrets and variables > Actions > Variables), so a fork
 # runs nothing until it asks for it. IRIDIUM_CI_RUNNER picks the runner label,
-# for example "self-hosted"; it defaults to ubuntu-latest, which has 16 GB of
+# for example "self-hosted"; it defaults to ubuntu-24.04, which has 16 GB of
 # memory in a public repository and 8 GB in a private one. Building the
 # core/form test binary takes about 7 GB. The actions run on Node 24, so a
 # self-hosted runner needs version 2.327.1 or later.
+#
+# The version is named because Playwright installs its browsers only on the
+# Ubuntu releases it knows, and ubuntu-latest moves on before it does. Raise it
+# with an update of Playwright that knows the next one.
 
 on:
   push:
@@ -33,7 +37,7 @@ jobs:
   checks:
     name: Checks
     if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -75,7 +79,7 @@ jobs:
   e2e:
     name: E2E (Chromium)
     if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -105,7 +109,7 @@ jobs:
   go:
     name: Go (Toronto, race detector)
     if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
@@ -126,7 +130,7 @@ jobs:
   postgres:
     name: Postgres
     if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     services:
       postgres:
@@ -156,7 +160,7 @@ jobs:
   browsers:
     name: E2E (Firefox, WebKit)
     if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
