@@ -26,6 +26,9 @@ import { repoRoot, serverBinary } from './global-setup';
 
 export * from '@playwright/test';
 
+/** WebKit reports what a page load cuts off: the live stream, and scripts still on their way. */
+export const cutOffByLoad = /\/ir\/sse\S* due to access control checks|Importing a module script failed/;
+
 // Files this worker's server stores, and the files its specs upload. Specs
 // run in one worker process each, so the process id keeps them apart.
 const workerDir = path.join(os.tmpdir(), `iridium-e2e-${process.pid}`);

@@ -1,4 +1,4 @@
-import { test, expect, Page, Request } from '../fixtures';
+import { test, expect, cutOffByLoad, Page, Request } from '../fixtures';
 
 /**
  * Form E2E tests - validates form rendering, server-side validation errors,
@@ -107,6 +107,31 @@ async function submitAndWait(page: Page, urlMatch: string | RegExp) {
   await page.waitForTimeout(150);
   return response;
 }
+
+test.describe('Back while a page loads', () => {
+  test.use({ allowedPageProblems: [cutOffByLoad] });
+
+  // Back changed the address, and left the reloaded page on screen under it.
+  test('before its scripts are there, shows the page gone back to', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
+    await expect(page.getByRole('heading', { name: 'Create City', exact: true })).toBeVisible();
+
+    let send = () => {};
+    const held = new Promise<void>(resolve => { send = resolve; });
+    await page.route(/\.js(\?|$)/, async route => {
+      await held;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: 'commit' });
+    await page.locator('#content h1', { hasText: 'Create City' }).waitFor({ state: 'attached' });
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/\/test\/city$/);
+    send();
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/test\/city$/);
+  });
+});
 
 // ── Form rendering ────────────────────────────────────────────────────────────
 

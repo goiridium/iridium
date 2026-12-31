@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '../fixtures';
+import { test, expect, cutOffByLoad, type Page } from '../fixtures';
 import { pressInToast } from '../support/toasts';
 
 /**
@@ -51,8 +51,7 @@ async function refreshTable(page: Page, click: () => Promise<void>) {
 }
 
 test.describe('a page open across a deploy', () => {
-  // WebKit reports the live stream that a page load cuts off.
-  test.use({ allowedPageProblems: [/\/ir\/sse due to access control checks/] });
+  test.use({ allowedPageProblems: [cutOffByLoad] });
 
   test('loads the next page in full, and only that one', async ({ page }) => {
     const servers = await beforeADeploy(page);
