@@ -26,7 +26,6 @@ export function registerEarlyHistoryRestore(windowRef = globalThis.window) {
     const handleProcessed = event => {
         if (event?.target !== documentRef.body) return;
         stop();
-        // Not reload(), which in Firefox 148 loads the page the reader left.
         if (traversed) windowRef.location.replace(windowRef.location.pathname + windowRef.location.search);
     };
     const stop = () => {

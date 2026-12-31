@@ -108,6 +108,14 @@ async function submitAndWait(page: Page, urlMatch: string | RegExp) {
   return response;
 }
 
+// Has the page reload itself. Playwright's reload() presses the Reload button of
+// Firefox instead, and in its Firefox 148 Back then loads the same page again.
+async function reloadItself(page: Page) {
+  const reloaded = page.waitForEvent('framenavigated', frame => frame === page.mainFrame());
+  await page.evaluate(() => { setTimeout(() => location.reload()); });
+  await reloaded;
+}
+
 test.describe('Back while a page loads', () => {
   test.use({ allowedPageProblems: [cutOffByLoad] });
 
@@ -123,7 +131,7 @@ test.describe('Back while a page loads', () => {
       await held;
       await route.continue();
     });
-    await page.reload({ waitUntil: 'commit' });
+    await reloadItself(page);
     await page.locator('#content h1', { hasText: 'Create City' }).waitFor({ state: 'attached' });
     await page.evaluate(() => history.back());
     await expect(page).toHaveURL(/\/test\/city$/);
@@ -145,7 +153,8 @@ test.describe('Form - rendering', () => {
     await page.goto('/test/city');
     await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
     await expect(page).toHaveURL(/\/test\/city\/create$/);
-    await page.reload();
+    await reloadItself(page);
+    await page.waitForLoadState();
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
     await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
