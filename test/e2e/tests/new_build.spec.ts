@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '../fixtures';
+import { pressInToast } from '../support/toasts';
 
 /**
  * A page opened before a deploy keeps the old build's scripts and styles. A
@@ -127,7 +128,7 @@ test.describe('a page open across a deploy', () => {
     await expect(notice(page)).toContainText('A new version is available');
     await expect(notice(page)).toContainText('Reload to update.');
 
-    await notice(page).getByRole('button', { name: 'Dismiss' }).click();
+    await pressInToast(notice(page).getByRole('button', { name: 'Dismiss' }));
     await expect(notice(page)).toHaveCount(0);
     await refreshTable(page, () => sortByName(page));
     await page.clock.fastForward(6_000);
@@ -141,7 +142,7 @@ test.describe('a page open across a deploy', () => {
     await refreshTable(page, () => sortByName(page));
     await page.clock.fastForward(6_000);
     servers.deploy();
-    await notice(page).getByRole('button', { name: 'Reload page' }).click();
+    await pressInToast(notice(page).getByRole('button', { name: 'Reload page' }));
     await expectBuild(page, 'new');
     await expect(notice(page)).toHaveCount(0);
   });

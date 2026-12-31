@@ -117,6 +117,34 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     { scope: 'worker', timeout: 60_000 },
   ],
 
+  // On macOS, the 64th page one of Playwright's WebKit browsers opens never
+  // loads: it takes its address and sends no request. A worker can run more
+  // tests than that, so WebKit gets a new browser well before.
+  browser: [
+    async ({ browser, browserName, playwright }, use) => {
+      if (browserName !== 'webkit') {
+        await use(browser);
+        return;
+      }
+      const firstNewContext = browser.newContext.bind(browser);
+      let current = browser;
+      let pages = 0;
+      browser.newContext = async options => {
+        if (pages >= 40 && current.contexts().length === 0) {
+          await current.close();
+          current = await playwright.webkit.launch();
+          pages = 0;
+        }
+        const context = await (current === browser ? firstNewContext(options) : current.newContext(options));
+        context.on('page', () => { pages++; });
+        return context;
+      };
+      await use(browser);
+      if (current !== browser) await current.close();
+    },
+    { scope: 'worker' },
+  ],
+
   baseURL: async ({ e2eServerURL }, use) => {
     await use(e2eServerURL);
   },

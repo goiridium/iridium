@@ -102,6 +102,8 @@ export default () => {
     defaultPosition: 'top-right',
     position: 'top-right',
     toastTimers: new Map(),
+    // The empty container is out of the layout, for a frame (stepOut).
+    steppedOut: false,
     // Coalesces positionToasts so a burst of inserts/removals in one frame only
     // re-positions the stack once instead of stacking up several heavy passes.
     positionScheduled: false,
@@ -268,6 +270,7 @@ export default () => {
         // app's default and takes the stack back there.
         const newPosition = detail.position || this.defaultPosition;
         this.position = newPosition;
+        this.steppedOut = false;
 
         // Any script can send this event, and HTML from one isn't known to be
         // escaped.
@@ -516,6 +519,7 @@ export default () => {
                 this.applyExpanded(false);
             }
         });
+        this.stepOut();
     },
 
     getToastWithId(id){
@@ -583,7 +587,20 @@ export default () => {
                     this.applyExpanded(false);
                 }
             }, { stagger: this.expanded });
+            this.stepOut();
         }, motionDuration(TOAST_EXIT_DURATION));
+    },
+
+    // Safari on an iPhone fills the space behind its toolbar with a flat strip
+    // while something fixed lies on the bottom of the screen, and keeps the
+    // strip until that leaves the layout. The toasts go, but their container
+    // stays in the page: it is the live region that announces the next one. So
+    // once it is empty it steps out until the browser has drawn a frame
+    // without it.
+    stepOut() {
+        if (this.toasts.length > 0) return;
+        this.steppedOut = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => { this.steppedOut = false; }));
     },
 
     dismissAll() {

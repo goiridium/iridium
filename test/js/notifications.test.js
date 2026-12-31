@@ -5,6 +5,10 @@ import notifications from '../../static/js/components/notifications.js';
 import toastItem from '../../static/js/components/toast_item.js';
 import { markupOf, toastMarkup } from '../../static/js/utils/toast_markup.js';
 
+// Node has none. A toast that leaves asks for a frame once it has faded, which
+// can be after its test has ended.
+globalThis.requestAnimationFrame ??= () => 0;
+
 test('dismissed notification stops intercepting clicks immediately', () => {
     const previousDocument = globalThis.document;
     const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
@@ -521,6 +525,49 @@ test('a toast whose id belongs to one leaving waits for it to go', () => {
         assert.equal(centre.toasts.length, 1);
         assert.equal(centre.toasts[0].isRemoving, undefined);
     } finally {
+        globalThis.setTimeout = previousSetTimeout;
+    }
+});
+
+// Safari on an iPhone keeps a flat strip above its toolbar until the fixed
+// element that lay on the bottom of the screen leaves the layout. The toasts
+// left it, but their container never did.
+test('the container steps out of the layout for a frame after its last toast', () => {
+    const previousDocument = globalThis.document;
+    const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+    const previousSetTimeout = globalThis.setTimeout;
+    const timers = [];
+    const frames = [];
+    globalThis.document = { getElementById: () => null };
+    globalThis.requestAnimationFrame = callback => frames.push(callback);
+    globalThis.setTimeout = callback => timers.push(callback);
+
+    try {
+        const centre = notifications();
+        centre.reflow = mutate => mutate();
+        const leave = id => {
+            centre.burnToast(id);
+            timers.shift()();
+        };
+
+        centre.toasts = [{ id: 'first' }, { id: 'last' }];
+        leave('first');
+        assert.equal(centre.steppedOut, false, 'a toast is still on screen');
+
+        leave('last');
+        assert.equal(centre.steppedOut, true);
+        frames.shift()();
+        assert.equal(centre.steppedOut, true, 'nothing has been drawn without it yet');
+        frames.shift()();
+        assert.equal(centre.steppedOut, false, 'the next toast needs the live region');
+
+        centre.toasts = [{ id: 'another' }];
+        leave('another');
+        centre.show({ message: 'Saved' });
+        assert.equal(centre.steppedOut, false, 'a toast that comes meanwhile shows at once');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.requestAnimationFrame = previousRequestAnimationFrame;
         globalThis.setTimeout = previousSetTimeout;
     }
 });

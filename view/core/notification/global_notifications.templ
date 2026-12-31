@@ -36,6 +36,7 @@ templ NotificationCentre() {
        :data-toast-stacking="stackingAttr"
        :data-toast-active="hasActiveToasts"
        :data-toast-position="position"
+       :hidden="steppedOut"
        x-cloak
     >
        <template x-for="(toast, index) in toasts" :key="toast.id">
