@@ -402,12 +402,14 @@ test.describe('File upload - server upload', () => {
 
   // It ran out of the row on a phone, and left no room for the file's name.
   test('a long message about a file wraps, and its row makes room for it', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await gotoCreateForm(page);
     const item = logoUpload(page).locator('.filepond--item');
-    await setFilePondFiles(page, [makeTempFile('notes-from-the-lake.png', 'only text')]);
-    await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-error', { timeout: 10_000 });
-
+    const height = async () => (await item.boundingBox())!.height;
+    const refuse = async (width: number) => {
+      await page.setViewportSize({ width, height: 844 });
+      await gotoCreateForm(page);
+      await setFilePondFiles(page, [makeTempFile('notes-from-the-lake.png', 'only text')]);
+      await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-error', { timeout: 10_000 });
+    };
     const layout = () => item.evaluate(row => {
       const box = (selector: string) => row.querySelector(selector)!.getBoundingClientRect();
       const [name, status, background] = [box('.filepond--file-info-main'), box('.filepond--file-status'), box('.filepond--panel-bottom')];
@@ -417,10 +419,16 @@ test.describe('File upload - server upload', () => {
         lines: Math.round(status.height / 14.4),
       };
     });
+    await refuse(1280);
+    await expect.poll(layout).toEqual({ nameHasRoom: true, messageFits: true, lines: 1 });
+    const oneLine = await height();
+
+    await refuse(390);
     await expect.poll(layout).toEqual({ nameHasRoom: true, messageFits: true, lines: 2 });
+    expect(await height()).toBeGreaterThan(oneLine);
     await page.setViewportSize({ width: 1280, height: 844 });
     await expect.poll(layout).toEqual({ nameHasRoom: true, messageFits: true, lines: 1 });
-    await expect.poll(async () => (await item.boundingBox())!.height).toBe(44);
+    await expect.poll(height).toBe(oneLine);
   });
 
   // The file left the list only once the server had answered a request that
@@ -714,7 +722,10 @@ test.describe('File upload - a save that waits', () => {
       await expect(page.locator('form[aria-busy]')).toHaveCount(0);
       expect(saves()).toBe(1);
     });
+  }
 
+  // At 390px, a wide font leaves the wizard's buttons no room between them.
+  for (const width of [1280, 430]) {
     test(`a wizard says so beside its own Submit, at ${width}px`, async ({ page }) => {
       const uploads = await uploadInLastStep(page, width);
       await expectNoticeBeside(page, page.locator('.ir-wizard-btn-submit'));

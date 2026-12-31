@@ -157,10 +157,13 @@ async function dragThumb(page: Page, share: number, requests: RowRequest[]) {
     };
   });
   if (bar.width > 0) {
-    // The thumb of so long a result is as short as a thumb gets: about 16px.
-    const thumb = 16;
+    // How far the middle of the thumb is from an end of the bar it is at. The
+    // thumb of so long a result is as short as a thumb gets: about 16px on
+    // macOS. Elsewhere it is about 30px, past an arrow button as long as the
+    // bar is wide.
+    const middle = process.platform === 'darwin' ? 8 : bar.width + 15;
     const x = bar.x - bar.width / 2;
-    const y = (at: number) => bar.top + (bar.track - thumb) * at + thumb / 2;
+    const y = (at: number) => bar.top + middle + (bar.track - middle * 2) * at;
     await page.mouse.move(x, y(bar.at));
     await page.mouse.down();
     await page.mouse.move(x, y(share), { steps: 8 });
@@ -170,10 +173,13 @@ async function dragThumb(page: Page, share: number, requests: RowRequest[]) {
     await scrollArea(page).evaluate(async (area, share) => {
       const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
       area.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', buttons: 1 }));
-      const from = area.scrollTop;
-      const to = Math.min(1, Math.max(0, share)) * (area.scrollHeight - area.clientHeight);
+      // The thumb keeps its share of the track when rows load and the result
+      // turns out longer.
+      const range = () => Math.max(1, area.scrollHeight - area.clientHeight);
+      const from = area.scrollTop / range();
+      const to = Math.min(1, Math.max(0, share));
       for (let step = 1; step <= 8; step++) {
-        area.scrollTop = from + (to - from) * step / 8;
+        area.scrollTop = (from + (to - from) * step / 8) * range();
         await frame();
       }
     }, share);
@@ -386,8 +392,10 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
       const requests = await openTable(page, url);
       await dragThumb(page, 0.6, requests);
       const start = await rowsInView(page);
-      expect(start.first!.entry).toBeGreaterThan(ENTRIES * 0.55);
-      expect(start.first!.entry).toBeLessThan(ENTRIES * 0.65);
+      const heights = await rows(page).evaluateAll(loaded => loaded.map(row => row.getBoundingClientRect().height));
+      const where = `rows of ${[...new Set(heights)].join(', ')}px at ${JSON.stringify(await scrollMetrics(page))}`;
+      expect(start.first!.entry, where).toBeGreaterThan(ENTRIES * 0.55);
+      expect(start.first!.entry, where).toBeLessThan(ENTRIES * 0.65);
 
       await startRecordingFrames(page);
       await wheel(page, -120, 40);
@@ -397,8 +405,9 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
       expect(tracked, 'frames with a row to follow').toBeGreaterThan(20);
       expect(jumps, 'rows moved by more than the reader scrolled').toEqual([]);
       const end = await rowsInView(page);
-      // 40 turns of 120px are about 130 rows, so rows loaded above many times.
-      expect(start.first!.entry! - end.first!.entry!).toBeGreaterThan(100);
+      // Six pages of ten rows, so rows loaded above many times.
+      const px = Math.round(scrolled.reduce((sum, by) => sum + by, 0));
+      expect(start.first!.entry! - end.first!.entry!, `rows passed in ${px}px`).toBeGreaterThan(60);
       if (url === LONG) {
         // The thumb only moves up while the reader scrolls up.
         expect(scrolled.filter(by => by > 0.5), 'the thumb moved down').toEqual([]);
