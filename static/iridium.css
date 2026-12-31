@@ -2996,19 +2996,26 @@ html[data-iridium-animation-mode="none"] {
 
   /* Its labels and controls don't wait for the widening to finish: they show
      after a short hold (sidebar.js) and fade in quickly. The controls wait
-     too, so the bottom row doesn't wrap while the sidebar is still narrow. */
+     too, with their chevron, so the bottom row doesn't wrap while the sidebar
+     is still narrow. */
   [data-app][data-sidebar-style="modern"] [data-sidebar]:not([data-sidebar-resizing])
     :is([data-sidebar-label], [data-sidebar-group-label], .ir-nav-top-title, .ir-nav-top-desc, .ir-menu-button-text) {
     animation-duration: 120ms;
   }
 
-  [data-sidebar][data-sidebar-resizing] [data-sidebar-actions] {
+  [data-sidebar][data-sidebar-resizing] :is([data-sidebar-actions], .ir-sidebar-controls-more) {
     display: none;
   }
 
   [data-sidebar]:not([data-sidebar-resizing]) [data-sidebar-actions] > *,
   [data-sidebar]:not([data-sidebar-resizing]) .ir-sidebar-controls-more {
     animation: ir-sidebar-label-in 120ms ease-out both;
+  }
+
+  /* Controls that take more than one line wrap again until a sidebar opening
+     over the content has its full width, so they show once it has. */
+  [data-sidebar][data-sidebar-overlay] [data-overflowing] :is([data-sidebar-actions] > *, .ir-sidebar-controls-more) {
+    animation-delay: 130ms;
   }
 
   /* On a desktop the content sits inset in the sidebar's colour, which shows

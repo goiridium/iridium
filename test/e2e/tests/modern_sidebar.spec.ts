@@ -185,6 +185,65 @@ test.describe('Modern sidebar', () => {
     expect(seen.title).toBe(0);
   });
 
+  // The collapsed rail is narrower than the pin button alone, so the row at the
+  // bottom took its controls for too many: as the sidebar opened, the chevron
+  // for more slid in beside the pin and vanished before the controls came.
+  // With more controls than fit, the last ones changed lines while the sidebar
+  // was still widening.
+  for (const row of ['fit', 'do not fit'] as const) {
+    test(`the controls at the bottom that ${row} on one line keep still while the sidebar opens`, async ({ page }) => {
+      await gotoModern(page);
+      if (row === 'do not fit') {
+        await page.locator('[data-sidebar-controls] [data-sidebar-actions]').evaluate(actions => {
+          for (let i = 0; i < 8; i++) actions.append(document.createElement('button'));
+        });
+      }
+      await page.evaluate(() => {
+        const w = window as any;
+        const controls = document.querySelector('[data-sidebar-controls]')!;
+        const items = controls.querySelector('[data-sidebar-controls-items]')!;
+        const more = controls.querySelector('[data-sidebar-controls-more]')!;
+        const shows = (el: Element) => el.getClientRects().length > 0 && parseFloat(getComputedStyle(el).opacity) > 0.02;
+        w.__places = {};
+        w.__chevron = 0;
+        w.__watching = true;
+        const watch = () => {
+          if (shows(more)) w.__chevron++;
+          const list = [...items.children].flatMap(child => child.hasAttribute('data-sidebar-actions') ? [...child.children] : [child]);
+          list.forEach((control, index) => {
+            if (!shows(control)) return;
+            const { left, top } = control.getBoundingClientRect();
+            (w.__places[index] ||= new Set()).add(`${Math.round(left)},${Math.round(top)}`);
+          });
+          if (w.__watching) requestAnimationFrame(watch);
+        };
+        requestAnimationFrame(watch);
+      });
+
+      // Twice: the row could have decided wrongly as the sidebar closed, too.
+      for (let i = 0; i < 2; i++) {
+        await page.mouse.move(20, 300);
+        await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+        await page.waitForTimeout(450);
+        if (i === 0) {
+          await page.mouse.move(700, 300);
+          await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+          await page.waitForTimeout(300);
+        }
+      }
+
+      const seen = await page.evaluate(() => {
+        const w = window as any;
+        w.__watching = false;
+        return { chevron: w.__chevron, places: Object.values<Set<string>>(w.__places).map(places => [...places]) };
+      });
+      if (row === 'fit') expect(seen.chevron, 'frames that show the chevron').toBe(0);
+      else expect(seen.chevron, 'frames that show the chevron').toBeGreaterThan(0);
+      expect(seen.places.length, 'controls seen').toBeGreaterThan(2);
+      for (const [index, places] of seen.places.entries()) expect(places, `control ${index}`).toHaveLength(1);
+    });
+  }
+
   // Collapsed, a group's heading is a short rule that divides it from what is
   // above. The first group's divided nothing: it sat alone at the top.
   test('the first group in the rail has no rule above it', async ({ page }) => {
