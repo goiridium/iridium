@@ -3,23 +3,33 @@ name: CI
 # Runs once for each merge into main, however many commits it brings, and when
 # somebody starts it by hand (Actions > CI > Run workflow). Pull requests and
 # other branches run nothing: run the checks in MAINTAINING.md before pushing.
+# A run started by hand with specs named does only those browser specs.
 #
 # Every job is skipped unless the repository variable IRIDIUM_CI_ENABLED is
 # "true" (Settings > Secrets and variables > Actions > Variables), so a fork
 # runs nothing until it asks for it. IRIDIUM_CI_RUNNER picks the runner label,
-# for example "self-hosted"; it defaults to ubuntu-latest, which has 16 GB of
-# memory in a public repository and 8 GB in a private one. Building the
+# for example "self-hosted", and IRIDIUM_CI_MAC_RUNNER that of the Mac for the
+# WebKit job. They default to ubuntu-24.04, which has 16 GB of memory in a
+# public repository and 8 GB in a private one, and to macos-15-intel. Building the
 # core/form test binary takes about 7 GB. The actions run on Node 24, so a
 # self-hosted runner needs version 2.327.1 or later.
+#
+# The versions are named because Playwright installs its browsers only on the
+# systems it knows, and ubuntu-latest and macos-latest move on before it does.
+# Raise them with an update of Playwright that knows the next ones.
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      specs:
+        description: Only these browser specs, such as form.spec.ts (every check when empty)
+        default: ''
 
 # A merge that comes while the last one is still being checked replaces it.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.specs }}
   cancel-in-progress: true
 
 permissions:
@@ -32,8 +42,8 @@ env:
 jobs:
   checks:
     name: Checks
-    if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && !inputs.specs
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -75,7 +85,7 @@ jobs:
   e2e:
     name: E2E (Chromium)
     if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -92,7 +102,9 @@ jobs:
       - run: npx --no -- playwright install --with-deps chromium
       # Playwright's global setup builds the server, and each worker starts
       # its own copy.
-      - run: npx --no -- playwright test --project=chromium
+      - run: npx --no -- playwright test --project=chromium ${SPECS:+--pass-with-no-tests $SPECS}
+        env:
+          SPECS: ${{ inputs.specs }}
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
@@ -104,8 +116,8 @@ jobs:
 
   go:
     name: Go (Toronto, race detector)
-    if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && !inputs.specs
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
@@ -125,8 +137,8 @@ jobs:
 
   postgres:
     name: Postgres
-    if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && !inputs.specs
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     services:
       postgres:
@@ -153,10 +165,10 @@ jobs:
           TZ: UTC
           TEST_POSTGRES_DSN: host=localhost port=5433 user=iridium password=secret dbname=iridium_test sslmode=disable
 
-  browsers:
-    name: E2E (Firefox, WebKit)
+  firefox:
+    name: E2E (Firefox)
     if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -168,12 +180,45 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npx --no -- playwright install --with-deps firefox webkit
-      - run: npx --no -- playwright test --project=firefox --project=webkit
+      - run: npx --no -- playwright install --with-deps firefox
+      - run: npx --no -- playwright test --project=firefox ${SPECS:+--pass-with-no-tests $SPECS}
+        env:
+          SPECS: ${{ inputs.specs }}
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: e2e-firefox-webkit
+          name: e2e-firefox
+          path: |
+            test/e2e/report
+            test-results
+          retention-days: 14
+
+  # These specs stand for Safari, so they run on a Mac: WebKit's Linux port has
+  # scrollbars, fonts and networking that no Safari has. An Intel one, as GitHub
+  # runs short of the others, and gives up on a job after 15 minutes without one.
+  webkit:
+    name: E2E (WebKit)
+    if: vars.IRIDIUM_CI_ENABLED == 'true'
+    runs-on: ${{ vars.IRIDIUM_CI_MAC_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx --no -- playwright install --with-deps webkit
+      - run: npx --no -- playwright test --project=webkit ${SPECS:+--pass-with-no-tests $SPECS}
+        env:
+          SPECS: ${{ inputs.specs }}
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-webkit
           path: |
             test/e2e/report
             test-results

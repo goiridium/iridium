@@ -1,4 +1,4 @@
-import { test, expect, Page, Request } from '../fixtures';
+import { test, expect, cutOffByLoad, Page, Request } from '../fixtures';
 
 /**
  * Form E2E tests - validates form rendering, server-side validation errors,
@@ -108,19 +108,48 @@ async function submitAndWait(page: Page, urlMatch: string | RegExp) {
   return response;
 }
 
-// ── Form rendering ────────────────────────────────────────────────────────────
+// Has the page reload itself. Playwright's reload() presses the Reload button of
+// Firefox instead, and in its Firefox 148 Back then loads the same page again.
+async function reloadItself(page: Page) {
+  const reloaded = page.waitForEvent('framenavigated', frame => frame === page.mainFrame());
+  await page.evaluate(() => { setTimeout(() => location.reload()); });
+  await reloaded;
+}
 
-test.describe('Form - rendering', () => {
+test.describe('Back after a reload', () => {
+  test.use({ allowedPageProblems: [cutOffByLoad] });
+
+  // Back changed the address, and left the reloaded page on screen under it.
+  test('before the page has its scripts, shows the page gone back to', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
+    await expect(page.getByRole('heading', { name: 'Create City', exact: true })).toBeVisible();
+
+    let send = () => {};
+    const held = new Promise<void>(resolve => { send = resolve; });
+    await page.route(/\.js(\?|$)/, async route => {
+      await held;
+      await route.continue();
+    });
+    await reloadItself(page);
+    await page.locator('#content h1', { hasText: 'Create City' }).waitFor({ state: 'attached' });
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/\/test\/city$/);
+    send();
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/test\/city$/);
+  });
+
   test('CSP form remains interactive after reload and back navigation', async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    const note = (error: string) => { if (!cutOffByLoad.test(error)) errors.push(error); };
+    page.on('pageerror', error => note(error.message));
+    page.on('console', message => { if (message.type() === 'error') note(message.text()); });
     await page.goto('/test/city');
     await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
     await expect(page).toHaveURL(/\/test\/city\/create$/);
-    await page.reload();
+    await reloadItself(page);
+    await page.waitForLoadState();
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
     await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
@@ -131,7 +160,11 @@ test.describe('Form - rendering', () => {
     await expect(page.locator('#content form')).toHaveAttribute('data-iridium-form-dirty', 'true');
     expect(errors).toEqual([]);
   });
+});
 
+// ── Form rendering ────────────────────────────────────────────────────────────
+
+test.describe('Form - rendering', () => {
   test('create form renders a <form> element', async ({ page }) => {
     await gotoCreate(page);
     await expect(page.locator('form')).toBeVisible();

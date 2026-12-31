@@ -63,6 +63,8 @@ type Broker struct {
 	// relay is what Relay set, called with every message sent here. Shared
 	// by panel views.
 	relay *atomic.Pointer[func(Envelope)]
+	// recent is what the loop remembers for a page's first stream.
+	recent *recentSignals
 }
 
 type closeSignal struct {
@@ -83,6 +85,9 @@ type clientConnection struct {
 	// queue holds the stream's pending messages (ServeHTTP's streams). A
 	// connection without one gets messages on Channel, dropped when full.
 	queue *clientQueue
+	// since is when the page of a first stream was requested (SinceParam),
+	// the zero time for a page's later streams.
+	since time.Time
 }
 
 type authorizedKey struct{}
@@ -145,6 +150,7 @@ func NewBroker() *Broker {
 		dropped:        &atomic.Bool{},
 		streams:        newStreamCounter(),
 		relay:          &atomic.Pointer[func(Envelope)]{},
+		recent:         &recentSignals{gap: time.Now()},
 	}
 }
 
@@ -228,6 +234,7 @@ func (b *Broker) listen() {
 
 		case s := <-b.NewClients:
 			b.Clients[s.Channel] = s
+			b.catchUp(s)
 			// Not the anonymous ID itself: whoever has it receives that
 			// browser's toasts.
 			logger.Debug(fmt.Sprintf("[SSE] New client (User: %q, Anonymous session: %t, Authorized: %t)", s.UserID, s.SessionID != "", s.Authorized))
@@ -238,39 +245,69 @@ func (b *Broker) listen() {
 
 		case msg := <-b.Notifier:
 			if msg.resync {
-				for _, clientInfo := range b.Clients {
-					clientInfo.deliver(ResyncEvent, resyncMessage)
-				}
+				b.resyncStreams()
 				continue
 			}
+			b.recent.note(msg)
 			for _, clientInfo := range b.Clients {
-				shouldSend := false
-
-				if msg.TargetPanel != "" && msg.TargetPanel != clientInfo.PanelPath {
-					// Sent through a panel's view: other panels' streams skip it.
-				} else if msg.TargetUserID == nil && msg.TargetSessionID == nil {
-					// 1. Broadcast (No specific targets). Broadcasts carry
-					// panel-wide data, so only authorized connections get them.
-					shouldSend = clientInfo.Authorized || !b.RequiresAuth
-				} else if msg.TargetUserID != nil && *msg.TargetUserID != "" && *msg.TargetUserID == clientInfo.UserID {
-					// 2. User Match (Logged in user)
-					shouldSend = true
-				} else if msg.TargetSessionID != nil && *msg.TargetSessionID == clientInfo.SessionID {
-					// 3. Session Match (Anonymous user)
-					shouldSend = true
-				}
-
-				if shouldSend {
+				if b.reaches(msg, clientInfo) {
 					clientInfo.deliver(msg.Key, msg.Content)
 				}
 			}
 			if b.dropped != nil && b.dropped.Swap(false) {
-				// A message was lost before it reached this loop: every
-				// stream refreshes what it shows.
-				for _, clientInfo := range b.Clients {
-					clientInfo.deliver(ResyncEvent, resyncMessage)
-				}
+				b.resyncStreams()
 			}
+		}
+	}
+}
+
+// reaches reports whether msg is for client's stream.
+func (b *Broker) reaches(msg internalMessage, client clientConnection) bool {
+	switch {
+	case msg.TargetPanel != "" && msg.TargetPanel != client.PanelPath:
+		// Sent through a panel's view: other panels' streams skip it.
+		return false
+	case msg.TargetUserID == nil && msg.TargetSessionID == nil:
+		// 1. Broadcast (No specific targets). Broadcasts carry panel-wide
+		// data, so only authorized connections get them.
+		return client.Authorized || !b.RequiresAuth
+	case msg.TargetUserID != nil && *msg.TargetUserID != "" && *msg.TargetUserID == client.UserID:
+		// 2. User Match (Logged in user)
+		return true
+	default:
+		// 3. Session Match (Anonymous user)
+		return msg.TargetSessionID != nil && *msg.TargetSessionID == client.SessionID
+	}
+}
+
+// resyncStreams has every stream refresh what it shows, once a message was lost
+// before it reached the loop.
+func (b *Broker) resyncStreams() {
+	b.recent.forget()
+	for _, client := range b.Clients {
+		client.deliver(ResyncEvent, resyncMessage)
+	}
+}
+
+// catchUp gives a page's first stream the refresh signals sent since the page
+// was requested, or has the page refresh all it shows when they are no longer
+// all known.
+func (b *Broker) catchUp(client clientConnection) {
+	if client.since.IsZero() {
+		return
+	}
+	since := client.since
+	if b.relay != nil && b.relay.Load() != nil {
+		since = since.Add(-relayClockSkew)
+	}
+	missed, complete := b.recent.since(since)
+	if !complete {
+		client.deliver(ResyncEvent, resyncMessage)
+		return
+	}
+	for _, msg := range missed {
+		if b.reaches(msg, client) {
+			client.deliver(msg.Key, msg.Content)
 		}
 	}
 }
@@ -339,6 +376,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Authorized: isAuthorized(r),
 		PanelPath:  ctx.PanelPath(),
 		queue:      queue,
+		since:      sinceTime(r.URL.Query().Get(SinceParam)),
 	}:
 	case <-time.After(time.Second):
 		logger.Warn("[SSE] Timed out registering client; broker stalled")

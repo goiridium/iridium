@@ -132,10 +132,14 @@ export default () => {
     // Leaving for the sign-in page would lose what was typed here. It can still
     // be saved once the page's user has signed in again in another tab, so the
     // page stays and says so. A link the person follows leaves it all the same.
+    // The bell asks by itself each time the page's stream comes back: with
+    // nobody signed in the page waits as it is, and says nothing.
     noteAnswer(event) {
         const ctx = event.detail?.ctx;
         const status = ctx?.response?.status;
-        if (sendsToSignIn(ctx) && !isHtmxNavigationRequest(event.detail) && hasUnsavedEdits() && formsOutliveSession()) {
+        if (sendsToSignIn(ctx) && ctx.sourceEvent?.type === 'persisted-notifications-changed') {
+            event.preventDefault();
+        } else if (sendsToSignIn(ctx) && !isHtmxNavigationRequest(event.detail) && hasUnsavedEdits() && formsOutliveSession()) {
             event.preventDefault();
             this.askToSignIn(ctx);
         } else if (ctx?.hx?.redirect) {

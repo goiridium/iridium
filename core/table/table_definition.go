@@ -600,14 +600,13 @@ func (rt *TableDefinition[T]) RowBackgroundColorFn(fn func(ctx *ctxtable.TableRo
 // arrive. Only the pages around the reader stay loaded, so a long result stays
 // light however far it is scrolled.
 //
-// Pages are loaded by offset. That is reliable for ordinary operational and
-// administration tables, and live updates make boundary inconsistencies rare.
-// The edge case occurs when page N has loaded, a server-side change shifts
-// records ahead of its boundary, and page N+1 loads before the live refresh
-// begins; the shifted offset can repeat or skip one row. Rows removed or added
-// above the loaded pages move the rows a live refresh brings by as many. This
-// is not a point-in-time audit view, so exact traversal requires a snapshot or
-// an application-specific cursor workflow.
+// Pages are loaded by offset, and new rows have to join the loaded ones: when
+// a change to the records has moved them, the table loads all of its rows
+// again, so none is left out or shown twice. Rows removed or added above the
+// loaded pages move the rows a live refresh brings by as many. This is not a
+// point-in-time audit view: a reader can pass a record that moves from below
+// them to above while they scroll, so exact traversal requires a snapshot or an
+// application-specific cursor workflow.
 func (rt *TableDefinition[T]) InfiniteScroll(on ...bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteScrollBool, len(on) == 0 || on[0])
 	return rt

@@ -9,14 +9,17 @@
  * Every test also fails when a page in its browser context throws an uncaught
  * error or reports a Content-Security-Policy violation, even if its own
  * assertions passed. A test that causes one on purpose lists it with
- * `test.use({ allowedPageProblems: [/pattern/] })`.
+ * `test.use({ allowedPageProblems: [/pattern/] })`. Playwright takes a list of
+ * two for a value and its options, so join two patterns into one.
+ *
+ * A test that fails also lists the requests that had no answer yet.
  *
  * Every worker starts its own E2E server on a free port, with its own
  * in-memory database and stored files, so specs in different workers never
  * see each other's changes. Set E2E_SERVER_URL to run against a server that
  * is already running instead (with --workers=1, since they would share it).
  */
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Request } from '@playwright/test';
 import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as net from 'net';
@@ -25,6 +28,9 @@ import * as path from 'path';
 import { repoRoot, serverBinary } from './global-setup';
 
 export * from '@playwright/test';
+
+/** WebKit and Firefox report the live stream a page load cuts off, and WebKit scripts still on their way. */
+export const cutOffByLoad = /\/ir\/sse\S* (due to access control checks|was interrupted while the page was loading)|Importing a module script failed/;
 
 // Files this worker's server stores, and the files its specs upload. Specs
 // run in one worker process each, so the process id keeps them apart.
@@ -46,6 +52,7 @@ type Fixtures = {
   resetServerState: void;
   allowedPageProblems: RegExp[];
   failOnPageProblems: void;
+  unansweredRequests: void;
 };
 
 type WorkerFixtures = {
@@ -185,6 +192,24 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
         return;
       }
       throw new Error(`The page reported problems the test did not expect:\n${problems.join('\n')}`);
+    },
+    { auto: true },
+  ],
+
+  unansweredRequests: [
+    async ({ context }, use, testInfo) => {
+      const sent = new Map<Request, number>();
+      context.on('request', request => { sent.set(request, Date.now()); });
+      context.on('requestfinished', request => { sent.delete(request); });
+      context.on('requestfailed', request => { sent.delete(request); });
+
+      await use();
+
+      // The live stream is never done.
+      const waiting = [...sent].filter(([request]) => !request.url().includes('/ir/sse'));
+      if (testInfo.status === testInfo.expectedStatus || waiting.length === 0) return;
+      const lines = waiting.map(([request, at]) => `${request.method()} ${request.url()}, sent ${Date.now() - at} ms ago`);
+      await testInfo.attach('requests without an answer', { body: lines.join('\n') });
     },
     { auto: true },
   ],

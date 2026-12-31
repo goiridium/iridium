@@ -1,4 +1,4 @@
-import { test, expect, Locator, Page } from '../fixtures';
+import { test, expect, cutOffByLoad, Locator, Page } from '../fixtures';
 
 const MODAL_TABLE_URL = '/test/city/modal';
 
@@ -173,8 +173,7 @@ test.describe('Modal forms', () => {
 
     test.use({
       viewport: { width: 1280, height: 420 },
-      // WebKit reports the live stream that a page load cuts off.
-      allowedPageProblems: [/\/ir\/sse due to access control checks/],
+      allowedPageProblems: [cutOffByLoad],
     });
 
     for (const { kind, button, dialog } of modals) {

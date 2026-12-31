@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/security/csp"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/view/core/modal"
 	"github.com/goiridium/iridium/view/root"
 )
@@ -36,7 +37,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			x-cloak
 		>
 			@p.GetNavBar().Component()
-			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) }>
+			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) } data-sse-since={ sse.PageRequested(ctx) }>
 				@registry.MustResolveStaticView(hooks.MainTop)
 				@SideBarHeader(p.HideCollapser) {
 						for _, c := range p.HeaderActionsArr {

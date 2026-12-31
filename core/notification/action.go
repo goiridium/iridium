@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/network/routes"
+	"github.com/goiridium/iridium/network/sse"
 )
 
 const (
@@ -80,7 +81,7 @@ func NewAction[T any](key string, callback func(ctx *ctxnotification.Action[T]) 
 			return err
 		}
 		if ctx.Persisted {
-			ctx.Trigger("persisted-notifications-changed", nil)
+			ctx.Trigger(sse.NotificationsChangedEvent, nil)
 			return nil
 		}
 		ctx.Trigger("toast-burn", map[string]string{"id": ctx.ToastID})

@@ -1,7 +1,8 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-import createSse, { RESYNC_EVENT } from '../../static/js/components/sse.js';
+import createSse from '../../static/js/components/sse.js';
+import { RESYNC_EVENT } from '../../static/js/utils/live_components.js';
 
 test('SSE waits for page load and an idle period before connecting', () => {
     const previousWindow = globalThis.window;
@@ -144,6 +145,11 @@ test('SSE expands prefix events for each matching syncable component', () => {
     }
 });
 
+// The bell's count and list ask the server again when they hear this. They
+// weren't told after a spell without a stream, so a notification sent while
+// the tab was hidden stayed out of the count.
+const BELL = 'persisted-notifications-changed';
+
 // Each open tab held an EventSource, and over HTTP/1.1 a browser allows six
 // connections per site: the seventh tab never loaded. A hidden tab now closes
 // its stream and reconnects, with no retry delay, when it's shown again.
@@ -212,8 +218,21 @@ test('a hidden tab closes its stream and reconnects at once when shown', () => {
         env.documentListeners.get('visibilitychange')();
         assert.equal(env.sources.length, 2, 'reconnected without waiting for a retry delay');
         env.sources[1].onopen();
-        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL], 'what the page shows is refreshed');
         assert.equal(env.toasts.length, 0, 'no connection toasts for a pause');
+    });
+});
+
+// A request the stream asked for is refused in silence once the page's user has
+// signed out in another tab, and doesn't keep a session going. The bell's went
+// as the reader's own, so a page they hadn't touched told them to log in.
+test('all that a page refreshes after a spell without a stream goes as the stream asking', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    const asked = [];
+    env.documentRef.body.dispatchEvent = ({ type, detail }) => asked.push([type, detail?.sse]);
+    withSseEnvironment(env, component => {
+        component.handleSseMessage({ type: 'iridium-resync' });
+        assert.deepEqual(asked, [['sync-table-cities', true], [BELL, true]]);
     });
 });
 
@@ -248,7 +267,7 @@ test('a page shown again from the page cache reconnects and catches up', () => {
         env.windowListeners.get('pageshow')?.({ persisted: true });
         assert.equal(env.sources.length, 2, 'one new stream');
         env.sources[1].onopen();
-        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL], 'what the page shows is refreshed');
     });
 });
 
@@ -275,6 +294,40 @@ test('a tab opened in the background connects when it is first shown', () => {
     });
 });
 
+// A page's stream opens once the page has loaded. What another user changed
+// after the page was read and before that was never told to it.
+test("a page's first stream asks for the changes since the page was requested", () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withSseEnvironment(env, component => {
+        component.$el.dataset.sseSince = '1798729007890';
+        component.init();
+        assert.equal(env.sources[0].url, '/events?since=1798729007890');
+        env.sources[0].onopen();
+        assert.deepEqual(env.dispatched, [], 'the stream brings what it missed');
+
+        env.documentRef.visibilityState = 'hidden';
+        env.documentListeners.get('visibilitychange')();
+        env.documentRef.visibilityState = 'visible';
+        env.documentListeners.get('visibilitychange')();
+        assert.equal(env.sources[1].url, '/events');
+        env.sources[1].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL], 'a later one refreshes everything');
+    });
+});
+
+test('a page first shown long after it was requested refreshes everything', () => {
+    const env = sseEnvironment({ visibility: 'hidden', syncable: ['table-cities'] });
+    withSseEnvironment(env, component => {
+        component.$el.dataset.sseSince = '1798729007890';
+        component.init();
+        env.documentRef.visibilityState = 'visible';
+        env.documentListeners.get('visibilitychange')();
+        assert.equal(env.sources[0].url, '/events');
+        env.sources[0].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL]);
+    });
+});
+
 test('coming back online after the retries gave up reconnects', () => {
     const env = sseEnvironment({ syncable: ['table-cities'] });
     withSseEnvironment(env, component => {
@@ -289,7 +342,7 @@ test('coming back online after the retries gave up reconnects', () => {
         assert.equal(env.sources.length, 2);
         env.sources[1].onopen();
         assert.ok(env.toasts.some(event => event.type === 'toast-burn' && event.detail.id === finalToast));
-        assert.deepEqual(env.dispatched, ['sync-table-cities']);
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL]);
     });
 });
 
@@ -297,7 +350,7 @@ test('a resync message refreshes every live component on the page', () => {
     const env = sseEnvironment({ syncable: ['table-cities', 'widget-stats'] });
     withSseEnvironment(env, component => {
         component.handleSseMessage({ type: RESYNC_EVENT, payload: null });
-        assert.deepEqual(env.dispatched, ['sync-table-cities', 'sync-widget-stats']);
+        assert.deepEqual(env.dispatched, ['sync-table-cities', 'sync-widget-stats', BELL]);
     });
 });
 
@@ -314,7 +367,7 @@ test('a reconnect message opens a new stream quietly and catches up', () => {
         assert.equal(env.sources[0].closed, true, 'the old stream is closed before it ends');
         assert.equal(env.sources.length, 2, 'reconnected without waiting for a retry delay');
         env.sources[1].onopen();
-        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL], 'what the page shows is refreshed');
         assert.equal(env.toasts.length, 0, 'no connection toasts');
     });
 });
@@ -340,7 +393,7 @@ test('a page asked to reconnect again and again waits between two times', () => 
             mock.timers.tick(1);
             assert.equal(env.sources.length, 3, 'and opens');
             env.sources[2].onopen();
-            assert.deepEqual(env.dispatched, ['sync-table-cities', 'sync-table-cities']);
+            assert.deepEqual(env.dispatched, ['sync-table-cities', BELL, 'sync-table-cities', BELL]);
 
             mock.timers.tick(60_000);
             env.sources[2].onmessage(reconnect);
@@ -386,7 +439,7 @@ test('with connection notifications off, a dropped stream reconnects without toa
         clearTimeout(component.reconnectTimeout);
         component.connect();
         env.sources[1].onopen();
-        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL], 'what the page shows is refreshed');
 
         // Retries that give up show no "Connection failed" either.
         component.reconnectAttempts = component.maxReconnectAttempts;

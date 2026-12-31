@@ -15,19 +15,27 @@ test('the row is as tall as its lines, gaps and padding', () => {
 });
 
 // controlsHarness builds the row with one control per width, laid out by the
-// test: tops gives each control's line position.
+// test: tops gives each control's line position. collapse leaves the first
+// control, the pin button, alone in the collapsed sidebar, and open brings the
+// others back.
 function controlsHarness({ widths = [36, 36, 36], tops = null, heights = null, rowWidth = 240, nav = null } = {}) {
     const previous = { getComputedStyle: globalThis.getComputedStyle };
-    globalThis.getComputedStyle = () => ({ columnGap: '4px', paddingTop: '4px' });
     const properties = new Map();
+    let width = rowWidth;
+    let actionsDisplay = 'contents';
     const control = (width, index) => ({
         offsetTop: tops ? tops[index] : 4,
         offsetHeight: heights ? heights[index] : 36,
-        getClientRects: () => [{}],
+        getClientRects: () => (index > 0 && actionsDisplay === 'none' ? [] : [{}]),
         getBoundingClientRect: () => ({ width, height: 36 }),
     });
     const pin = control(widths[0], 0);
     const actions = { hasAttribute: name => name === 'data-sidebar-actions', children: widths.slice(1).map((width, i) => control(width, i + 1)) };
+    globalThis.getComputedStyle = element => ({
+        columnGap: '4px',
+        paddingTop: '4px',
+        display: element === actions ? actionsDisplay : 'flex',
+    });
     const items = {
         children: [pin, actions],
         style: { setProperty: (name, value) => properties.set(name, value) },
@@ -36,7 +44,7 @@ function controlsHarness({ widths = [36, 36, 36], tops = null, heights = null, r
     const controls = createControls();
     controls.$refs = { items };
     controls.$el = {
-        getBoundingClientRect: () => ({ width: rowWidth }),
+        getBoundingClientRect: () => ({ width }),
         closest: () => nav,
         contains: element => Boolean(element?.inRow),
     };
@@ -44,6 +52,14 @@ function controlsHarness({ widths = [36, 36, 36], tops = null, heights = null, r
         controls,
         properties,
         inside,
+        collapse() {
+            width = 31;
+            actionsDisplay = 'none';
+        },
+        open() {
+            width = rowWidth;
+            actionsDisplay = 'contents';
+        },
         restore() {
             controls.cancelCollapse();
             globalThis.getComputedStyle = previous.getComputedStyle;
@@ -155,7 +171,39 @@ test('touch and the keyboard open the row with its chevron, and a mouse only by 
     }
 });
 
-test('the collapsed sidebar, showing no controls, leaves the row closed', () => {
+// The pin button is wider than the row it has in the collapsed sidebar, so the
+// row decided its controls didn't fit, and the chevron for more slid in beside
+// it as the sidebar opened, until the controls were back.
+test('the pin button alone in the collapsed sidebar decides nothing about the controls', () => {
+    const fits = controlsHarness({ widths: [32, 32, 32] });
+    try {
+        fits.collapse();
+        fits.controls.measure();
+        assert.equal(fits.controls.overflowing, false, 'on a page that loads with the sidebar collapsed');
+        fits.open();
+        fits.controls.measure();
+        fits.collapse();
+        fits.controls.measure();
+        assert.equal(fits.controls.overflowing, false, 'once it has closed again');
+    } finally {
+        fits.restore();
+    }
+
+    const crowded = controlsHarness({ widths: [32, 32, 32, 32, 32, 32, 32, 32] });
+    try {
+        crowded.controls.measure();
+        crowded.controls.expand();
+        assert.equal(crowded.controls.expanded, true);
+        crowded.collapse();
+        crowded.controls.measure();
+        assert.equal(crowded.controls.expanded, false, 'the row closes with the sidebar');
+        assert.equal(crowded.controls.overflowing, true, 'a crowded row stays one for the next opening');
+    } finally {
+        crowded.restore();
+    }
+});
+
+test('a row without any control stays closed', () => {
     const h = controlsHarness({ widths: [36, 36, 36, 36, 36, 36, 36] });
     try {
         h.controls.measure();
@@ -163,7 +211,6 @@ test('the collapsed sidebar, showing no controls, leaves the row closed', () => 
         assert.equal(h.controls.expanded, true);
         h.controls.$refs.items.children = [];
         h.controls.measure();
-        assert.equal(h.controls.overflowing, false);
         assert.equal(h.controls.expanded, false);
     } finally {
         h.restore();

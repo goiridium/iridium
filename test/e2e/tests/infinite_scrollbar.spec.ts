@@ -108,6 +108,30 @@ const rowsInView = (page: Page) => scrollArea(page).evaluate(area => {
   };
 });
 
+// The number of the entry a name stands for, or null for an added one.
+const entryNumber = (name: string) => {
+  const match = /^Entry (\d+)$/.exec(name);
+  return match ? Number(match[1]) : null;
+};
+
+// The entries loaded, in order.
+const loadedEntries = async (page: Page) =>
+  (await rows(page).locator('td[data-col-key="Name"]').allTextContents()).map(name => entryNumber(name.trim()));
+
+// What is wrong with the entries loaded, when `gone` were removed: rows left
+// out, shown twice, out of order, or shown after they were removed. Added
+// rows have other names, and don't count.
+function wrongRows(entries: (number | null)[], gone: number[] = []) {
+  const numbers = entries.filter(entry => entry !== null);
+  const wrong: string[] = [];
+  for (let i = 1; i < numbers.length; i++) {
+    let next = numbers[i - 1] + 1;
+    while (gone.includes(next)) next++;
+    if (numbers[i] !== next) wrong.push(`${numbers[i]} after ${numbers[i - 1]}`);
+  }
+  return [...wrong, ...gone.filter(entry => numbers.includes(entry)).map(entry => `${entry} was removed`)];
+}
+
 // The entry a scroll position shows at the top of the view, in a table whose
 // rows are all as tall as its first.
 async function entryAt(page: Page, scrollTop: number) {
@@ -117,10 +141,11 @@ async function entryAt(page: Page, scrollTop: number) {
 
 // Drags the scrollbar's thumb to a share of its track, 0 the top and 1 the
 // bottom; a share past either end holds it at that end. It holds the thumb
-// there until the rows have loaded, and lets go. WebKit's overlay scrollbar
-// can't be held with the mouse, so there the drag moves the scroll position
-// over a few frames between a press and a release, as a drag of the thumb
-// does.
+// there until the rows have loaded, and lets go. The mouse does it in Chromium
+// on a Mac. WebKit's overlay scrollbar can't be held with it, and how long the
+// arrows and the thumb of another system's scrollbar are isn't known, so there
+// the drag moves the scroll position over a few frames between a press and a
+// release, as a drag of the thumb does.
 async function dragThumb(page: Page, share: number, requests: RowRequest[]) {
   const bar = await scrollArea(page).evaluate(area => {
     const rect = area.getBoundingClientRect();
@@ -132,11 +157,12 @@ async function dragThumb(page: Page, share: number, requests: RowRequest[]) {
       at: area.scrollTop / Math.max(1, area.scrollHeight - area.clientHeight),
     };
   });
-  if (bar.width > 0) {
-    // The thumb of so long a result is as short as a thumb gets: about 16px.
-    const thumb = 16;
+  if (bar.width > 0 && process.platform === 'darwin') {
+    // How far the middle of the thumb is from an end of the bar it is at. The
+    // thumb of so long a result is as short as a thumb gets: about 16px.
+    const middle = 8;
     const x = bar.x - bar.width / 2;
-    const y = (at: number) => bar.top + (bar.track - thumb) * at + thumb / 2;
+    const y = (at: number) => bar.top + middle + (bar.track - middle * 2) * at;
     await page.mouse.move(x, y(bar.at));
     await page.mouse.down();
     await page.mouse.move(x, y(share), { steps: 8 });
@@ -146,10 +172,13 @@ async function dragThumb(page: Page, share: number, requests: RowRequest[]) {
     await scrollArea(page).evaluate(async (area, share) => {
       const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
       area.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', buttons: 1 }));
-      const from = area.scrollTop;
-      const to = Math.min(1, Math.max(0, share)) * (area.scrollHeight - area.clientHeight);
+      // The thumb keeps its share of the track when rows load and the result
+      // turns out longer.
+      const range = () => Math.max(1, area.scrollHeight - area.clientHeight);
+      const from = area.scrollTop / range();
+      const to = Math.min(1, Math.max(0, share));
       for (let step = 1; step <= 8; step++) {
-        area.scrollTop = from + (to - from) * step / 8;
+        area.scrollTop = (from + (to - from) * step / 8) * range();
         await frame();
       }
     }, share);
@@ -362,8 +391,10 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
       const requests = await openTable(page, url);
       await dragThumb(page, 0.6, requests);
       const start = await rowsInView(page);
-      expect(start.first!.entry).toBeGreaterThan(ENTRIES * 0.55);
-      expect(start.first!.entry).toBeLessThan(ENTRIES * 0.65);
+      const heights = await rows(page).evaluateAll(loaded => loaded.map(row => row.getBoundingClientRect().height));
+      const where = `rows of ${[...new Set(heights)].join(', ')}px at ${JSON.stringify(await scrollMetrics(page))}`;
+      expect(start.first!.entry, where).toBeGreaterThan(ENTRIES * 0.55);
+      expect(start.first!.entry, where).toBeLessThan(ENTRIES * 0.65);
 
       await startRecordingFrames(page);
       await wheel(page, -120, 40);
@@ -373,8 +404,9 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
       expect(tracked, 'frames with a row to follow').toBeGreaterThan(20);
       expect(jumps, 'rows moved by more than the reader scrolled').toEqual([]);
       const end = await rowsInView(page);
-      // 40 turns of 120px are about 130 rows, so rows loaded above many times.
-      expect(start.first!.entry! - end.first!.entry!).toBeGreaterThan(100);
+      // Six pages of ten rows, so rows loaded above many times.
+      const px = Math.round(scrolled.reduce((sum, by) => sum + by, 0));
+      expect(start.first!.entry! - end.first!.entry!, `rows passed in ${px}px`).toBeGreaterThan(60);
       if (url === LONG) {
         // The thumb only moves up while the reader scrolls up.
         expect(scrolled.filter(by => by > 0.5), 'the thumb moved down').toEqual([]);
@@ -481,6 +513,106 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
     expect(view.first!.entry! - 3).toBe(await entryAt(page, metrics.top));
   });
 
+  // Rows load by their place in the result, so a row removed above moved the
+  // rest up by one: the next rows left one out. One added there showed a row
+  // twice. It stayed so until a live refresh, which waits for a reader who
+  // scrolls.
+  for (const [name, edit, direction] of [
+    ['removed above', 'remove=5', 'down'],
+    ['added above', 'insert-after=5&count=3', 'down'],
+    ['removed above', 'remove=5', 'up'],
+  ] as const) {
+    test(`rows ${name} leave none out and show none twice as the reader scrolls ${direction}`, async ({ page }) => {
+      const requests = await openTable(page, LONG);
+      if (direction === 'up') await dragThumb(page, 0.4, requests);
+      const before = await loadedEntries(page);
+
+      // The table hears of it only from the rows it loads.
+      const edited = await page.request.post(`/e2e/entries?${edit}`);
+      expect(edited.status()).toBe(204);
+      await wheel(page, direction === 'down' ? 200 : -200, 12);
+      await settled(page, requests);
+
+      const entries = await loadedEntries(page);
+      expect(entries, 'no rows loaded').not.toEqual(before);
+      expect(wrongRows(entries, edit === 'remove=5' ? [5] : [])).toEqual([]);
+      // The scrollbar covers the rows there are now.
+      const left = ENTRIES + (edit === 'remove=5' ? -1 : 3);
+      await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(left + 1));
+    });
+  }
+
+  test('a live update while the reader scrolls on leaves no row out and shows none twice, in any frame', async ({ page }) => {
+    await openTable(page, LONG);
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+    });
+    await scrollArea(page).evaluate(area => {
+      const seen: string[][] = (window as any).seen = [];
+      let last = '';
+      const look = () => {
+        const names = Array.from(area.querySelectorAll('tbody.ir-table-body > tr[data-row-id] td[data-col-key="Name"]'), cell => cell.textContent!.trim());
+        if (names.join() !== last) seen.push(names);
+        last = names.join();
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await scrollArea(page).hover();
+    for (let step = 0; step < 24; step++) {
+      if (step === 5) {
+        const removed = await page.request.post('/e2e/entries?remove=5&feid=long-entries');
+        expect(removed.status()).toBe(204);
+      }
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(60);
+    }
+    await expect.poll(async () => (await loadedEntries(page)).includes(5)).toBe(false);
+
+    // Entry 5 is in the rows until the table loads them again, with the rest
+    // as they were; from then on it is gone, and nothing else.
+    const seen = await page.evaluate(() => (window as any).seen as string[][]);
+    expect(seen.length).toBeGreaterThan(3);
+    for (const names of seen) {
+      const entries = names.map(entryNumber);
+      expect(wrongRows(entries, entries.includes(5) ? [] : [5])).toEqual([]);
+    }
+  });
+
+  // Off screen, the rows and spaces have no size: each page that loaded left
+  // the reader short of the next one, so the table asked for rows without end.
+  test('a table that is not on screen asks for its rows once after a live update, and keeps the reader\'s place', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+    });
+    await wheel(page, 300, 10);
+    await settled(page, requests);
+    const before = await rowsInView(page);
+    expect(before.first!.entry!).toBeGreaterThan(40);
+
+    // A tab that isn't open hides what it holds.
+    const show = (display: string) => page.locator('[data-table-root]').evaluate((root, value) => {
+      root.parentElement!.style.display = value;
+    }, display);
+    let asked = 0;
+    page.on('request', request => { if (new URL(request.url()).pathname.endsWith('/table/row')) asked++; });
+    await show('none');
+    const refreshed = page.waitForResponse(response => new URL(response.url()).searchParams.get('live_refresh') === 'true');
+    const removed = await page.request.post(`/e2e/entries?remove=${ENTRIES - 5}&feid=long-entries`);
+    expect(removed.status()).toBe(204);
+    await refreshed;
+    await page.waitForTimeout(600);
+    expect(asked).toBe(1);
+
+    await show('');
+    await settled(page, requests);
+    const after = await rowsInView(page);
+    expect(after.first).toEqual(before.first);
+  });
+
   // The table asks for one thing at a time, and a live refresh asks for every
   // loaded page again. Sent while the reader scrolled, it held back the rows
   // they scrolled into for as long as it took to answer.
@@ -517,16 +649,16 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
       };
     });
 
-    // The reader scrolls down steadily, and a row is added at the top
-    // meanwhile, as another user's edit would.
+    // The reader scrolls down steadily, and a row far below is removed
+    // meanwhile, as another user's edit would. It moves none of theirs.
     await scrollArea(page).hover();
     let editedAt = 0;
     for (let step = 0; step < 40; step++) {
       await page.mouse.wheel(0, 100);
       await page.waitForTimeout(50);
       if (step === 4) {
-        const added = await page.request.post(`/e2e/entries?insert-after=0&count=1&feid=${encodeURIComponent(feid)}`);
-        expect(added.status()).toBe(204);
+        const removed = await page.request.post(`/e2e/entries?remove=${ENTRIES - 5}&feid=${encodeURIComponent(feid)}`);
+        expect(removed.status()).toBe(204);
         editedAt = await page.evaluate(() => performance.now());
       }
     }
@@ -544,7 +676,7 @@ test.describe('An infinite table whose scrollbar covers every row', () => {
     expect(Number.isFinite(lastScroll), 'the reader scrolled before the live refresh').toBe(true);
     expect(live.at - lastScroll, 'the live refresh went while the reader scrolled').toBeGreaterThanOrEqual(145);
     expect(requests.filter(request => !request.live && request.at > editedAt).length).toBeGreaterThan(2);
-    await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(ENTRIES + 2));
+    await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(ENTRIES));
   });
 
   test('a reader who goes everywhere keeps no more rows than the window', async ({ page }) => {

@@ -540,6 +540,33 @@ test.describe('Infinite scroll - live refresh', () => {
     await expect(rows(page)).toHaveCount(15);
   });
 
+  // The rows on screen stayed old until the next update, which could be hours
+  // away.
+  test('a live update the server fails to answer is tried again until it does', async ({ page }) => {
+    await openKamloops(page);
+    let answered = 0;
+    await page.route(url => isLiveRefresh(url.href), async route => {
+      answered++;
+      if (answered === 1) await route.fulfill({ status: 503, body: 'unavailable' });
+      else if (answered === 2) await route.abort('connectionreset');
+      else await route.continue();
+    });
+    await page.evaluate(() => {
+      (window as any).toasts = 0;
+      window.addEventListener('notify', () => { (window as any).toasts++; });
+    });
+    const feid = await page.locator('[data-table-config]').first()
+      .evaluate(el => JSON.parse(el.getAttribute('data-table-config') || '{}').feid as string);
+    const moved = await page.request.post(`/e2e/city-region?id=1&region=Kamloops&feid=${encodeURIComponent(feid)}`);
+    expect(moved.status()).toBe(204);
+
+    await expect(rows(page)).toHaveCount(6, { timeout: 10_000 });
+    await expect(rows(page).first()).toContainText('Auckland');
+    expect(answered).toBe(3);
+    // The reader hears of it once.
+    expect(await page.evaluate(() => (window as any).toasts)).toBe(1);
+  });
+
   test('a live update the server fails to answer leaves the table hearing the next', async ({ page }) => {
     await openKamloops(page);
     let answered = 0;

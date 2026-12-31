@@ -706,23 +706,34 @@ test.describe('Clearing a date', () => {
   });
 
   // At just 14rem, a third of this row, the icon stayed without its room, over
-  // the date. In a box a little narrower it was left on the page beside it.
-  test('a box of 14rem shows its whole date, without its icon', async ({ page }) => {
-    await page.setViewportSize({ width: 1100, height: 760 });
-    await gotoForm(page, '/test/album/1/tracks');
-    const box = page.locator('input[data-name$="Recorded"]:visible').first();
-    await expect(box).toHaveValue('2026-01-10 3:00 AM');
-    for (const [width, withIcon] of [['13.9rem', false], ['14rem', false], ['15rem', true]] as const) {
-      const shown = await box.evaluate((input: HTMLInputElement, width) => {
-        const wrapper = input.closest<HTMLElement>('.ir-input-wrapper')!;
-        wrapper.style.width = width;
-        const icon = wrapper.querySelector('.ir-input-icon')!.getBoundingClientRect();
-        const textStart = input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft);
-        return { icon: icon.right > 0, iconClear: icon.right < textStart, cut: input.scrollWidth - input.clientWidth };
-      }, width);
-      expect(shown, `in a box of ${width}`).toEqual({ icon: withIcon, iconClear: true, cut: 0 });
-    }
-  });
+  // the date. In a box a little narrower it was left on the page beside it. A
+  // little wider, a date and its time lost its AM or PM.
+  const narrowBoxes = [
+    { what: 'a date', url: '/test/city/live-dates', name: 'Founded', date: '2026-12-28', icon: { '13.9rem': false, '14rem': false, '14.1rem': true } },
+    {
+      what: 'a date and its time', url: '/test/album/1/tracks', name: 'Recorded', date: '2026-12-28 12:58 PM',
+      icon: { '13.9rem': false, '14rem': false, '14.1rem': false, '16rem': false, '16.1rem': true },
+    },
+  ];
+  for (const { what, url, name, date, icon } of narrowBoxes) {
+    test(`a narrow box shows ${what} whole, without its icon`, async ({ page }) => {
+      await page.setViewportSize({ width: 1100, height: 760 });
+      await gotoForm(page, url);
+      const box = page.locator(`input[data-name$="${name}"]:visible`).first();
+      await expect(box).not.toHaveValue('');
+      for (const [width, withIcon] of Object.entries(icon)) {
+        const shown = await box.evaluate((input: HTMLInputElement, { width, date }) => {
+          const wrapper = input.closest<HTMLElement>('.ir-input-wrapper')!;
+          wrapper.style.width = width;
+          input.value = date;
+          const icon = wrapper.querySelector('.ir-input-icon')!.getBoundingClientRect();
+          const textStart = input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft);
+          return { icon: icon.right > 0, iconClear: icon.right < textStart, cut: input.scrollWidth - input.clientWidth };
+        }, { width, date });
+        expect(shown, `in a box of ${width}`).toEqual({ icon: withIcon, iconClear: true, cut: 0 });
+      }
+    });
+  }
 
   test('a field that must have a date, or is locked, has no button', async ({ page }) => {
     await gotoForm(page, '/test/city/phone-dates');

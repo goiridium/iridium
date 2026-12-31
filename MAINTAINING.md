@@ -59,7 +59,8 @@ in a note or a test can add a rule to the shipped stylesheet. Check the CSS diff
 
 Run these before pushing. GitHub runs them again once for each merge into `main`, along with Firefox, WebKit and the
 GORM driver on Postgres (`.github/workflows/ci.yml`). Pull requests and other branches run nothing there; a run can be
-started by hand under Actions. The repository variable `IRIDIUM_CI_ENABLED` switches it all off.
+started by hand under Actions, or for a few browser specs alone, in every browser they run in:
+`gh workflow run ci.yml --ref dev -f specs="form.spec.ts"`. The repository variable `IRIDIUM_CI_ENABLED` switches it all off.
 
 ```sh
 go build ./... && go vet ./...
@@ -79,8 +80,9 @@ npx playwright test --project=chromium            # each worker starts its own e
   or uploads uses `e2eFilesRoot()` or `e2eTempPath()`, never a fixed path in the temp directory, or workers clash.
 - **Firefox and WebKit:** they run a subset of specs (`form`, `live_latency`, `live_widgets`,
   `table_column_widths`, and `alpine_morph`, `app_scripts`, `fresh_form`, `infinite_scrollbar`, `key_value`,
-  `menu_keys`, `modal_form`, `nav_orientation`, `new_build` and `table_selection` in WebKit only); see
-  `playwright.config.ts`.
+  `live_opening`, `menu_keys`, `modal_form`, `nav_orientation`, `new_build` and `table_selection` in WebKit only);
+  see `playwright.config.ts`. GitHub runs WebKit on a Mac, where it stands for Safari: its Linux port has scrollbars,
+  fonts and networking that no Safari has.
 - **Flakes:** "flaky" is not a root cause. Every flake fixed in the audit hid a real bug, such as an endless reload
   loop or a lost upload.
 

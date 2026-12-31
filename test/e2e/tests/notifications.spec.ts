@@ -1,5 +1,5 @@
 import { test, expect, Page } from '../fixtures';
-import { streamConnected } from '../support/tabs';
+import { emulateVisibility, setHidden, streamConnected } from '../support/tabs';
 import { pressInToast, slidIn } from '../support/toasts';
 
 /**
@@ -789,6 +789,33 @@ test.describe('Notifications - persisted inbox', () => {
     const item = page.locator('.ir-persisted-notification');
     await expect(item).toBeVisible();
     expect(await item.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+
+  // The bell kept its old count until the next notification or page.
+  test('the bell counts a notification that came while the tab was hidden', async ({ page }) => {
+    await page.request.post('/e2e/persisted-notifications?reset=true');
+    await page.request.post('/e2e/persisted-notifications?title=Seen');
+    await emulateVisibility(page);
+    await gotoAndWaitForAlpine(page);
+    const badge = page.locator('.ir-persisted-notifications-trigger:visible .ir-persisted-notifications-badge');
+    await expect(badge).toHaveText('1');
+    await streamConnected(page);
+
+    await setHidden(page, true);
+    await page.request.post('/e2e/persisted-notifications?title=Missed');
+    await setHidden(page, false);
+    await expect(badge).toHaveText('2');
+  });
+
+  test('the bell counts a notification that came as the page opened', async ({ page }) => {
+    await page.request.post('/e2e/persisted-notifications?reset=true');
+    await page.route(url => url.pathname === new URL(BASE_URL, url).pathname, async route => {
+      const answer = await route.fetch();
+      await page.request.post('/e2e/persisted-notifications?title=Opening');
+      await route.fulfill({ response: answer });
+    }, { times: 1 });
+    await page.goto(BASE_URL);
+    await expect(page.locator('.ir-persisted-notifications-trigger:visible .ir-persisted-notifications-badge')).toHaveText('1');
   });
 
   test('shows unread count and supports read and clear actions', async ({ page }) => {

@@ -697,8 +697,14 @@ test('a page with unsaved edits stays when its user must sign in again, and says
     const shown = () => centre.toasts.filter(toast => !toast.isRemoving);
     const poll = { type: 'poll', isTrusted: false };
     const save = { type: 'submit', isTrusted: true };
+    const bell = { type: 'persisted-notifications-changed', isTrusted: false };
 
     try {
+        // Side by side with the window its user signed out in, a page they
+        // hadn't touched told them to log in.
+        assert.equal(answer(bell), false);
+        assert.equal(shown().length, 0, 'the bell asks by itself, so the page says nothing');
+
         assert.equal(answer(poll), false);
         assert.deepEqual(
             shown().map(toast => [toast.message, toast.signInURL, toast.mustBeDismissed]),
@@ -731,6 +737,7 @@ test('a page with unsaved edits stays when its user must sign in again, and says
         security.csrf = 'token';
         unsaved = false;
         centre.redirecting = false;
+        assert.equal(answer(bell), false, 'the bell takes no page to sign in');
         assert.equal(answer(poll), true, 'with nothing unsaved the page goes to sign in');
         assert.equal(centre.redirecting, true);
         assert.equal(shown().length, 0);

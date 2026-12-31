@@ -98,6 +98,10 @@ func (q *clientQueue) take() []string {
 	return messages
 }
 
+// NotificationsChangedEvent asks a user's pages to show the bell's count and the
+// persisted notifications again.
+const NotificationsChangedEvent = "persisted-notifications-changed"
+
 var uniqueMessageKey atomic.Uint64
 
 // messageKey is the key a message coalesces under. Refresh signals carry no
@@ -105,7 +109,8 @@ var uniqueMessageKey atomic.Uint64
 // replaces a pending one; every other message is kept.
 func messageKey(eventName string, payload any) string {
 	switch {
-	case strings.HasPrefix(eventName, "sync-"), eventName == ResyncEvent, eventName == ReconnectEvent:
+	case strings.HasPrefix(eventName, "sync-"), eventName == NotificationsChangedEvent,
+		eventName == ResyncEvent, eventName == ReconnectEvent:
 		return eventName
 	case eventName == feSyncPrefixEvent:
 		if p, ok := payload.(map[string]string); ok {

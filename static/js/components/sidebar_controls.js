@@ -73,6 +73,15 @@ export default () => ({
         return this.items().filter(item => item.getClientRects().length > 0);
     },
 
+    // Whether the controls beside the pin button show: the stylesheet leaves
+    // them out while the sidebar is collapsed, and until it has opened far
+    // enough.
+    controlsShown() {
+        const actions = Array.from(this.$refs.items?.children ?? [])
+            .find(child => child.hasAttribute?.('data-sidebar-actions'));
+        return !actions || getComputedStyle(actions).display !== 'none';
+    },
+
     scheduleMeasure() {
         if (this._frame) return;
         this._frame = requestAnimationFrame(() => {
@@ -84,9 +93,7 @@ export default () => ({
     measure() {
         const box = this.$refs.items;
         const items = this.shownItems();
-        // The collapsed sidebar shows at most the pin button.
         if (!box || items.length === 0) {
-            this.overflowing = false;
             this.expanded = false;
             return;
         }
@@ -103,6 +110,13 @@ export default () => ({
             this._measured = true;
         }
 
+        // The pin button alone says nothing of whether the controls fit, and
+        // the collapsed sidebar is too narrow even for it. What the row last
+        // decided with its controls in it stands until they show again.
+        if (!this.controlsShown()) {
+            this.expanded = false;
+            return;
+        }
         const widths = items.map(item => item.getBoundingClientRect().width);
         this.overflowing = !fitsOnOneLine(widths, gap, this.availableWidth());
         if (!this.overflowing) this.expanded = false;

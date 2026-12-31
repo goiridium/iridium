@@ -131,6 +131,20 @@ func registerTableResolvers[T core.Model]() {
 					return &TableInstance{}, err
 				}
 			}
+			// Rows added or removed above since the loaded ones came moved the
+			// rest along: the rows asked for would repeat some, or leave some
+			// out. The answer brings none, and the table loads its rows again.
+			from, through, joins := refreshWindow.joinedRows(len(page.Models), func(i int) string {
+				return core.GetID(&page.Models[i])
+			})
+			if !joins && ctx.Writer != nil {
+				ctx.Writer.Header().Set(InfiniteMovedHeader, "true")
+			}
+			if through-from != len(page.Models) {
+				joined := *page
+				joined.Models = page.Models[from:through]
+				page = &joined
+			}
 			loadedFromPage := refreshWindow.FromPage
 			loadedThroughPage := refreshWindow.ThroughPage
 			data, err := projectTableData(page, visibleColumns, ctx, d)
@@ -647,20 +661,60 @@ type infiniteRefreshWindow struct {
 	ThroughPage int
 	Offset      int
 	Limit       int
+	// RowBefore and RowAfter are the IDs of the loaded rows right before the
+	// window and right after it, for a request that adds the window's rows to
+	// the loaded ones (see joinedRows).
+	RowBefore string
+	RowAfter  string
 }
 
 // InfiniteTotalHeader carries the number of rows in an infinite table's whole
 // result on the responses that load its rows.
 const InfiniteTotalHeader = "X-Iridium-Table-Total"
 
-// queryContext is ctx with the window's range when the window is active.
+// InfiniteMovedHeader says, as "true", why an answer to a request for more of
+// an infinite table's rows brings none: the rows next to the loaded ones have
+// moved since those came.
+const InfiniteMovedHeader = "X-Iridium-Table-Moved"
+
+// queryContext is ctx with the window's range when the window is active, and
+// with the loaded rows it has to join.
 func (w infiniteRefreshWindow) queryContext(ctx *ctxdriver.Column) *ctxdriver.Column {
 	if !w.Active {
 		return ctx
 	}
+	offset, limit := w.Offset, w.Limit
+	if w.RowBefore != "" {
+		offset--
+		limit++
+	}
+	if w.RowAfter != "" {
+		limit++
+	}
 	windowed := *ctx
-	windowed.PaginationWindow = &ctxdriver.PaginationWindow{Offset: w.Offset, Limit: w.Limit}
+	windowed.PaginationWindow = &ctxdriver.PaginationWindow{Offset: offset, Limit: limit}
 	return &windowed
+}
+
+// joinedRows picks the window's own rows from the count rows its query found:
+// those from from up to through, without the loaded rows next to them. It
+// reports false when a loaded row is no longer where the table has it. id
+// returns the ID of a row the query found.
+func (w infiniteRefreshWindow) joinedRows(count int, id func(int) string) (from, through int, joins bool) {
+	through = count
+	if w.RowBefore != "" {
+		if count == 0 || id(0) != w.RowBefore {
+			return 0, 0, false
+		}
+		from = 1
+	}
+	if w.RowAfter != "" {
+		if count-from != w.Limit+1 || id(count-1) != w.RowAfter {
+			return 0, 0, false
+		}
+		through = count - 1
+	}
+	return from, through, true
 }
 
 // pastEnd reports whether the window, or the page without one, starts after
@@ -750,13 +804,21 @@ func resolveInfiniteRefreshWindow(r *http.Request, page int, perPage int, infini
 		fromPage = throughPage - maxPages + 1
 	}
 
-	return infiniteRefreshWindow{
+	window = infiniteRefreshWindow{
 		Active:      true,
 		FromPage:    fromPage,
 		ThroughPage: throughPage,
 		Offset:      (fromPage - 1) * perPage,
 		Limit:       (throughPage - fromPage + 1) * perPage,
 	}
+	if isRowRoute && !isLiveRefreshRequest(r) {
+		// Pages that start the result join no row before them.
+		if window.Offset > 0 {
+			window.RowBefore = r.URL.Query().Get("row_before")
+		}
+		window.RowAfter = r.URL.Query().Get("row_after")
+	}
+	return window
 }
 
 // isTableRefreshRequest reports whether the request targets one of the

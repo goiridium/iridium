@@ -203,13 +203,15 @@ export default () => ({
     loadedFromPage: 1,
     loadedThroughPage: 1,
     infiniteRequestInFlight: false,
-    infiniteRetryBaseDelayMs: 1000,
-    infiniteRetryMaxDelayMs: 30000,
     // The rows of an infinite table's scroll area (initInfiniteRows).
     _infiniteRows: null,
     backgroundRefreshInFlight: false,
     backgroundRefreshQueued: false,
     backgroundRefreshTimer: null,
+    // A refresh that failed is tried again (retryBackgroundRefresh).
+    backgroundRefreshFailed: false,
+    backgroundRefreshRetries: 0,
+    backgroundRefreshRetryTimer: null,
     tableReloadQueued: false,
     tableReloadInFlight: false,
     tableRequestGeneration: 0,
@@ -217,11 +219,18 @@ export default () => ({
     rejectedTableGenerations: {},
     lastLiveRefreshAt: 0,
     liveRefreshThrottleMs: 400,
+    // The wait before a request that failed is tried again doubles each time,
+    // from the first of these to the second.
+    retryBaseDelayMs: 1000,
+    retryMaxDelayMs: 30000,
     liveUpdatesEnabled: true,
     liveUpdatePending: false,
     liveUpdatePulse: false,
     liveUpdatePulseTimer: null,
+    // The rows a live refresh asks for again, by id, and the pages an infinite
+    // table had loaded when it was sent.
     pendingLiveSelectionRowIds: null,
+    pendingLivePages: null,
     // The rows a live update added, by id, with when it added them. They are
     // highlighted for addedRowHighlightMs, as long as their fade in
     // iridium.css.
@@ -455,6 +464,8 @@ export default () => ({
         this.addRootListener('htmx:before:swap', event => this.handleTableBeforeSwap(event));
         this.addRootListener('htmx:after:swap', event => this.handleTableAfterSwap(event));
         this.addRootListener('htmx:response:error', event => this.handleTableResponseError(event));
+        this.addRootListener('htmx:response:error', event => this.noteRefreshError(event));
+        this.addRootListener('htmx:error', event => this.noteRefreshError(event));
         this.addRootListener('htmx:response:error', restoreInlineEdit);
         this.addRootListener('htmx:error', restoreInlineEdit);
 
@@ -508,8 +519,9 @@ export default () => ({
         if (target?.id === `table-body-${this.feId}`) {
             // Only a live refresh notes the rows it started from.
             const previousRows = this.pendingLiveSelectionRowIds;
+            const previousPages = this.pendingLivePages;
             this.reconcileLiveSelection();
-            if (previousRows !== null) this.highlightAddedRows(previousRows);
+            if (previousRows !== null) this.highlightAddedRows(previousRows, previousPages);
         }
     },
 
@@ -527,9 +539,14 @@ export default () => ({
         const infiniteState = this.infiniteRowsState();
         if (infiniteState && this.isManagedTableTarget(ctx?.target)) {
             const request = infiniteState.request;
-            if (request?.cancelled && ctx?.sourceElement === request.source) {
-                event.preventDefault();
-                return;
+            if (request && ctx?.sourceElement === request.source) {
+                if (!request.cancelled && this.infiniteRowsMoved(infiniteState, request, event.detail)) {
+                    request.outcome = 'moved';
+                }
+                if (request.cancelled || request.outcome === 'moved') {
+                    event.preventDefault();
+                    return;
+                }
             }
             this.readInfiniteTotal(infiniteState, ctx);
             this.noteInfinitePlace(infiniteState);
@@ -613,6 +630,8 @@ export default () => ({
             if (request && event.target === request.target) {
                 this.settleInfiniteRows(state, request);
             } else if (state) {
+                // A live refresh brought every row again.
+                state.moved = false;
                 this.reconcileTable();
                 this.trimInfiniteWindow(state);
                 this.placeInfiniteRows({ exact: !this.infiniteInteracting(state) });
@@ -716,6 +735,7 @@ export default () => ({
 
         if (this.pollTimer) window.clearInterval(this.pollTimer);
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
+        this.forgetRefreshFailures();
         if (this.loadingTimer) window.clearTimeout(this.loadingTimer);
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
         this.forgetAddedRows();
@@ -953,6 +973,7 @@ export default () => ({
         this.tableReloadInFlight = false;
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         this.backgroundRefreshTimer = null;
+        this.forgetRefreshFailures();
         // A table that is no longer infinite has no rows to keep; one that
         // became infinite starts its own with its scroll area.
         if (!nextInfinite) this.teardownInfiniteRows();
@@ -1115,12 +1136,9 @@ export default () => ({
                 this.freezeLiveColumnLayout();
                 values.live_refresh = 'true';
                 if (this.isInfinite) {
-                    // A live refresh renders every loaded page again.
-                    const state = this.infiniteRowsState();
-                    if (state) this.noteInfinitePlace(state);
-                    const pageWindow = this.infinitePageWindow();
-                    values.loaded_from_page = pageWindow.from;
-                    values.loaded_through_page = pageWindow.through;
+                    const pages = this.infiniteRefreshPages();
+                    values.loaded_from_page = pages.from;
+                    values.loaded_through_page = pages.through;
                 }
             } else {
                 const layout = this.captureTableLayout();
@@ -1159,15 +1177,20 @@ export default () => ({
                     if (!liveRefresh) {
                         checkHeldHeight(this.tableRoot);
                         this.tableReloadInFlight = false;
-                        if (!failed) this._shownState = requested;
-                        else if (!this.tableReloadQueued) this.restoreShownState();
+                        if (!failed) {
+                            this._shownState = requested;
+                            this.forgetRefreshFailures();
+                        } else if (!this.tableReloadQueued) this.restoreShownState();
                         this.resumeAfterTableReload();
                     }
                 });
                 if (liveRefresh && this.pendingLiveSelectionRowIds !== null) {
                     this.pendingLiveSelectionRowIds = null;
                 }
-                if (liveRefresh && settled) this.flashLiveUpdateIndicator();
+                if (liveRefresh && settled) {
+                    this.forgetRefreshFailures();
+                    this.flashLiveUpdateIndicator();
+                }
                 if (liveRefresh) this.finishBackgroundRefresh();
             }).catch(() => {
                 this._managedTableSettleTarget = null;
@@ -1187,7 +1210,10 @@ export default () => ({
     },
 
     refreshInBackground() {
-        if (!this.liveUpdatesEnabled) {
+        // While the rows have moved, the reader waits for the ones they scroll
+        // into, so this refresh waits for nothing.
+        const moved = Boolean(this.infiniteRowsState()?.moved);
+        if (!this.liveUpdatesEnabled && !moved) {
             this.liveUpdatePending = true;
             return;
         }
@@ -1209,7 +1235,7 @@ export default () => ({
         }
 
         const elapsed = Date.now() - this.lastLiveRefreshAt;
-        const wait = Math.max(0, this.liveRefreshThrottleMs - elapsed);
+        const wait = moved ? 0 : Math.max(0, this.liveRefreshThrottleMs - elapsed);
         if (wait > 0) {
             this.backgroundRefreshQueued = true;
             if (!this.backgroundRefreshTimer) {
@@ -1224,8 +1250,43 @@ export default () => ({
         }
 
         this.backgroundRefreshInFlight = true;
+        this.backgroundRefreshFailed = false;
         this.lastLiveRefreshAt = Date.now();
         this.triggerTableUpdate({ preserveViewport: true });
+    },
+
+    // An error that may pass, such as a server that is restarting, a lost
+    // connection or too many requests. The reader hears of the first one only.
+    noteRefreshError(event) {
+        const ctx = event.detail?.ctx;
+        if (!this.backgroundRefreshInFlight || ctx?.target?.id !== `table-body-${this.feId}`) return;
+        const status = ctx.response?.status ?? 0;
+        this.backgroundRefreshFailed = status === 0 || status === 408 || status === 429 || status >= 500;
+        if (this.backgroundRefreshRetries > 0) event.stopPropagation();
+    },
+
+    // Until a refresh that failed has gone through, the rows on screen are
+    // old. It is tried again after a wait, or as soon as another update asks
+    // for one.
+    retryBackgroundRefresh() {
+        this.backgroundRefreshRetries++;
+        if (this.backgroundRefreshRetryTimer) window.clearTimeout(this.backgroundRefreshRetryTimer);
+        this.backgroundRefreshRetryTimer = window.setTimeout(() => {
+            this.backgroundRefreshRetryTimer = null;
+            this.refreshInBackground();
+        }, this.retryDelay(this.backgroundRefreshRetries));
+    },
+
+    forgetRefreshFailures() {
+        if (this.backgroundRefreshRetryTimer) window.clearTimeout(this.backgroundRefreshRetryTimer);
+        this.backgroundRefreshRetryTimer = null;
+        this.backgroundRefreshRetries = 0;
+        this.backgroundRefreshFailed = false;
+    },
+
+    // The wait before a request that failed this many times is tried again.
+    retryDelay(failures) {
+        return Math.min(this.retryMaxDelayMs, this.retryBaseDelayMs * (2 ** (failures - 1)));
     },
 
     resumeQueuedBackgroundRefresh() {
@@ -1309,13 +1370,14 @@ export default () => ({
     // (iridium.css). Rows the reader brings by scrolling, sorting, filtering,
     // searching or paging are not added. Nor is a row that comes in below
     // every row shown before: it moved none of them, and it may only have
-    // moved up from the next page, as when a row above it is deleted.
+    // moved up from the next page, as when a row above it is deleted. Nor are
+    // the rows of a page an infinite table hadn't loaded.
     //
     // The morph gives every row the class the server rendered, and can give
     // an element another row. After each live update, the rows still fading
     // get the class again, each from where its fade had got to.
 
-    highlightAddedRows(previousRowIds) {
+    highlightAddedRows(previousRowIds, previousPages = null) {
         // The highlight is a fade, so with motion turned down or off there
         // is none.
         if (motionMode() !== 'full') {
@@ -1332,6 +1394,8 @@ export default () => ({
             const wasShown = shown.has(id);
             movedRows ||= wasShown;
             if (!wasShown && !movedRows) continue;
+            const page = Number.parseInt(rows[index].dataset?.infinitePage, 10);
+            if (previousPages && (page < previousPages.from || page > previousPages.through)) continue;
             const since = wasShown ? this._addedRows?.get(id) : now;
             if (since !== undefined && now - since < this.addedRowHighlightMs) added.set(id, since);
         }
@@ -1376,6 +1440,7 @@ export default () => ({
     finishBackgroundRefresh() {
         if (!this.backgroundRefreshInFlight) return;
         this.backgroundRefreshInFlight = false;
+        if (this.backgroundRefreshFailed) this.retryBackgroundRefresh();
         if (this.resumeQueuedTableReload()) return;
         // Another refresh waits for a reader who is scrolling: the rows they
         // need go first.
@@ -1454,6 +1519,10 @@ export default () => ({
             retryTimer: null,
             retries: 0,
             failed: null,
+            // Rows were added or removed above those the reader scrolls into,
+            // so these can't be added to the loaded rows: a refresh brings all
+            // of them.
+            moved: false,
             width: null,
             observer: null,
             cleanup: [],
@@ -1649,11 +1718,18 @@ export default () => ({
     // A live refresh asks for every loaded page again, and the table asks for
     // one thing at a time, so while the reader scrolls it would hold back the
     // rows they scroll into. It waits for the rest after their last scroll, or
-    // after they let go of the mouse or the screen, which sends it.
+    // after they let go of the mouse or the screen, which sends it. When the
+    // rows have moved, it is what brings the rows they scroll into.
     liveRefreshWaitsForReader() {
         if (!this.isInfinite) return false;
         const state = this.infiniteRowsState();
-        return Boolean(state && (state.restTimer || state.mouseDown || state.touching));
+        return Boolean(state && !state.moved && (state.restTimer || state.mouseDown || state.touching));
+    },
+
+    // Whether the scroll area is laid out. Without a size, as in a tab that
+    // isn't open, nothing says which rows the reader needs.
+    infiniteRowsLaidOut({ wrapper }) {
+        return wrapper.isConnected && wrapper.getClientRects().length > 0;
     },
 
     // The offset in the whole result of a point on screen: a share of the
@@ -1727,8 +1803,10 @@ export default () => ({
     },
 
     // Notes where the reader is, so the table can keep them there when rows
-    // load, are dropped or are refreshed.
+    // load, are dropped or are refreshed. While the table isn't on screen, the
+    // place noted last stands.
     noteInfinitePlace(state) {
+        if (!this.infiniteRowsLaidOut(state)) return;
         const { wrapper } = state;
         const scrollTop = wrapper.scrollTop;
         if (scrollTop <= 1) {
@@ -1810,7 +1888,7 @@ export default () => ({
         if (!state) return;
         const { wrapper, heights } = state;
         const { above, body, below } = this.infiniteRowParts(state);
-        if (!above || !body || !below || !wrapper.isConnected || wrapper.getClientRects().length === 0) return;
+        if (!above || !body || !below || !this.infiniteRowsLaidOut(state)) return;
 
         const rows = this.infiniteRowElements(state);
         const pages = this.infinitePageGroups(rows);
@@ -1895,7 +1973,7 @@ export default () => ({
     handleInfiniteResize(state) {
         if (this.infiniteRowsState() !== state) return;
         const { wrapper } = state;
-        if (!wrapper.isConnected || wrapper.getClientRects().length === 0) return;
+        if (!this.infiniteRowsLaidOut(state)) return;
         // A narrower or wider table wraps its rows differently.
         const width = wrapper.getBoundingClientRect().width;
         if (state.width !== null && Math.abs(width - state.width) >= 1) state.heights.forget();
@@ -1979,28 +2057,58 @@ export default () => ({
         return Math.max(pages, need.through - need.from + 1);
     },
 
+    // Leaves the pages farthest from the reader out of a range, beyond the
+    // window's size.
+    withinInfiniteWindow(need, { from, through }) {
+        const size = this.infiniteWindowSize(need);
+        while (through - from + 1 > size) {
+            const spareAbove = need.from - from;
+            const spareBelow = through - need.through;
+            if (spareAbove <= 0 && spareBelow <= 0) break;
+            if (spareAbove >= spareBelow) from++;
+            else through--;
+        }
+        return { from, through };
+    },
+
     // Drops the pages farthest from the reader beyond the window's size.
     trimInfiniteWindow(state) {
-        const rows = this.infiniteRowElements(state);
-        const pages = this.infinitePageGroups(rows);
-        if (pages.length === 0) return false;
+        const loaded = this.infinitePageWindow();
+        if (loaded.pages.length === 0) return false;
         const need = this.infiniteNeed(state, this.infinitePlaceRange(state));
-        const size = this.infiniteWindowSize(need);
-        let first = 0;
-        let last = pages.length - 1;
-        while (last - first + 1 > size) {
-            const spareAbove = need.from - pages[first].page;
-            const spareBelow = pages[last].page - need.through;
-            if (spareAbove <= 0 && spareBelow <= 0) break;
-            if (spareAbove >= spareBelow) first++;
-            else last--;
-        }
-        if (first === 0 && last === pages.length - 1) return false;
-        const kept = new Set(pages.slice(first, last + 1).map(group => group.page));
-        rows.forEach(row => {
-            if (!kept.has(Number.parseInt(row.dataset.infinitePage, 10))) row.remove();
+        const kept = this.withinInfiniteWindow(need, loaded);
+        if (kept.from === loaded.from && kept.through === loaded.through) return false;
+        this.infiniteRowElements(state).forEach(row => {
+            const page = Number.parseInt(row.dataset.infinitePage, 10);
+            if (page < kept.from || page > kept.through) row.remove();
         });
         return true;
+    },
+
+    // The pages a live refresh asks for: the loaded ones again, and those the
+    // reader needs next to them. It notes what it replaces: the reader's
+    // place, the rows of those pages and the pages that were loaded. A row
+    // the refresh leaves out keeps its selection, like one the window drops.
+    infiniteRefreshPages() {
+        const loaded = this.infinitePageWindow();
+        this.pendingLivePages = loaded;
+        const state = this.infiniteRowsState();
+        if (!state || !this.infiniteRowsLaidOut(state)) return loaded;
+        this.noteInfinitePlace(state);
+        const need = this.infiniteNeed(state, this.infiniteViewRange(state));
+        const pages = this.withinInfiniteWindow(need, {
+            from: Math.min(loaded.from, need.from),
+            through: Math.max(loaded.through, need.through),
+        });
+        if (pages.from > loaded.from || pages.through < loaded.through) {
+            this.pendingLiveSelectionRowIds = this.infiniteRowElements(state)
+                .filter(row => {
+                    const page = Number.parseInt(row.dataset.infinitePage, 10);
+                    return page >= pages.from && page <= pages.through;
+                })
+                .map(row => row.dataset.rowId);
+        }
+        return pages;
     },
 
     // Loads the rows the reader needs: next to the loaded ones at once, and
@@ -2008,7 +2116,7 @@ export default () => ({
     // doesn't load every page on its way.
     loadInfiniteRows({ now = false } = {}) {
         const state = this.infiniteRowsState();
-        if (!state || !this.isInfinite || !state.placed) return;
+        if (!state || !this.isInfinite || !state.placed || !this.infiniteRowsLaidOut(state)) return;
         if (this.tableReloadInFlight || this.tableReloadQueued || this.backgroundRefreshInFlight) return;
         const { heights } = state;
         // A new page size reloads the table.
@@ -2031,6 +2139,8 @@ export default () => ({
         const size = this.infiniteWindowSize(need);
         let range;
         if (loaded && need.through >= loaded.from - 1 && need.from <= loaded.through + 1) {
+            // The refresh that brings them failed, and waits to be tried again.
+            if (state.moved) return;
             const wantsAbove = need.from < loaded.from;
             const wantsBelow = need.through > loaded.through;
             const view = this.infiniteView(state);
@@ -2090,6 +2200,12 @@ export default () => ({
         delete values.page;
         values.loaded_from_page = range.from;
         values.loaded_through_page = range.through;
+        // The loaded row the new ones have to join.
+        const rows = this.infiniteRowElements(state);
+        const beside = range.kind === 'above' ? rows[0] : rows[rows.length - 1];
+        if (range.kind !== 'jump' && beside?.dataset.rowId) {
+            values[range.kind === 'above' ? 'row_after' : 'row_before'] = beside.dataset.rowId;
+        }
         const generation = this.nextTableRequestGeneration();
         values.request_generation = generation;
 
@@ -2150,10 +2266,23 @@ export default () => ({
         request.abort?.();
     },
 
+    // Whether the rows an answer brings no longer join the loaded ones: rows
+    // added or removed above since those came have moved the rest along, or a
+    // loaded row has itself moved down among the new ones.
+    infiniteRowsMoved(state, request, { ctx, tasks }) {
+        if (ctx?.response?.headers?.get?.('X-Iridium-Table-Moved') === 'true') return true;
+        if (request.kind === 'jump' || !Array.isArray(tasks)) return false;
+        const loaded = new Set(this.infiniteRowElements(state).map(row => row.dataset.rowId).filter(Boolean));
+        return tasks.some(task => Array.from(task?.fragment?.querySelectorAll?.('tr[data-row-id]') ?? [])
+            .some(row => loaded.has(row.dataset.rowId)));
+    },
+
     // Runs in the task that swapped the rows in, before the browser paints
     // them.
     settleInfiniteRows(state, request) {
         request.swapped = true;
+        // Rows elsewhere replace every loaded one.
+        if (request.kind === 'jump') state.moved = false;
         const rows = this.infiniteRowElements(state);
         const arrived = rows.filter(row => {
             const page = Number.parseInt(row.dataset.infinitePage, 10);
@@ -2182,19 +2311,21 @@ export default () => ({
         this.infiniteRequestInFlight = Boolean(current?.request);
         if (!this.infiniteRequestInFlight) this.stopLoading();
         const rejected = this.consumeRejectedTableGeneration(request.generation);
-        if (current === state && !request.cancelled && !rejected) {
-            if (request.outcome === 'rows' || request.outcome === 'end') {
-                state.retries = 0;
-                state.failed = null;
-            } else {
-                this.retryInfiniteRows(state, request);
-            }
+        const wanted = current === state && !request.cancelled && !rejected;
+        const moved = wanted && request.outcome === 'moved';
+        if (moved) state.moved = true;
+        if (wanted && ['rows', 'end', 'moved'].includes(request.outcome)) {
+            state.retries = 0;
+            state.failed = null;
+        } else if (wanted) {
+            this.retryInfiniteRows(state, request);
         }
 
         if (this.resumeQueuedTableReload()) return;
         // A live refresh waiting for the rows goes next, unless the reader is
-        // scrolling: then it waits until they stop.
-        if (this.backgroundRefreshQueued && !this.backgroundRefreshTimer) {
+        // scrolling: then it waits until they stop. One for rows that have
+        // moved goes at once.
+        if (moved || (this.backgroundRefreshQueued && !this.backgroundRefreshTimer)) {
             this.backgroundRefreshQueued = false;
             this.refreshInBackground();
             if (this.backgroundRefreshInFlight) return;
@@ -2202,21 +2333,17 @@ export default () => ({
         this.loadInfiniteRows();
     },
 
-    // Tries a failed request again after a wait that doubles each time, up
-    // to 30 seconds. Rows elsewhere load without waiting.
+    // Tries a failed request again after a wait (retryDelay). Rows elsewhere
+    // load without waiting.
     retryInfiniteRows(state, request) {
         state.retries++;
         state.failed = { from: request.from, through: request.through };
-        const delay = Math.min(
-            this.infiniteRetryMaxDelayMs,
-            this.infiniteRetryBaseDelayMs * (2 ** (state.retries - 1)),
-        );
         if (state.retryTimer) window.clearTimeout(state.retryTimer);
         state.retryTimer = window.setTimeout(() => {
             state.retryTimer = null;
             state.failed = null;
             if (this.infiniteRowsState() === state) this.loadInfiniteRows({ now: true });
-        }, delay);
+        }, this.retryDelay(state.retries));
     },
 
     // Home and End go straight to the first or the last row: smoothly when
