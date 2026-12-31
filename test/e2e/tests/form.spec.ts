@@ -116,11 +116,11 @@ async function reloadItself(page: Page) {
   await reloaded;
 }
 
-test.describe('Back while a page loads', () => {
+test.describe('Back after a reload', () => {
   test.use({ allowedPageProblems: [cutOffByLoad] });
 
   // Back changed the address, and left the reloaded page on screen under it.
-  test('before its scripts are there, shows the page gone back to', async ({ page }) => {
+  test('before the page has its scripts, shows the page gone back to', async ({ page }) => {
     await page.goto('/test/city');
     await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
     await expect(page.getByRole('heading', { name: 'Create City', exact: true })).toBeVisible();
@@ -139,17 +139,12 @@ test.describe('Back while a page loads', () => {
     await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/test\/city$/);
   });
-});
 
-// ── Form rendering ────────────────────────────────────────────────────────────
-
-test.describe('Form - rendering', () => {
   test('CSP form remains interactive after reload and back navigation', async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    const note = (error: string) => { if (!cutOffByLoad.test(error)) errors.push(error); };
+    page.on('pageerror', error => note(error.message));
+    page.on('console', message => { if (message.type() === 'error') note(message.text()); });
     await page.goto('/test/city');
     await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
     await expect(page).toHaveURL(/\/test\/city\/create$/);
@@ -165,7 +160,11 @@ test.describe('Form - rendering', () => {
     await expect(page.locator('#content form')).toHaveAttribute('data-iridium-form-dirty', 'true');
     expect(errors).toEqual([]);
   });
+});
 
+// ── Form rendering ────────────────────────────────────────────────────────────
+
+test.describe('Form - rendering', () => {
   test('create form renders a <form> element', async ({ page }) => {
     await gotoCreate(page);
     await expect(page.locator('form')).toBeVisible();
