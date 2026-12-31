@@ -54,7 +54,7 @@ func NotificationCentre() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" :class=\"positionClass\" :data-toast-stacking=\"stackingAttr\" :data-toast-active=\"hasActiveToasts\" :data-toast-position=\"position\" x-cloak><template x-for=\"(toast, index) in toasts\" :key=\"toast.id\"><li :id=\"toast.id\" x-data=\"global_toast_item\" @pointerenter=\"setToastHovered\" @pointerleave=\"clearToastHovered\" @pointerdown=\"startSwipe\" @pointermove=\"trackSwipe\" @pointerup=\"finishSwipe\" @pointercancel=\"cancelSwipe\" class=\"ir-toast-item\"><span class=\"ir-toast-content\" :role=\"announcedAs\" :data-toast-type=\"toast.type\" :data-toast-padding=\"paddingAttr\" :data-has-close=\"!!toast.dismissable\" @click.shift=\"shiftDismiss\"><template x-if=\"!toast.html\"><div class=\"ir-toast-body\"><template x-if=\"toast.type!='default'\"><div class=\"ir-toast-icon\" :data-toast-type=\"toast.type\"><template x-if=\"toast.type=='success'\"><div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" :class=\"positionClass\" :data-toast-stacking=\"stackingAttr\" :data-toast-active=\"hasActiveToasts\" :data-toast-position=\"position\" :hidden=\"steppedOut\" x-cloak><template x-for=\"(toast, index) in toasts\" :key=\"toast.id\"><li :id=\"toast.id\" x-data=\"global_toast_item\" @pointerenter=\"setToastHovered\" @pointerleave=\"clearToastHovered\" @pointerdown=\"startSwipe\" @pointermove=\"trackSwipe\" @pointerup=\"finishSwipe\" @pointercancel=\"cancelSwipe\" class=\"ir-toast-item\"><span class=\"ir-toast-content\" :role=\"announcedAs\" :data-toast-type=\"toast.type\" :data-toast-padding=\"paddingAttr\" :data-has-close=\"!!toast.dismissable\" @click.shift=\"shiftDismiss\"><template x-if=\"!toast.html\"><div class=\"ir-toast-body\"><template x-if=\"toast.type!='default'\"><div class=\"ir-toast-icon\" :data-toast-type=\"toast.type\"><template x-if=\"toast.type=='success'\"><div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -93,7 +93,7 @@ func NotificationCentre() templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "ui.example.login"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 90, Col: 130}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 91, Col: 130}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -106,7 +106,7 @@ func NotificationCentre() templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "ui.actions.reload_page"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 95, Col: 135}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 96, Col: 135}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -119,7 +119,7 @@ func NotificationCentre() templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(i18n.T(ctx, "ui.notifications.dismiss")).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 107, Col: 75}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 108, Col: 75}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 		if templ_7745c5c3_Err != nil {

@@ -184,6 +184,32 @@ test.describe('Notifications - toast rendering', () => {
     expect(await toast.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   });
 
+  // Safari on an iPhone keeps a flat strip above its toolbar, once a toast has
+  // lain there, until the toasts' container leaves the layout. It is the live
+  // region that announces the next toast, so it must also come back.
+  test('the container steps out of the layout for a frame after its last toast', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('.ir-toast-container');
+    await container.evaluate(element => {
+      (window as any).__steppedOut = 0;
+      new MutationObserver(() => {
+        if (getComputedStyle(element).display === 'none') (window as any).__steppedOut++;
+      }).observe(element, { attributes: true, attributeFilter: ['hidden'] });
+    });
+    const steppedOut = () => page.evaluate(() => (window as any).__steppedOut);
+
+    await triggerNotification(page, { type: 'success', title: 'City Saved' });
+    await waitForToast(page);
+    expect(await steppedOut()).toBe(0);
+    await page.getByRole('button', { name: 'Dismiss notification' }).click();
+    await expect(page.locator('.ir-toast-item')).toHaveCount(0);
+    await expect.poll(steppedOut).toBe(1);
+    await expect(container).not.toHaveCSS('display', 'none');
+
+    await triggerNotification(page, { type: 'success', title: 'Saved again' });
+    await expect(page.locator('.ir-toast-item')).toBeVisible();
+  });
+
   test('mobile notification exposes its close button and supports swipe dismissal', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoAndWaitForAlpine(page);
