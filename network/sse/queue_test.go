@@ -63,6 +63,7 @@ func TestMessageKeys(t *testing.T) {
 	}
 	same := [][2]string{
 		{messageKey("sync-cities", nil), messageKey("sync-cities", nil)},
+		{messageKey(NotificationsChangedEvent, nil), messageKey(NotificationsChangedEvent, nil)},
 		{messageKey(feSyncPrefixEvent, map[string]string{"prefix": "event-"}), messageKey(feSyncPrefixEvent, map[string]string{"prefix": "event-"})},
 		{messageKey("record-changed-form", record("7", "")), messageKey("record-changed-form", record("7", ""))},
 	}

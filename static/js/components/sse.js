@@ -262,6 +262,8 @@ export default () => ({
             case 'fe-sync-prefix':
             case 'fe-event-prefix':
                 tellComponents(data, liveComponents());
+                // The bell has no id of its own to be told by.
+                if (data.type === RESYNC_EVENT) this.handleSseMessage({ type: 'persisted-notifications-changed' });
                 break;
             case RECONNECT_EVENT: {
                 // Not a lost connection: open the new stream at once, with

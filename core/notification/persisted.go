@@ -275,7 +275,7 @@ func (c *persistedCentre[T]) DeleteAll(ctx context.Context, userID string) error
 // notifyChanged tells userID's open pages, through the broker of ctx's app,
 // to show the centre again.
 func (c *persistedCentre[T]) notifyChanged(ctx context.Context, userID string) {
-	sse.From(ctx).SendToUser(userID, "persisted-notifications-changed", nil)
+	sse.From(ctx).SendToUser(userID, sse.NotificationsChangedEvent, nil)
 }
 
 type centreKey struct{}
