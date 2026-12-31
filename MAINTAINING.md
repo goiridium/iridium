@@ -59,7 +59,8 @@ in a note or a test can add a rule to the shipped stylesheet. Check the CSS diff
 
 Run these before pushing. GitHub runs them again once for each merge into `main`, along with Firefox, WebKit and the
 GORM driver on Postgres (`.github/workflows/ci.yml`). Pull requests and other branches run nothing there; a run can be
-started by hand under Actions. The repository variable `IRIDIUM_CI_ENABLED` switches it all off.
+started by hand under Actions, or for a few browser specs alone, in every browser they run in:
+`gh workflow run ci.yml --ref dev -f specs="form.spec.ts"`. The repository variable `IRIDIUM_CI_ENABLED` switches it all off.
 
 ```sh
 go build ./... && go vet ./...

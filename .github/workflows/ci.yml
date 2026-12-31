@@ -3,6 +3,7 @@ name: CI
 # Runs once for each merge into main, however many commits it brings, and when
 # somebody starts it by hand (Actions > CI > Run workflow). Pull requests and
 # other branches run nothing: run the checks in MAINTAINING.md before pushing.
+# A run started by hand with specs named does only those browser specs.
 #
 # Every job is skipped unless the repository variable IRIDIUM_CI_ENABLED is
 # "true" (Settings > Secrets and variables > Actions > Variables), so a fork
@@ -20,10 +21,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      specs:
+        description: Only these browser specs, such as form.spec.ts (every check when empty)
+        default: ''
 
 # A merge that comes while the last one is still being checked replaces it.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.specs }}
   cancel-in-progress: true
 
 permissions:
@@ -36,7 +41,7 @@ env:
 jobs:
   checks:
     name: Checks
-    if: vars.IRIDIUM_CI_ENABLED == 'true'
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && !inputs.specs
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
@@ -96,7 +101,9 @@ jobs:
       - run: npx --no -- playwright install --with-deps chromium
       # Playwright's global setup builds the server, and each worker starts
       # its own copy.
-      - run: npx --no -- playwright test --project=chromium
+      - run: npx --no -- playwright test --project=chromium ${SPECS:+--pass-with-no-tests $SPECS}
+        env:
+          SPECS: ${{ inputs.specs }}
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
@@ -108,7 +115,7 @@ jobs:
 
   go:
     name: Go (Toronto, race detector)
-    if: vars.IRIDIUM_CI_ENABLED == 'true'
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && !inputs.specs
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
@@ -129,7 +136,7 @@ jobs:
 
   postgres:
     name: Postgres
-    if: vars.IRIDIUM_CI_ENABLED == 'true'
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && !inputs.specs
     runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     services:
@@ -173,7 +180,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx --no -- playwright install --with-deps firefox webkit
-      - run: npx --no -- playwright test --project=firefox --project=webkit
+      - run: npx --no -- playwright test --project=firefox --project=webkit ${SPECS:+--pass-with-no-tests $SPECS}
+        env:
+          SPECS: ${{ inputs.specs }}
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
