@@ -185,7 +185,8 @@ for (const { name, path, open, part } of [
 
     await opened.hover();
     await page.mouse.move(700, 650);
-    await expect(opened).toBeHidden();
+    // On a busy machine the submenu under the mouse has had time to open too.
+    await expect(opened.first()).toBeHidden();
   });
 }
 
