@@ -10,7 +10,7 @@ name: CI
 # runs nothing until it asks for it. IRIDIUM_CI_RUNNER picks the runner label,
 # for example "self-hosted", and IRIDIUM_CI_MAC_RUNNER that of the Mac for the
 # WebKit job. They default to ubuntu-24.04, which has 16 GB of memory in a
-# public repository and 8 GB in a private one, and to macos-15. Building the
+# public repository and 8 GB in a private one, and to macos-15-intel. Building the
 # core/form test binary takes about 7 GB. The actions run on Node 24, so a
 # self-hosted runner needs version 2.327.1 or later.
 #
@@ -194,11 +194,12 @@ jobs:
           retention-days: 14
 
   # These specs stand for Safari, so they run on a Mac: WebKit's Linux port has
-  # scrollbars, fonts and networking that no Safari has.
+  # scrollbars, fonts and networking that no Safari has. An Intel one, as GitHub
+  # runs short of the others, and gives up on a job after 15 minutes without one.
   webkit:
     name: E2E (WebKit)
     if: vars.IRIDIUM_CI_ENABLED == 'true'
-    runs-on: ${{ vars.IRIDIUM_CI_MAC_RUNNER || 'macos-15' }}
+    runs-on: ${{ vars.IRIDIUM_CI_MAC_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
