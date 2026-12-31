@@ -141,10 +141,11 @@ async function entryAt(page: Page, scrollTop: number) {
 
 // Drags the scrollbar's thumb to a share of its track, 0 the top and 1 the
 // bottom; a share past either end holds it at that end. It holds the thumb
-// there until the rows have loaded, and lets go. WebKit's overlay scrollbar
-// can't be held with the mouse, so there the drag moves the scroll position
-// over a few frames between a press and a release, as a drag of the thumb
-// does.
+// there until the rows have loaded, and lets go. The mouse does it in Chromium
+// on a Mac. WebKit's overlay scrollbar can't be held with it, and how long the
+// arrows and the thumb of another system's scrollbar are isn't known, so there
+// the drag moves the scroll position over a few frames between a press and a
+// release, as a drag of the thumb does.
 async function dragThumb(page: Page, share: number, requests: RowRequest[]) {
   const bar = await scrollArea(page).evaluate(area => {
     const rect = area.getBoundingClientRect();
@@ -156,12 +157,10 @@ async function dragThumb(page: Page, share: number, requests: RowRequest[]) {
       at: area.scrollTop / Math.max(1, area.scrollHeight - area.clientHeight),
     };
   });
-  if (bar.width > 0) {
+  if (bar.width > 0 && process.platform === 'darwin') {
     // How far the middle of the thumb is from an end of the bar it is at. The
-    // thumb of so long a result is as short as a thumb gets: about 16px on
-    // macOS. Elsewhere it is about 30px, past an arrow button as long as the
-    // bar is wide.
-    const middle = process.platform === 'darwin' ? 8 : bar.width + 15;
+    // thumb of so long a result is as short as a thumb gets: about 16px.
+    const middle = 8;
     const x = bar.x - bar.width / 2;
     const y = (at: number) => bar.top + middle + (bar.track - middle * 2) * at;
     await page.mouse.move(x, y(bar.at));
