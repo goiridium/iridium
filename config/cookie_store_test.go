@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/goiridium/iridium/config"
 )
@@ -55,5 +57,43 @@ func TestACookieStoreOpensOnlyItsOwnKeysCookies(t *testing.T) {
 	unsaved.Values["user_id"] = "7"
 	if err := unsaved.Save(saving, httptest.NewRecorder()); err == nil {
 		t.Error("a config without keys saved a cookie")
+	}
+}
+
+// The store refused any cookie more than 30 days old, so a longer SessionMaxAge
+// signed its users out on day 30.
+func TestACookieStoreKeepsACookieAsLongAsASessionLasts(t *testing.T) {
+	const day = 24 * time.Hour
+	cases := map[string]struct {
+		sessionMaxAge, age time.Duration
+		kept               bool
+	}{
+		"sessions of 90 days, on day 89": {90 * day, 89 * day, true},
+		"sessions of 90 days, on day 91": {90 * day, 91 * day, false},
+		"by default, on day 29":          {0, 29 * day, true},
+		"by default, on day 31":          {0, 31 * day, false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				cfg := withKeys(1, 2)
+				cfg.SessionMaxAge = tc.sessionMaxAge
+				request := httptest.NewRequest(http.MethodGet, "/", nil)
+				saved := httptest.NewRecorder()
+				session, _ := cfg.CookieStore().New(request, "session")
+				session.Values["user_id"] = "7"
+				if err := session.Save(request, saved); err != nil {
+					t.Fatal(err)
+				}
+
+				time.Sleep(tc.age)
+				later := httptest.NewRequest(http.MethodGet, "/", nil)
+				later.AddCookie(saved.Result().Cookies()[0])
+				opened, _ := cfg.CookieStore().New(later, "session")
+				if kept := opened.Values["user_id"] == "7"; kept != tc.kept {
+					t.Errorf("the cookie was kept: %v, want %v", kept, tc.kept)
+				}
+			})
+		})
 	}
 }
