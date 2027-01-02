@@ -31,6 +31,17 @@ async function gotoTable(page: Page, url: string) {
 
 const rows = (page: Page) => page.locator('table tbody tr[data-row-id]');
 
+// Every row's own action posts for that row, with the table's state.
+async function expectOwnActions(page: Page, label: string, state = '') {
+  const actions = await rows(page).evaluateAll(trs => trs.map(tr => ({
+    row: (tr as HTMLElement).dataset.rowId,
+    address: tr.querySelector('.ir-table-row-actions [hx-post]')?.getAttribute('hx-post'),
+  })));
+  for (const { row, address } of actions) {
+    expect(address, `${label}: row ${row}'s own action`).toMatch(new RegExp(`/actions/${row}/inspect\\?.*${state}`));
+  }
+}
+
 // The first and last rows' boxes follow the selection, and every row has its
 // own menu state.
 async function expectRowsWork(page: Page, label: string) {
@@ -63,6 +74,47 @@ async function filterRegion(page: Page, region: string) {
 
 for (const { name, url, infinite } of pages) {
   test.describe(`Row components - ${name} table`, () => {
+    // Every row's action has the same expression, so that an open page
+    // doesn't keep one for each row it has ever shown. A refresh may give one
+    // row's elements to another: the button must then act on its new row.
+    test('an action acts on its own row, however the rows change', async ({ page }) => {
+      await gotoTable(page, url);
+      await expectOwnActions(page, 'first load');
+      const expressions = await rows(page).evaluateAll(trs => trs.map(tr =>
+        tr.querySelector('.ir-table-row-actions [hx-post]')?.getAttribute(':hx-post')));
+      expect(new Set(expressions).size).toBe(1);
+
+      const sorted = page.waitForResponse(response => response.url().includes('table/data'));
+      await page.locator('[data-sort-col="Name"]').first().click();
+      await sorted;
+      await expect(rows(page).first()).toBeVisible();
+      await expect.poll(() => rows(page).first().locator('.ir-table-row-actions [hx-post]').getAttribute('hx-post')).toContain('Name');
+      await expectOwnActions(page, 'after sorting', 'sort%5BName%5D=');
+
+      const ids = () => rows(page).evaluateAll(trs => trs.map(tr => (tr as HTMLElement).dataset.rowId));
+      const before = await ids();
+      const feid = await tableId(page);
+      await filterRegion(page, 'Kamloops');
+      await expect.poll(ids).not.toEqual(before);
+      const filtered = await ids();
+      await expectOwnActions(page, 'after filtering', 'filter%5BRegion%5D=Kamloops');
+
+      // A city joins the rows, above some of them, and leaves them again.
+      const joining = before.find(id => !filtered.includes(id))!;
+      for (const region of ['Kamloops', 'Elsewhere']) {
+        const refreshed = page.waitForResponse(response => response.url().includes('table/row'));
+        const moved = await page.request.post(`/e2e/city-region?id=${joining}&region=${region}&feid=${encodeURIComponent(feid)}`);
+        expect(moved.status()).toBe(204);
+        await refreshed;
+        await expect.poll(async () => (await ids()).includes(joining)).toBe(region === 'Kamloops');
+        await expectOwnActions(page, `after a city moved to ${region}`, 'filter%5BRegion%5D=Kamloops');
+      }
+
+      const inspected = page.waitForResponse(response => response.url().includes('/inspect'));
+      await rows(page).last().getByRole('button', { name: 'Inspect' }).click();
+      expect((await inspected).headers()['x-iridium-e2e-inspected']).toBe((await ids()).at(-1));
+    });
+
     test('every row keeps its selection box and menu through loads, sorts, filters and live refreshes', async ({ page }) => {
       const alpineErrors = watchAlpineErrors(page);
       await gotoTable(page, url);

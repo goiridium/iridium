@@ -104,11 +104,16 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerSizeFn(size func(ctx *ctxtabl
 	return rgar
 }
 
+// TriggerDisabled greys out the button that opens the menu. Nothing opens the
+// menu then, a right-click (RightClickContextMenu) included, and the routes of
+// its actions refuse the request with 403, as a Disabled action's do.
 func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabled(disabled bool) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.DisabledBool, disabled)
 	return rgar
 }
 
+// TriggerDisabledFn is TriggerDisabled for each row. It is checked on every
+// request to the routes of the menu's actions as well as when the row renders.
 func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabledFn(disabled func(ctx *ctxtable.TableRowAction[T]) (bool, error)) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.DisabledBool, disabled)
 	return rgar

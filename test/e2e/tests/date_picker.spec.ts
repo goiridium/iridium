@@ -587,6 +587,103 @@ test('a filter keeps a date typed wrongly in its box, and the table as it is', a
   await expect(box).toHaveValue('28/02/2026');
 });
 
+// The table was filtered by the day it kept, and the box was empty.
+test('a kept filter shows its date when its user comes back', async ({ page }) => {
+  const rows = page.locator('table tbody tr:has(td)');
+  const box = boxOf(page, 'Founded');
+  await page.goto('/test/city/date-filter');
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(1);
+  await box.fill('28/02/2026');
+  await box.press('Tab');
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(0);
+
+  // By a plain link, without the address that carries the filter.
+  await page.goto('/test/city/date-filter');
+  await expect(box).toHaveValue('28/02/2026');
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(0);
+});
+
+// flatpickr kept its clock within the limits whatever was entered: 14:30 on the
+// last day became 09:14 without a word, and a stored time outside them changed
+// when its clock was opened and closed.
+test('a time entered past a limit stays, for the save to refuse', async ({ page }) => {
+  await gotoForm(page, '/test/city/clock-limits');
+  const calendar = openCalendar(page);
+  const elsewhere = page.locator('input[name="Name"]');
+
+  const opening = boxOf(page, 'Opening');
+  await opening.click();
+  await expect(calendar).toBeVisible();
+  await elsewhere.click();
+  await expect(calendar).toHaveCount(0);
+  await expect(opening).toHaveValue('08:05');
+
+  const closing = boxOf(page, 'Closing');
+  await closing.click();
+  await calendar.locator('.flatpickr-day[aria-label="June 15, 2026"]').click();
+  // A clock nobody has set starts within the limit.
+  await expect(closing).toHaveValue('2026-06-15 09:00');
+  await closing.click();
+  await calendar.locator('.flatpickr-hour').fill('14');
+  await calendar.locator('.flatpickr-minute').fill('30');
+  await elsewhere.click();
+  await expect(closing).toHaveValue('2026-06-15 14:30');
+  expect(await sentDates(page, 'Closing')).toEqual(['2026-06-15T14:30:00.000']);
+
+  await page.locator('form button[type="submit"]').click();
+  await expect(problemOf(page, 'Closing')).toContainText(['Must be before or equal to']);
+  await expect(closing).toHaveValue('2026-06-15 14:30');
+});
+
+// The calendar closes as the pointer leaves it. Its clock was read after that,
+// and the form had the time a third of a second after the box did.
+test('a time typed just before Save is saved', async ({ page }) => {
+  const reset = await page.request.post('/e2e/reset?inspected=2026-09-22T13:05:00Z');
+  expect(reset.status()).toBe(204);
+  await gotoForm(page, '/test/city/1/dates');
+  await boxOf(page, 'Inspected').click();
+  await openCalendar(page).locator('.flatpickr-minute').click();
+  await page.keyboard.type('47');
+  await page.mouse.move(0, 0);
+  await expect(openCalendar(page)).toHaveCount(0);
+
+  const save = page.waitForResponse(response => response.url().includes('/form/action'));
+  await page.locator('form button[type="submit"]').click();
+  expect((await save).status()).toBe(200);
+  const { inspected } = await (await page.request.get('/e2e/city?id=1')).json();
+  expect(new Date(inspected).getUTCMinutes()).toBe(47);
+});
+
+// Picking a day selects the hour. The press on it then put the cursor between
+// its digits: 14 typed there made 0149, which was read as 01.
+test('a number typed in the clock replaces the one that is pressed', async ({ page }) => {
+  await gotoForm(page, '/test/city/clock-limits');
+  await boxOf(page, 'Closing').click();
+  await openCalendar(page).locator('.flatpickr-day[aria-label="June 14, 2026"]').click();
+  const hour = openCalendar(page).locator('.flatpickr-hour');
+  await expect(hour).toBeFocused();
+  await hour.click();
+  await page.keyboard.type('14');
+  await expect(hour).toHaveValue('14');
+});
+
+// On a page left open overnight the calendar called yesterday today, and its
+// limits were those of the day before.
+test('a calendar opened the next day shows it as today, and its form is asked for again', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-06-15T23:50:00') });
+  await gotoForm(page, '/test/city/live-dates');
+  const today = openCalendar(page).locator('.flatpickr-day.today');
+  await boxOf(page, 'Founded').click();
+  await expect(today).toHaveAttribute('aria-label', 'June 15, 2026');
+  await page.keyboard.press('Escape');
+
+  await page.clock.setSystemTime(new Date('2026-06-16T00:10:00'));
+  const asked = page.waitForResponse(response => response.url().includes('/form?feid='));
+  await boxOf(page, 'Founded').click();
+  await expect(today).toHaveAttribute('aria-label', 'June 16, 2026');
+  expect((await asked).status()).toBe(200);
+});
+
 // The box was emptied, and nothing was sent.
 test('a range that is cleared is sent', async ({ page }) => {
   await gotoForm(page, '/test/city/live-range');

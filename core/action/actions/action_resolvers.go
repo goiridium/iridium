@@ -462,7 +462,12 @@ func registerConcreteResolver[RoutingContext ctxbase.CustomContext, ButtonContex
 			}
 
 			var att map[string]any
-			if url := ar.URLStr.Get(ctx); url != "" {
+			url := ar.URLStr.Get(ctx)
+			if url == "" && (ar.Registerable != nil || ar.CallbackFn != nil) && linksOnly(ctxbase.RequestContext(ctx)) {
+				// The user can't reach the route it calls.
+				ac.ButtonObj.HiddenBool = true
+			}
+			if url != "" {
 				// A link action goes to its URL: no callback, no modal form.
 				ac.ButtonObj.IsHTMLLinkBool = true
 				att = linkAttributes(url, ac.ButtonObj.DisabledBool, ar.NewTabBool.Get(ctx))

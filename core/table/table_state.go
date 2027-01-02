@@ -57,15 +57,30 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 	state = dropUnofferedFilterValues(resolvedFilters, state)
 	ctx.TableRequest = state
 
-	if persist && incomingIsExplicit && (persistedState == nil || !sameTableState(*persistedState, state)) {
-		saver := definition.SaveTableStateFn
-		if saver == nil {
+	if saver := definition.SaveTableStateFn; persist && incomingIsExplicit && saver != nil {
+		state = withoutDefaultFilters(resolvedFilters, state)
+		if persistedState != nil && sameTableState(*persistedState, state) {
 			return
 		}
 		if err := saver(&ctx.Table, feID, state); err != nil {
 			report.Failed(ctx.Request, "saving the persisted table state", err)
 		}
 	}
+}
+
+// withoutDefaultFilters leaves out each filter that has its default value. The
+// table gives it its default again when the state is loaded, which may be
+// another by then: a filter on today that the user never touched would stay on
+// the day the state was saved.
+func withoutDefaultFilters[T core.Model](resolved []filters.ITableFilter[T], state request.TableRequest) request.TableRequest {
+	defaults := make(map[string][]string, len(resolved))
+	for _, f := range resolved {
+		defaults[f.GetKey()] = filterDefaultValues(f)
+	}
+	state.Filters = slices.DeleteFunc(slices.Clone(state.Filters), func(f request.TableFilter) bool {
+		return len(f.Values) > 0 && slices.Equal(f.Values, defaults[f.Name])
+	})
+	return state
 }
 
 // lockDisabledFilters replaces the values the request (or stored state) gave

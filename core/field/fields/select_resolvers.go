@@ -360,7 +360,7 @@ func selectRemoteSearchURL[C selectContext](ctx C, s selectParts[C]) string {
 		return fallback
 	}
 	formPath, err := s.node.SlugResolver(ctx)
-	if err != nil || strings.TrimSpace(formPath) == "" {
+	if err != nil {
 		return fallback
 	}
 	// The form's search route checks the field, named by its control path,

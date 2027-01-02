@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/goiridium/iridium/config"
@@ -104,4 +105,41 @@ func TestGuardRefreshesActiveSessionsByDefault(t *testing.T) {
 	if refreshedAt(5 * time.Hour) {
 		t.Error("NoRefresh: the session was renewed")
 	}
+}
+
+// A window longer than the cookie store keeps a cookie was renewed at its own
+// halfway point, after the store had refused the cookie: someone who came
+// every day was signed out on day 30.
+func TestALongWindowIsRenewedBeforeItsCookieEnds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		account := &loginTestUser{id: "7", identifier: "ada@example.com"}
+		g := useApp(t, accounts(account), "test").RefreshWindow(90 * 24 * time.Hour).MaxLifetime(NoLifetimeLimit)
+		out := httptest.NewRecorder()
+		if err := g.SignIn(out, httptest.NewRequest(http.MethodGet, "/admin", nil), account); err != nil {
+			t.Fatal(err)
+		}
+		cookie := out.Result().Cookies()[0]
+		visit := func() bool {
+			request := httptest.NewRequest(http.MethodGet, "/admin", nil)
+			request.AddCookie(cookie)
+			if u, err := g.User(request); err != nil || u == nil {
+				return false
+			}
+			out := httptest.NewRecorder()
+			g.Refresh(out, request)
+			if renewed := out.Result().Cookies(); len(renewed) > 0 {
+				cookie = renewed[0]
+			}
+			return true
+		}
+
+		// SessionMaxAge's 8 hours first, then the window.
+		time.Sleep(5 * time.Hour)
+		for day := range 100 {
+			if !visit() {
+				t.Fatalf("signed out on day %d, after coming every day", day)
+			}
+			time.Sleep(24 * time.Hour)
+		}
+	})
 }

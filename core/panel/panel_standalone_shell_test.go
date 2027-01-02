@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PuerkitoBio/goquery"
+
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -70,6 +72,24 @@ func TestAStandalonePageHasTheNotificationStreamAndAContentArea(t *testing.T) {
 	}
 }
 
+// The dialogs that forms and actions open are a panel's, and only a table page
+// had them without one: a form that asks before it is saved did nothing. Every
+// standalone page has them, around what a reload replaces.
+func TestAStandalonePageHasTheDialogsOfAPanel(t *testing.T) {
+	base := standaloneShellPanel(t)
+	response := httptest.NewRecorder()
+	base.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/admin/feedback", nil))
+	shown, err := goquery.NewDocumentFromReader(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dialog := range []string{"#modal-content", "[data-iridium-dialog]"} {
+		if all, replaced := shown.Find(dialog).Length(), shown.Find("#content "+dialog).Length(); all != 1 || replaced != 0 {
+			t.Errorf("the page has %d of %s, %d of them in its content; want one around it", all, dialog, replaced)
+		}
+	}
+}
+
 // ctx.Reload asks the page the browser shows for its #content; a standalone
 // page answers with that content alone, not a second document inside it.
 func TestAStandalonePageAnswersAReloadWithItsContentAlone(t *testing.T) {
@@ -80,7 +100,7 @@ func TestAStandalonePageAnswersAReloadWithItsContentAlone(t *testing.T) {
 	if response.Code != http.StatusOK || !strings.Contains(body, "Your message") {
 		t.Fatalf("reload: status %d, body %q", response.Code, body)
 	}
-	for _, unwanted := range []string{"<html", `x-data="global_sse"`, `id="content"`} {
+	for _, unwanted := range []string{"<html", `x-data="global_sse"`, `id="content"`, `id="modal-content"`, "data-iridium-dialog"} {
 		if strings.Contains(strings.ToLower(body), strings.ToLower(unwanted)) {
 			t.Errorf("the reload's response has %s, so it would nest inside #content", unwanted)
 		}

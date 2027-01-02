@@ -327,6 +327,34 @@ func TestCompression_SkipsSpaCaptureWriter(t *testing.T) {
 	}
 }
 
+// A handler may send its headers before it has anything to write: a slow
+// export does, for the browser to show the download. Compression let them go
+// out without the status, and without saying that the body would be gzipped.
+func TestCompression_HeadersSentFirstDescribeTheBody(t *testing.T) {
+	expected := strings.Repeat("1,Ada,12.50\n", 200)
+	for contentType, compressed := range map[string]bool{"text/csv": true, "application/zip": false} {
+		server := httptest.NewServer(Compression(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", contentType)
+			w.WriteHeader(http.StatusAccepted)
+			w.(http.Flusher).Flush()
+			_, _ = io.WriteString(w, expected)
+		})))
+		t.Cleanup(server.Close)
+		response, err := server.Client().Get(server.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		got, err := io.ReadAll(response.Body)
+		if err != nil || string(got) != expected {
+			t.Errorf("%s: got %.60q (%v), want the body as it was written", contentType, got, err)
+		}
+		if response.StatusCode != http.StatusAccepted || response.Uncompressed != compressed {
+			t.Errorf("%s: status %d, sent compressed %v; want 202 and %v", contentType, response.StatusCode, response.Uncompressed, compressed)
+		}
+	}
+}
+
 func containsHeaderValue(values []string, expected string) bool {
 	for _, value := range values {
 		for _, part := range strings.Split(value, ",") {

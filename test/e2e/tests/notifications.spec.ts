@@ -587,6 +587,21 @@ test.describe('Notifications - toast actions', () => {
     await expect(toast).toHaveCount(0);
   });
 
+  // The answer was "404 page not found", and the toast stayed with its button.
+  test('a toast action that has expired says so and closes its toast', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    await page.evaluate(url => fetch(`${url}?title=Archived&action=mark&expired=1`, { method: 'POST' }), NOTIFY_URL);
+
+    const toast = page.locator('.ir-toast-item', { hasText: 'Archived' });
+    const button = toast.getByRole('button', { name: 'Mark' });
+    await slidIn(button);
+    const pressed = page.waitForResponse(r => r.url().includes('/actions/e2e-mark/invoke'));
+    await button.click();
+    expect((await pressed).status()).toBe(410);
+    await expect(page.locator('.ir-toast-item', { hasText: 'This button has expired.' })).toBeVisible();
+    await expect(toast).toHaveCount(0);
+  });
+
   // DOMPurify dropped the tooltip's Alpine attributes, so it never opened.
   test('a toast action shows its tooltip', async ({ page }) => {
     await gotoAndWaitForAlpine(page);

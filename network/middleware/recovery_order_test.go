@@ -83,7 +83,7 @@ func TestRecoveryDropsTheHeadersOfTheUnfinishedResponse(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("HX-Trigger", `{"notify":{"message":"Saved"}}`)
 		w.Header().Set("HX-Redirect", "/admin/orders/7")
-		w.Header().Set("Content-Disposition", `attachment; filename="orders.csv"`)
+		w.Header().Set("Content-Disposition", `inline; filename="orders.html"`)
 		_, _ = w.Write([]byte("<p>partial</p>"))
 		panic("export failed")
 	})

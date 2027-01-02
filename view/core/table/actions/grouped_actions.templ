@@ -23,13 +23,17 @@ func NewRowGroupedActions(u *tableactions.RowGroupedActionsConcrete) *RowGrouped
 
 templ (rga *RowGroupedActions) Component() {
     <div class="ir-menu">
+        // A click on a disabled button reaches the element around it, so
+        // nothing there opens the menu or runs an item by its shortcut.
         <div
             :id="menuTriggerId"
-            @click.stop="toggleAnchoredRowMenu($event)"
-            @keydown="onRowMenuTriggerKeydown($event)"
-            data-menu-position={ rga.Menu.GetPosition() }
-            data-menu-offset={ strconv.Itoa(rga.Menu.GetOffsetPx()) }
-            { viewblocks.MenuShortcutAttrs(rga.Menu.GetItemShortcuts())... }
+            if !rga.Trigger.IsDisabled() {
+                @click.stop="toggleAnchoredRowMenu($event)"
+                @keydown="onRowMenuTriggerKeydown($event)"
+                data-menu-position={ rga.Menu.GetPosition() }
+                data-menu-offset={ strconv.Itoa(rga.Menu.GetOffsetPx()) }
+                { viewblocks.MenuShortcutAttrs(rga.Menu.GetItemShortcuts())... }
+            }
         >
             @rga.trigger(ctx).Component()
         </div>

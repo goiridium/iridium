@@ -395,6 +395,27 @@ test.describe('Table - row actions menu', () => {
     expect(errors).toEqual([]);
   });
 
+  // A click on a disabled button goes to the element around it, which opened
+  // the menu. So did a right-click on the row.
+  test('stays shut while its trigger is disabled', async ({ page }) => {
+    const errors = await gotoRowMenu(page);
+    const row = page.locator('table tbody tr', { hasText: 'Jakarta' });
+    const trigger = row.getByRole('button', { name: 'Row actions' });
+    await expect(trigger).toBeDisabled();
+    const settled = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+    await trigger.scrollIntoViewIfNeeded();
+    const box = (await trigger.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await settled();
+    expect(await page.locator('.ir-table-context-menu').count(), 'menus after a click on the button').toBe(0);
+
+    await row.locator('td', { hasText: 'Jakarta' }).click({ button: 'right', position: { x: 10, y: 5 } });
+    await settled();
+    expect(await page.locator('.ir-table-context-menu').count(), 'menus after a right-click on the row').toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   // It opens beside the pointer, so a mouse on its way to it can pass over the
   // rows around. The menu closed at the first of them, and at the first move at
   // all once the row's trigger had opened it.

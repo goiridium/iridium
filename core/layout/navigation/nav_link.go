@@ -59,6 +59,12 @@ func newNavLinkWithConcrete(prefix string, navEle pages.IPanelNavElement, depth 
 		navigable = element.IsNavigable()
 	}
 	_, writtenOut := navEle.(interface{ IsFullURL() bool })
+	locked := concrete.Locked
+	if !writtenOut && pages.BehindSignIn(navEle, ctx) {
+		// Not a link, nor one of the greyed out entries: it stays only as
+		// the heading of what is beneath it.
+		navigable, locked = false, false
+	}
 	page := navigable && !writtenOut
 	navigateToFirstChild := false
 	if element, ok := navEle.(interface{ ShouldNavigateToFirstChild() bool }); ok {
@@ -100,7 +106,7 @@ func newNavLinkWithConcrete(prefix string, navEle pages.IPanelNavElement, depth 
 		Depth:                depth,
 		Visible:              concrete.Visible,
 		Navigable:            navigable,
-		Locked:               concrete.Locked,
+		Locked:               locked,
 		NavigateToFirstChild: navigateToFirstChild,
 		Page:                 page,
 		routeParams:          routeParams,

@@ -273,7 +273,9 @@ wraps its handler in `app.Middleware`.
   `TableWidget`, say), `ctx.Param("id")` is the page's record in the table's driver and the row in a row's callbacks;
   `RecordParam("building")` gives the page's record a name to read in both.
 - **Your own routes** (a download, an export): `CustomRoutes(func(mux wrapper.IMux) { mux.HandleFunc("download",
-  h) })` registers them under the page with its middleware. Check the user's permission in the handler too.
+  h) })` registers them under the page with its middleware. Check the user's permission in the handler too. A file goes
+  out as `h` writes it: do what can fail before the first write, and if it fails later, `panic(http.ErrAbortHandler)`
+  shows the user a failed download rather than a file that ends early.
 - **Header actions:** a page's `HeaderActions(Action("export")...)`; a record page's take `RecordAction`, whose
   callback gets the record. The panel's own `HeaderActions(panel.NewHeaderAction("alerts")...)` sit in the top bar
   (with `.Priority()`, above the user menu in the modern sidebar). The top bar keeps one line: on a phone, what
@@ -300,7 +302,8 @@ wraps its handler in `app.Middleware`.
 - **Middleware:** `Middleware`, `PanelMiddleware` and `AuthMiddleware` add to their tier, never replace it. List
   `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses, and panics beneath
   it, into a page linking to the panel's root; keep `middleware.Recovery` first for the rest. `StandalonePages(...)` serves pages without the panel shell (sign-in), and a page's
-  `SkipAuth()` serves it without `AuthMiddleware`.
+  `SkipAuth()` serves it without `AuthMiddleware`. The sidebar around such a page shows a guest only what else
+  skips it.
 - A page whose `Authorize` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead,
   unless it was denied as not found. `Authorize` called twice requires both, and group, resource and page checks
   stack.
@@ -316,11 +319,12 @@ wraps its handler in `app.Middleware`.
    `UpdatePasswordHash(ctx, u, hash)` to rehash old passwords at sign-in. When users sign in elsewhere (another
    framework's session, an SSO proxy), implement `guard.Guard` (`User(r)`, `LoginURL`, `Logout`) instead.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
-   customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. It keeps active users
+   customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. Only the page at `/login`
+   is open to a guest by itself: one beneath it, such as `/login/reset`, calls `SkipAuth()`. Active users stay
    signed in: each request renews the session for `SessionMaxAge` once half has passed, up to a day after sign-in
-   (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that). A request a page makes
-   by itself (a poll, a live refresh) doesn't renew it, so for a screen nobody touches raise `SessionMaxAge` and
-   `MaxLifetime`.
+   (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that). What a page asks for
+   by itself (a poll, a live refresh, its event stream) doesn't renew it, so for a screen nobody touches raise
+   `SessionMaxAge` and `MaxLifetime`.
 3. `ctx.LoginUser(identifier, password)` signs in from a form action (`ctxbase.ErrInvalidCredentials`,
    `ErrTooManyAttempts`) and `ctx.LogoutUser()` signs out, both through the guard; `sessionguard`'s
    `SignIn(w, r, u)` signs in a user the app identified itself (after sign-up). Hash passwords with
@@ -743,6 +747,9 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
   where `countBooks(ctx *ctxwidget.Widget) (string, error)` returns the query's error. Put them on a page with
   `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often shows a related table in its footer. A hidden
   widget also refuses its routes.
+- On a record page, a form widget for the page's model opens the page's record, and one for another model opens that
+  model's record with the ID at `{id}`. A form that adds a record sets `Operation("create")`. For any other record, name
+  its route value: `formwidget.New(slug, form).RecordParam("note")`.
 - `ctx.RefreshWidget("books")` renders one widget again, by the slug it was built with, from a callback of its page: an
   action, or a hook of the page's form or of a form widget. The rest of the page stays as it is, with what the user has
   entered, and a table keeps its page, sort and search. `ctx.Reload()` renders the whole page and starts every form on

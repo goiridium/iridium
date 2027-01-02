@@ -70,8 +70,14 @@ func (tr *TableRowInstance) ShouldRenderRightActionColumn() bool {
 	return tr.RenderRightActionColumn || tr.HasRightRowActions()
 }
 
+// HasOpenableMenu reports whether the row has an actions menu, and a button that
+// isn't disabled to open it with (TriggerDisabled).
+func (tr *TableRowInstance) HasOpenableMenu() bool {
+	return tr.GroupedActions != nil && !tr.GroupedActions.Trigger.IsDisabled()
+}
+
 func (tr *TableRowInstance) HasRightClickContextMenu() bool {
-	return tr.RightClickContextMenuBool && tr.GroupedActions != nil
+	return tr.RightClickContextMenuBool && tr.HasOpenableMenu()
 }
 
 func (tr *TableRowInstance) HasRowClickAction() bool {

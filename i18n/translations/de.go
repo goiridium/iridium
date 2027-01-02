@@ -141,6 +141,7 @@ var De = map[string]string{
 	"errors.notifications_load":            "Benachrichtigungen konnten nicht geladen werden",
 	"errors.notifications_count":           "Benachrichtigungen konnten nicht gezählt werden",
 	"errors.notification_not_found":        "Benachrichtigung nicht gefunden",
+	"errors.notification_action_expired":   "Diese Schaltfläche ist abgelaufen.",
 	"errors.notifications_update":          "Benachrichtigung konnte nicht aktualisiert werden",
 	"errors.page_view":                     "Seite konnte nicht angezeigt werden",
 
@@ -281,7 +282,7 @@ var De = map[string]string{
 	"ui.sse.connection_lost":            "Verbindung verloren",
 	"ui.sse.reconnect_attempt":          "Verbindung mit dem Server wird wiederhergestellt...",
 	"ui.sse.connection_failed":          "Verbindung fehlgeschlagen",
-	"ui.sse.refresh_page":               "Nach mehreren Versuchen konnte keine Verbindung hergestellt werden. Bitte laden Sie die Seite neu.",
+	"ui.sse.still_trying":               "Es wird weiter versucht, die Verbindung wiederherzustellen. Der Inhalt dieser Seite ist möglicherweise nicht mehr aktuell.",
 	"ui.version.available":              "Eine neue Version ist verfügbar",
 	"ui.version.reload":                 "Laden Sie die Seite neu, um sie zu verwenden.",
 	"ui.session.logged_out":             "Sie sind nicht mehr angemeldet",

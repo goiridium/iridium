@@ -18,8 +18,9 @@ const DefaultMaxLifetime = 24 * time.Hour
 const NoLifetimeLimit = time.Duration(-1)
 
 // RefreshWindow sets how long a refreshed session lasts while its user does
-// nothing.
-// Zero, the default, uses config SessionMaxAge.
+// nothing. Zero, the default, uses config SessionMaxAge. It lasts no longer
+// than config CookieStore keeps a cookie: 30 days, or SessionMaxAge where that
+// is longer.
 func (g *Guard) RefreshWindow(window time.Duration) *Guard {
 	g.refreshWindow = window
 	return g
@@ -42,12 +43,12 @@ func (g *Guard) NoRefresh() *Guard {
 // Refresh rolls r's session forward so that a user who keeps working is not
 // signed out; middleware.RequireUserAccount calls it for every request it
 // lets through (guard.Refresher), except those a page makes by itself, such
-// as a table's poll. A session with half or less of the refresh window left
-// is renewed for another window, but never past MaxLifetime after sign-in.
-// Renewing only past the halfway point keeps most responses free of a
-// Set-Cookie. A session that has ended is never revived. Requests that don't
-// pass through RequireUserAccount, such as an open SSE stream, don't refresh
-// the session.
+// as a table's poll or its event stream. A session with half or less of the
+// refresh window left is renewed for another window, but never past
+// MaxLifetime after sign-in. Renewing only past the halfway point keeps most
+// responses free of a Set-Cookie. A session that has ended is never revived.
+// Requests that don't pass through RequireUserAccount don't refresh the
+// session.
 func (g *Guard) Refresh(w http.ResponseWriter, r *http.Request) {
 	if g.noRefresh {
 		return
@@ -61,10 +62,12 @@ func (g *Guard) Refresh(w http.ResponseWriter, r *http.Request) {
 	if lifetime == 0 {
 		lifetime = DefaultMaxLifetime
 	}
-	session, err := cfg.CookieStore().Get(r, cfg.SessionCookieName())
+	store := cfg.CookieStore()
+	session, err := store.Get(r, cfg.SessionCookieName())
 	if err != nil {
 		return
 	}
+	window = min(window, time.Duration(store.Options.MaxAge)*time.Second)
 	now := time.Now
 	if g.now != nil {
 		now = g.now

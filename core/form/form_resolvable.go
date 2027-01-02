@@ -153,37 +153,14 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 func NewFormResolvable[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
 	RegisterFormResolver[T]()
 	formDefinition = formDefinition.Copy()
-	formName := slugPrefix
-	if !strings.HasPrefix(formName, "/") {
-		formName = "/" + formName
-	}
-
-	defaultFieldSlugResolver := routes.DefaultSlugResolver(formName)
-	defaultFormActionSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormActionRoute)
-	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormLiveRoute)
-	defaultFormDataSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormRoute)
-
 	x := &FormResolvable[T]{
 		FormResolvableBase: FormResolvableBase{
-			FEIDable:               formDefinition.FEIDable,
-			Slug:                   formName,
-			RecordParamStr:         "id",
-			FormRoute:              formName + routes2.FormRoute,
-			LiveRoute:              formName + routes2.FormLiveRoute,
-			ActionRoute:            formName + routes2.FormActionRoute,
-			FileUploadRoute:        formName + routes2.FormFileUploadRoute,
-			ActionSlugResolverFn:   defaultFormActionSlugResolver,
-			LiveSlugResolverFn:     defaultFormLiveSlugResolver,
-			FormDataSlugResolverFn: defaultFormDataSlugResolver,
+			FEIDable:       formDefinition.FEIDable,
+			RecordParamStr: "id",
 		},
 		FormDefinition: formDefinition,
 	}
-
-	// Apply the default slug resolver to all fields
-	x.FormDefinition.FieldArrResolutionMutations = append(x.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.FieldNode().SetFormRoute(defaultFieldSlugResolver)
-		return resolvable
-	})
+	x.SetSlug(slugPrefix)
 	return x
 }
 
@@ -208,27 +185,33 @@ func (cf *FormResolvable[T]) FillState(fn func(ctx *ctxform.FormSubmit[T]) error
 	return cf
 }
 
+// SetSlug puts the form's routes beneath slug.
 func (cf *FormResolvable[T]) SetSlug(slug string) {
+	fieldSlugResolver := cf.setSlug(slug)
+	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
+		resolvable.FieldNode().SetFormRoute(fieldSlugResolver)
+		return resolvable
+	})
+}
+
+// setSlug is the part of SetSlug that is the same for every model. It returns
+// the resolver of the form's own route, for its fields.
+func (cf *FormResolvableBase) setSlug(slug string) routes.SlugResolver {
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
 	}
-
-	defaultFieldSlugResolver := routes.DefaultSlugResolver(slug)
-	defaultFormActionSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormActionRoute)
-	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormLiveRoute)
-	defaultFormDataSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormRoute)
+	// The page at the panel's root has the slug "/", and net/http refuses to
+	// register "POST //form".
+	slug = strings.TrimSuffix(slug, "/")
 	cf.Slug = slug
 	cf.FormRoute = slug + routes2.FormRoute
 	cf.LiveRoute = slug + routes2.FormLiveRoute
 	cf.ActionRoute = slug + routes2.FormActionRoute
 	cf.FileUploadRoute = slug + routes2.FormFileUploadRoute
-	cf.ActionSlugResolverFn = defaultFormActionSlugResolver
-	cf.LiveSlugResolverFn = defaultFormLiveSlugResolver
-	cf.FormDataSlugResolverFn = defaultFormDataSlugResolver
-	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.FieldNode().SetFormRoute(defaultFieldSlugResolver)
-		return resolvable
-	})
+	cf.ActionSlugResolverFn = routes.DefaultSlugResolver(cf.ActionRoute)
+	cf.LiveSlugResolverFn = routes.DefaultSlugResolver(cf.LiveRoute)
+	cf.FormDataSlugResolverFn = routes.DefaultSlugResolver(cf.FormRoute)
+	return routes.DefaultSlugResolver(slug)
 }
 
 // LoadsRecordByDefault implements net.RecordLoader.

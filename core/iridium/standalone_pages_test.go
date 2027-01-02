@@ -47,6 +47,38 @@ func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 	}
 }
 
+// A sub-page of a page outside every panel answered at the root of the site,
+// without its parent's route. It is beneath its parent, where the tab links.
+func TestAPageBeneathAnExternalPageIsBeneathItsRoute(t *testing.T) {
+	cfg := keyedConfig()
+	cfg.AppEnv = config.EnvTest
+	mux := http.NewServeMux()
+	newTestApp(t, cfg).
+		RegisterStandalonePages(pages.NewCustomPanelPage("Guide", "/guide").
+			SubPages(pages.NewCustomPanelPage("Setup", "/setup").Content(templ.Raw("First steps"))).
+			NestedPages("parts", pages.NewCustomPanelPage("Spare", "/spare").Content(templ.Raw("In the box")))).
+		Initialize(mux)
+
+	get := func(path string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		return response
+	}
+	if body := get("/guide").Body.String(); !strings.Contains(body, `href="/guide/setup"`) {
+		t.Errorf("the page's tab doesn't link to /guide/setup: %s", body)
+	}
+	for path, shows := range map[string]string{"/guide/setup": "First steps", "/guide/parts/spare": "In the box"} {
+		if response := get(path); response.Code != http.StatusOK || !strings.Contains(response.Body.String(), shows) {
+			t.Errorf("GET %s: status %d, want the page that says %q", path, response.Code, shows)
+		}
+	}
+	for _, path := range []string{"/setup", "/spare"} {
+		if response := get(path); response.Code != http.StatusNotFound {
+			t.Errorf("GET %s: status %d, want 404", path, response.Code)
+		}
+	}
+}
+
 // A page outside every panel is standalone too: it has #content for its
 // reloads but no notification stream, which only panels serve, and answers
 // a reload with its content alone.

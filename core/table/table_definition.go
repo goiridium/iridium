@@ -533,6 +533,7 @@ func (rt *TableDefinition[T]) GroupedActions(a *tableactions.RowGroupedActionsRe
 		menuAction.SetDriver(rt.actionModelDriver())
 		menuAction.SetRecordParam(routes2.TableRowParam)
 		menuAction.SetSlugResolver(coreRoutes.RequestSlugResolver)
+		menuAction.SetMenuDisabled(&a.Trigger.DisabledBool)
 		rt.Actionable.PrefixedSubActionableFrom(groupedActionsRoutes, "/grouped-actions/{"+routes2.TableRowParam+"}/", menuAction.GetActionable())
 	}
 	return rt
@@ -1063,7 +1064,8 @@ func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxdriver.Table, 
 // SaveTableStateUsing saves a table's state to your own store when it differs
 // from the one LoadTableStateUsing returns, if the table persists (Persist or
 // PersistFn, which it does not turn on itself): as the user changes it, and
-// when they open a link that carries one.
+// when they open a link that carries one. A filter at its default is left out,
+// so a default that changes from day to day still applies.
 func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxdriver.Table, feID string, state request.TableRequest) error) *TableDefinition[T] {
 	rt.SaveTableStateFn = fn
 	return rt

@@ -141,6 +141,7 @@ var Fr = map[string]string{
 	"errors.notifications_load":            "Impossible de charger les notifications",
 	"errors.notifications_count":           "Impossible de compter les notifications",
 	"errors.notification_not_found":        "Notification introuvable",
+	"errors.notification_action_expired":   "Ce bouton a expiré.",
 	"errors.notifications_update":          "Impossible de mettre à jour la notification",
 	"errors.page_view":                     "Impossible d'afficher la page",
 
@@ -281,7 +282,7 @@ var Fr = map[string]string{
 	"ui.sse.connection_lost":            "Connexion perdue",
 	"ui.sse.reconnect_attempt":          "Tentative de reconnexion au serveur...",
 	"ui.sse.connection_failed":          "Échec de la connexion",
-	"ui.sse.refresh_page":               "Impossible de se reconnecter après plusieurs tentatives. Veuillez actualiser la page.",
+	"ui.sse.still_trying":               "La page continue d'essayer de se reconnecter. Ce qu'elle affiche n'est peut-être plus à jour.",
 	"ui.version.available":              "Une nouvelle version est disponible",
 	"ui.version.reload":                 "Rechargez la page pour en profiter.",
 	"ui.session.logged_out":             "Votre session n’est plus ouverte",

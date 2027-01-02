@@ -8,7 +8,9 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -145,6 +147,49 @@ func TestApplyTableRequestLifecycleLeavesTheStoreAloneWhenTheTableStaysAsItIs(t 
 			t.Errorf("%s: hooks %q and search %q, want %q and %q", c.url, calls, ctx.TableRequest.Search, c.calls, c.search)
 		}
 	}
+}
+
+// The store was given a filter on today that its user never touched as the day
+// it was, so the table went on opening on that day.
+func TestTheStoredStateLeavesAFilterAtItsDefaultToTheTable(t *testing.T) {
+	today, shown, saves := "2026-06-15", "", 0
+	var stored *request.TableRequest
+	definition := New[tableDriverContextModel](nil).
+		ID("visits").
+		Persist().
+		Filters(filters.NewTime[tableDriverContextModel]("Day").DefaultValueFn(func(*ctxdriver.Column) (string, error) {
+			return today, nil
+		})).
+		LoadTableStateUsing(func(*ctxdriver.Table, string) (*request.TableRequest, error) { return stored, nil }).
+		SaveTableStateUsing(func(_ *ctxdriver.Table, _ string, state request.TableRequest) error {
+			stored = &state
+			saves++
+			return nil
+		}).
+		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
+			shown, _ = ctx.TableRequest.FilterValue("Day")
+			return tableDriverContextTestDriver{}, nil
+		})
+	visits := NewTableResolvable("/visits", definition)
+	expect := func(step, url, day string, wantSaves int) {
+		t.Helper()
+		shown = ""
+		_ = visits.ResolveRaw(httptest.NewRecorder(), httptest.NewRequest("GET", url, nil))
+		if shown != day || saves != wantSaves || stored.Search != "ada" {
+			t.Errorf("%s: shows the day %q after %d saves, want %q after %d; the stored search is %q",
+				step, shown, saves, day, wantSaves, stored.Search)
+		}
+	}
+
+	search := "/visits/table/data?visits_search=ada&visits_filter%5BDay%5D="
+	expect("a search", search+"2026-06-15", "2026-06-15", 1)
+	expect("the same again", search+"2026-06-15", "2026-06-15", 1)
+	today = "2026-06-16"
+	expect("the next day", "/visits", "2026-06-16", 1)
+
+	expect("a day the user chose", search+"2026-06-10", "2026-06-10", 2)
+	today = "2026-06-17"
+	expect("that day, a day later", "/visits", "2026-06-10", 2)
 }
 
 func TestApplyTableRequestLifecycleLimitsSortsWhenMultiSortIsDisabled(t *testing.T) {

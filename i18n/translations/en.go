@@ -143,6 +143,7 @@ var En = map[string]string{
 	"errors.notifications_load":            "Unable to load notifications",
 	"errors.notifications_count":           "Unable to count notifications",
 	"errors.notification_not_found":        "Notification not found",
+	"errors.notification_action_expired":   "This button has expired.",
 	"errors.notifications_update":          "Unable to update notification",
 	"errors.page_view":                     "Could not view page",
 
@@ -285,7 +286,7 @@ var En = map[string]string{
 	"ui.sse.connection_lost":            "Connection lost",
 	"ui.sse.reconnect_attempt":          "Attempting to reconnect to the server...",
 	"ui.sse.connection_failed":          "Connection failed",
-	"ui.sse.refresh_page":               "Could not reconnect after multiple attempts. Please refresh the page.",
+	"ui.sse.still_trying":               "Still trying to reconnect. What this page shows may be out of date.",
 	"ui.version.available":              "A new version is available",
 	"ui.version.reload":                 "Reload to update.",
 	"ui.session.logged_out":             "You are no longer logged in",

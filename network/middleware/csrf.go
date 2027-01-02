@@ -35,6 +35,8 @@ const (
 	// csrfChangesKey names the count of the browser's changes of user, so
 	// that two guests who follow the same user don't get the same token.
 	csrfChangesKey = "ir-user-changes"
+	// csrfWrittenKey names when the cookie was written, in Unix seconds.
+	csrfWrittenKey = "ir-written"
 )
 
 // configureCSRFCookie gives the CSRF cookie the options every Iridium cookie
@@ -46,6 +48,17 @@ func configureCSRFCookie(cfg *config.IridiumConfig, session *sessions.Session, r
 		maxAge = session.Options.MaxAge
 	}
 	session.Options = cfg.CookieOptions(request, maxAge)
+}
+
+// csrfCookieAging reports whether the CSRF cookie has reached half its life,
+// and is to be written again. The browser drops it at the end of that life
+// however much it is used, and the pages still open would be left with a token
+// and a form binding that no longer work. A cookie that doesn't say when it
+// was written counts as aging.
+func csrfCookieAging(session *sessions.Session, now time.Time) bool {
+	maxAge := int64(session.Options.MaxAge)
+	written, _ := session.Values[csrfWrittenKey].(int64)
+	return maxAge > 0 && now.Unix()-written >= maxAge/2
 }
 
 // CSRF issues each browser a CSRF token and refuses a state-changing request
@@ -61,7 +74,8 @@ func configureCSRFCookie(cfg *config.IridiumConfig, session *sessions.Session, r
 // so what they left open in other tabs still saves. A state-changing request
 // made for the last user and arriving for another signed-in one is refused;
 // its response carries the new token. A guard that fails leaves the token as
-// it is.
+// it is. While the browser keeps making requests, its cookie is written again
+// before it ends, so that the pages left open keep a token that works.
 func CSRF(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cfg := config.From(r.Context())
@@ -118,7 +132,8 @@ func CSRF(next http.Handler) http.Handler {
 			session.Values[ctxkeys.FormBindingID] = uuid.New().String()
 			dirty = true
 		}
-		if dirty {
+		if now := time.Now(); dirty || csrfCookieAging(session, now) {
+			session.Values[csrfWrittenKey] = now.Unix()
 			if err := session.Save(r, w); err != nil {
 				report.Errorf(r, "CSRF: saving the token failed: %w", err)
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)

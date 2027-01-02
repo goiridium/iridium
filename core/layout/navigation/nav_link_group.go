@@ -137,7 +137,11 @@ func buildNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, 
 			// Recurse through pages and navigation-only groups at any depth.
 			subGroup := buildNavLinkGroup(prefix, sub, depth+1, ctx, subConcrete, ancestors)
 			routeParams = append(routeParams, subGroup.routeParams...)
-			subGroups = append(subGroups, subGroup)
+			// One with no link, and nothing left beneath it, is dropped here
+			// as it is at the top of the sidebar.
+			if subGroup.Link.Navigable || subGroup.Link.Locked || subGroup.HasSubLinks() {
+				subGroups = append(subGroups, subGroup)
+			}
 		}
 	}
 

@@ -351,6 +351,7 @@ func loopbackListeners(port string) ([]net.Listener, error) {
 //	description - optional description
 //	timeout     - timeout in ms (default: 30000 so Playwright has time to assert)
 //	action      - "mark" adds a button that posts to the e2e-mark action
+//	expired     - "1" makes that button one that can't be used any more
 //	user        - sends it to this user's pages instead, whichever browser
 func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
@@ -391,7 +392,11 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	if action, ok := map[string]notification.IAction{"mark": e2eMarkAction, "hint": e2eHintAction}[q.Get("action")]; ok {
 		// Resolve the button for user 1, whom every panel request is signed
 		// in as, so its token is valid when the toast's button is clicked.
-		n.Actions(notification.Invoke(action))
+		invocation := notification.Invoke(action)
+		if q.Get("expired") == "1" {
+			invocation = invocation.ValidFor(time.Nanosecond)
+		}
+		n.Actions(invocation)
 		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: "1"})))
 		ctx := ctxbase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
@@ -430,7 +435,7 @@ func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 			return ctx.GetRequest().URL.Query().Has("reveal"), nil
 		}).
 		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewAlbumResource(), resources.NewRegionPage(), resources.NewEntryResource(db)).
-		StandalonePages(resources.NewStandaloneContactPage(), example.UserLoginPage()).
+		StandalonePages(resources.NewStandaloneContactPage(), resources.NewStandaloneNotesPage(), resources.NewStandaloneNotePage(), example.UserLoginPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			// Match production panels so concurrent and queued requests are

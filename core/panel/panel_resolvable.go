@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ import (
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -123,6 +125,13 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 	topBarVisibility := a.resolveTopBarVisibility(w, r)
 
+	// The routes of the panel's actions and of its notifications are behind the
+	// sign-in: a guest on a page that skips it gets none that leads there.
+	letIn := page.LetsIn(r)
+	if !letIn {
+		r = r.WithContext(actions.LinksOnly(r.Context()))
+	}
+
 	var concreteActions, priorityActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
 		// An action that can't resolve for this request is left out.
@@ -139,11 +148,14 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		concreteMenu = a.UserMenuObj.ResolveToConcrete(&ctxpanel.PanelMenu{
 			Context: ctxbase.NewContext(r, w),
 		})
+		if !letIn && len(concreteMenu.GetMenuGroups()) == 0 {
+			concreteMenu = nil
+		}
 	}
 
 	headerComponents := GetDefaultHeaderTemplComponents(a.hideThemeSwitcher, a.hideSidebarSwitcher)
 	var persistedTrigger, persistedEntry, persistedCentre templ.Component
-	if a.persistedNotifications != nil {
+	if a.persistedNotifications != nil && letIn {
 		ctx := ctxbase.NewContext(r, w)
 		if account, ok := ctx.User(); ok {
 			count, err := a.persistedNotifications.UnreadCount(r.Context(), account.GetID())
@@ -610,21 +622,48 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 }
 
 // muxTiers returns the panel's tiers of middleware on its routes, with first
-// ahead of the panel's and the auth middleware. Each ends in the one that
-// writes a response's toasts, which goes beneath Compression.
+// ahead of the panel's and the auth middleware. Its login page's are the same,
+// on routes that mark each request ahead of any middleware that may ask for a
+// sign-in: whichever does, it lets a guest through to that page.
 func (a *Panel) muxTiers(first ...func(http.Handler) http.Handler) *wrapper.PanelMuxStack {
-	root := a.routeMux.WithMiddleware(a.middleware...).WithMiddleware(first...)
-	panel := root.WithMiddleware(a.panelMiddleware...)
-	auth := panel.WithMiddleware(a.authMiddleware...)
+	stack := a.tiers(a.routeMux, first...)
+	asked := slices.Concat(a.middleware, a.panelMiddleware, a.authMiddleware)
+	stack.Login = a.tiers(a.routeMux.WithMiddleware(markLoginPage, page.MarkOpen(letsThrough(asked))), first...)
+	return stack
+}
+
+// markLoginPage marks each request as one of the panel's login page.
+func markLoginPage(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.LoginPage, true)))
+	})
+}
+
+// tiers returns the panel's tiers on mux. One that skips middleware marks each
+// request with it, ahead of any that may show the panel around a page. Each
+// ends in the middleware that writes a response's toasts, which goes beneath
+// Compression.
+func (a *Panel) tiers(mux wrapper.IMux, first ...func(http.Handler) http.Handler) *wrapper.PanelMuxStack {
+	signIn := slices.Concat(a.panelMiddleware, a.authMiddleware)
+	tier := func(mux wrapper.IMux, middleware ...func(http.Handler) http.Handler) wrapper.IMux {
+		return mux.WithMiddleware(a.middleware...).WithMiddleware(first...).WithMiddleware(middleware...).
+			WithMiddleware(notification.InResponse)
+	}
 	return &wrapper.PanelMuxStack{
-		Root:  root.WithMiddleware(notification.InResponse),
-		Panel: panel.WithMiddleware(notification.InResponse),
-		Auth:  auth.WithMiddleware(notification.InResponse),
+		Root:  tier(mux.WithMiddleware(page.MarkOpen(letsThrough(signIn)))),
+		Panel: tier(mux.WithMiddleware(page.MarkOpen(letsThrough(a.authMiddleware))), a.panelMiddleware...),
+		Auth:  tier(mux, signIn...),
 	}
 }
 
 func (a *Panel) registerPages() {
 	a.generateStack()
+	for _, p := range a.pages {
+		// The routes of the pages beneath it start with its own.
+		if panelPage, ok := p.(pages.IPanelPage); ok {
+			panelPage.CompileRoute("")
+		}
+	}
 	// The same tiers, with every request marked as a standalone page first,
 	// so panel middleware (Spa) can tell it renders a document of its own.
 	standalone := a.muxTiers(page.MarkStandalone)
@@ -716,13 +755,19 @@ func (a *Panel) registerSSE() {
 // anonymous connection that only receives events targeted at their session or
 // user. The check runs again on the stream's request every Streams.Recheck of
 // the app's config, and a stream it no longer gives the same answer (the
-// session expired, the user lost access) asks the page to reconnect.
+// session expired, the user lost access) asks the page to reconnect. While the
+// middleware fails, as it does when the guard can't reach its database, nobody
+// can say whose stream it is: the page is told to try again later.
 func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 	chain := make([]func(http.Handler) http.Handler, 0, len(a.panelMiddleware)+len(a.authMiddleware))
 	chain = append(chain, a.panelMiddleware...)
 	chain = append(chain, a.authMiddleware...)
 
 	identify := func(r *http.Request) (*http.Request, sseIdentity) {
+		// The page opens its stream by itself, and the stream checks itself:
+		// neither keeps the session of someone who has left.
+		r = r.Clone(r.Context())
+		r.Header.Set(routes.BackgroundHeader, "true")
 		var authorized *http.Request
 		broker := sse.From(r.Context())
 		probe := tools.ChainHandlers(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
@@ -731,9 +776,10 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		// Without a broker: the cookies the middleware sets here never reach
 		// the browser, so CSRF would find the browser's new user at every
 		// check, and end its other streams each time.
-		probe.ServeHTTP(&discardResponseWriter{header: http.Header{}}, r.WithContext(sse.NewContext(r.Context(), nil)))
+		answer := &discardResponseWriter{header: http.Header{}}
+		probe.ServeHTTP(answer, r.WithContext(sse.NewContext(r.Context(), nil)))
 
-		identity := sseIdentity{authorized: authorized != nil}
+		identity := sseIdentity{authorized: authorized != nil, unknown: authorized == nil && answer.status >= http.StatusInternalServerError}
 		subject := r
 		if authorized != nil {
 			subject = authorized
@@ -752,6 +798,11 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		// check starts from a copy of the request as it arrived.
 		original := r.Clone(r.Context())
 		authorized, identity := identify(r)
+		if identity.unknown {
+			w.Header().Set("Retry-After", "5")
+			i18n.Error(r.Context(), w, "errors.sse_unavailable", http.StatusServiceUnavailable)
+			return
+		}
 
 		request := r
 		if authorized != nil {
@@ -773,21 +824,25 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 }
 
 // sseIdentity is what a stream is registered with: whether it receives the
-// panel's broadcasts, and whose messages it receives.
+// panel's broadcasts, and whose messages it receives. unknown says that the
+// middleware failed, so nobody can say.
 type sseIdentity struct {
 	authorized bool
 	userID     string
+	unknown    bool
 }
 
 // discardResponseWriter swallows whatever the auth probe writes (redirects,
-// error pages, cookies) so only the SSE stream reaches the client.
+// error pages, cookies) so only the SSE stream reaches the client. It keeps the
+// status.
 type discardResponseWriter struct {
 	header http.Header
+	status int
 }
 
 func (d *discardResponseWriter) Header() http.Header         { return d.header }
 func (d *discardResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
-func (d *discardResponseWriter) WriteHeader(int)             {}
+func (d *discardResponseWriter) WriteHeader(status int)      { d.status = status }
 
 // SSE sets the middleware of the panel's server-sent events stream (at
 // <path> + routes.SSERoute), which carries live table refreshes and

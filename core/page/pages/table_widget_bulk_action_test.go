@@ -59,8 +59,12 @@ func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
 	concrete := bulkAction.Resolve(&ctxtable.Table[widgetBulkActionModel]{
 		Context: ctxbase.NewContext(request, httptest.NewRecorder()),
 	})
-	gotPost, _ := concrete.GetButtonBlock().AttributesMap[":hx-post"].(string)
-	wantPost := `wrapServerQueryString("/admin/channeltables/0/channels/table/bulk-actions/clear")`
+	attributes := concrete.GetButtonBlock().AttributesMap
+	if attributes[":hx-post"] != "wrapServerQueryString($el.dataset.actionUrl)" {
+		t.Fatalf("the bulk action's button does not post the table's state: %q", attributes[":hx-post"])
+	}
+	gotPost, _ := attributes["data-action-url"].(string)
+	wantPost := "/admin/channeltables/0/channels/table/bulk-actions/clear"
 	if gotPost != wantPost {
 		t.Fatalf("bulk action post route = %q, want %q", gotPost, wantPost)
 	}

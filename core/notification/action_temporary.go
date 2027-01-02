@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -57,7 +58,12 @@ func encodeTemporaryAction[T any](ctx *ctxnotification.Action[T], invocation Act
 	return base64.RawURLEncoding.EncodeToString(data) + "." + base64.RawURLEncoding.EncodeToString(signature), nil
 }
 
-// decodeTemporaryAction reads a token signed with cfg's AppKey.
+// errNotificationActionExpired is a token that is as it was signed, and too
+// old to use.
+var errNotificationActionExpired = fmt.Errorf("%w: it has expired", ErrNotificationActionInvalid)
+
+// decodeTemporaryAction reads a token signed with cfg's AppKey. The claims of
+// an expired one come with errNotificationActionExpired.
 func decodeTemporaryAction(cfg *config.IridiumConfig, token string) (temporaryActionClaims, error) {
 	var claims temporaryActionClaims
 	payloadPart, signaturePart, ok := strings.Cut(token, ".")
@@ -76,8 +82,11 @@ func decodeTemporaryAction(cfg *config.IridiumConfig, token string) (temporaryAc
 	if err != nil || !hmac.Equal(signature, expected) {
 		return claims, ErrNotificationActionInvalid
 	}
-	if err := json.Unmarshal(data, &claims); err != nil || claims.ExpiresAt <= time.Now().UnixMilli() {
+	if err := json.Unmarshal(data, &claims); err != nil {
 		return claims, ErrNotificationActionInvalid
+	}
+	if claims.ExpiresAt <= time.Now().UnixMilli() {
+		return claims, errNotificationActionExpired
 	}
 	return claims, nil
 }

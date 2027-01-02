@@ -18,9 +18,9 @@ import (
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
-// renderRows renders the table with its actions registered and returns the
-// markup of each row by ID.
-func renderRows(t *testing.T, definition *table.TableDefinition[renderedTableModel]) (string, map[string]string) {
+// renderBody renders the table with its actions registered and returns its
+// markup.
+func renderBody(t *testing.T, definition *table.TableDefinition[renderedTableModel]) string {
 	t.Helper()
 	definition.Columns(columns.NewText[renderedTableModel]("Status"))
 	defaults.RegisterDefaultViews()
@@ -39,7 +39,14 @@ func renderRows(t *testing.T, definition *table.TableDefinition[renderedTableMod
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status %d, want 200", recorder.Code)
 	}
-	body := html.UnescapeString(recorder.Body.String())
+	return recorder.Body.String()
+}
+
+// renderRows renders the table with its actions registered and returns the
+// markup of each row by ID.
+func renderRows(t *testing.T, definition *table.TableDefinition[renderedTableModel]) (string, map[string]string) {
+	t.Helper()
+	body := html.UnescapeString(renderBody(t, definition))
 	rows := map[string]string{}
 	for _, part := range strings.Split(body, "<tr")[1:] {
 		for _, id := range []string{"1", "2"} {

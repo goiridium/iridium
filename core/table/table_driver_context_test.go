@@ -240,7 +240,7 @@ func TestDoubleClickCallbackUsesItsOwnRowAction(t *testing.T) {
 		t.Fatal("expected click-to-select mode to reach the resolved table and row")
 	}
 	attrs := instance.TableRowInstances[0].DoubleClickAttributes
-	postPath, ok := attrs[":hx-post"].(string)
+	postPath, ok := attrs["hx-post"].(string)
 	if !ok || !strings.Contains(postPath, "row-double-click") {
 		t.Fatalf("expected the double-click action route, got %#v", attrs)
 	}
@@ -263,11 +263,11 @@ func TestDoubleClickCallbackCanBeCombinedWithClick(t *testing.T) {
 	}
 
 	row := instance.TableRowInstances[0]
-	clickPath, ok := row.RowClickAttributes[":hx-post"].(string)
+	clickPath, ok := row.RowClickAttributes["hx-post"].(string)
 	if !ok || !strings.Contains(clickPath, "row-click") {
 		t.Fatalf("expected the single-click action route, got %#v", row.RowClickAttributes)
 	}
-	doubleClickPath, ok := row.DoubleClickAttributes[":hx-post"].(string)
+	doubleClickPath, ok := row.DoubleClickAttributes["hx-post"].(string)
 	if !ok || !strings.Contains(doubleClickPath, "row-double-click") {
 		t.Fatalf("expected the double-click action route, got %#v", row.DoubleClickAttributes)
 	}

@@ -141,6 +141,7 @@ var Ko = map[string]string{
 	"errors.notifications_load":            "알림을 불러올 수 없습니다",
 	"errors.notifications_count":           "알림 수를 확인할 수 없습니다",
 	"errors.notification_not_found":        "알림을 찾을 수 없습니다",
+	"errors.notification_action_expired":   "이 버튼은 만료되었습니다.",
 	"errors.notifications_update":          "알림을 업데이트할 수 없습니다",
 	"errors.page_view":                     "페이지를 표시할 수 없습니다",
 
@@ -281,7 +282,7 @@ var Ko = map[string]string{
 	"ui.sse.connection_lost":            "연결이 끊겼습니다",
 	"ui.sse.reconnect_attempt":          "서버에 다시 연결하는 중...",
 	"ui.sse.connection_failed":          "연결에 실패했습니다",
-	"ui.sse.refresh_page":               "페이지 새로 고침",
+	"ui.sse.still_trying":               "다시 연결을 계속 시도하고 있습니다. 이 페이지의 내용이 최신이 아닐 수 있습니다.",
 	"ui.version.available":              "새 버전이 있습니다",
 	"ui.version.reload":                 "페이지를 새로 고치면 업데이트됩니다.",
 	"ui.session.logged_out":             "더 이상 로그인되어 있지 않습니다",
