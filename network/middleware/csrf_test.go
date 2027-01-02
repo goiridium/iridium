@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/internal/apptest"
@@ -104,4 +106,38 @@ func TestCSRFMiddlewareAcceptsConcurrentRequestsWithTheSameToken(t *testing.T) {
 	if response.Code != http.StatusForbidden {
 		t.Fatalf("forged POST status = %d, want %d", response.Code, http.StatusForbidden)
 	}
+}
+
+// The CSRF cookie ended 30 days after it was written, however much the browser
+// was used. A page still open then held a token that no longer worked: a form
+// half filled in could not be saved, and one the server refreshes stopped.
+func TestTheCSRFCookieLastsAsLongAsItsBrowserIsUsed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		handler, got := csrfApp(t, &outsideGuard{})
+		b := newBrowser(t)
+		b.send(handler, http.MethodGet)
+		token, binding := b.token, got.binding
+
+		written := 0
+		for day := 1; day <= 90; day++ {
+			time.Sleep(24 * time.Hour)
+			b.token = token
+			response, _ := b.send(handler, http.MethodPost)
+			if response.Code != http.StatusOK || got.binding != binding {
+				t.Fatalf("day %d, from a page opened on day 0: status %d, form binding kept: %v", day, response.Code, got.binding == binding)
+			}
+			if findCookie(response.Result().Cookies(), apptest.Config().CSRFCookieName()) != nil {
+				written++
+			}
+		}
+		if written != 6 {
+			t.Errorf("the cookie was written %d times in 90 days, want 6: once each half of its 30", written)
+		}
+
+		time.Sleep(31 * 24 * time.Hour)
+		b.token = token
+		if response, _ := b.send(handler, http.MethodPost); response.Code != http.StatusForbidden {
+			t.Errorf("after 31 days of nothing: status %d, want %d", response.Code, http.StatusForbidden)
+		}
+	})
 }
