@@ -341,3 +341,11 @@ test('a clock without a calendar starts within its limits', () => {
     assert.deepEqual(start({ noCalendar: false, minTime: '13:00' }), [undefined, undefined]);
 });
 
+// flatpickr takes the day its script loaded for today, which a page that stays
+// open, and moves on without a reload, outlives.
+test("a calendar's today is the day it is made on, unless the app says another", async t => {
+    const before = Date.now();
+    const { fp } = await setupPicker(t, {});
+    assert.ok(fp.config.now.getTime() >= before, String(fp.config.now));
+    assert.equal((await setupPicker(t, { now: '2026-06-15' })).fp.config.now, '2026-06-15');
+});

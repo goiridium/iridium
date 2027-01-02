@@ -619,6 +619,23 @@ test('a time entered past a limit stays, for the save to refuse', async ({ page 
   await expect(closing).toHaveValue('2026-06-15 14:30');
 });
 
+// On a page left open overnight the calendar called yesterday today, and its
+// limits were those of the day before.
+test('a calendar opened the next day shows it as today, and its form is asked for again', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-06-15T23:50:00') });
+  await gotoForm(page, '/test/city/live-dates');
+  const today = openCalendar(page).locator('.flatpickr-day.today');
+  await boxOf(page, 'Founded').click();
+  await expect(today).toHaveAttribute('aria-label', 'June 15, 2026');
+  await page.keyboard.press('Escape');
+
+  await page.clock.setSystemTime(new Date('2026-06-16T00:10:00'));
+  const asked = page.waitForResponse(response => response.url().includes('/form?feid='));
+  await boxOf(page, 'Founded').click();
+  await expect(today).toHaveAttribute('aria-label', 'June 16, 2026');
+  expect((await asked).status()).toBe(200);
+});
+
 // The box was emptied, and nothing was sent.
 test('a range that is cleared is sent', async ({ page }) => {
   await gotoForm(page, '/test/city/live-range');

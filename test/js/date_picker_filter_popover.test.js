@@ -122,6 +122,43 @@ test('date picker waits for the filter focus trap before opening', () => {
     }
 });
 
+// On a page left open overnight the calendar called yesterday today, and a
+// limit of "no later than today" still refused the new day.
+test('a calendar opened on a later day turns to it, and its form is asked for again', () => {
+    const previous = { window: globalThis.window, document: globalThis.document };
+    const told = [];
+    globalThis.window = { dispatchEvent() {} };
+    globalThis.document = { body: { dispatchEvent: event => told.push([event.type, event.detail.resync]) } };
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    try {
+        const open = (now, config = {}) => {
+            const picker = date_picker();
+            const seen = [];
+            picker._config = config;
+            picker.$el = { closest: selector => selector === 'form[data-syncable]' ? { id: 'booking' } : null };
+            picker.$nextTick = callback => callback();
+            picker.fp = {
+                isOpen: false, now,
+                jumpToDate() { seen.push('turned'); },
+                open() { seen.push(this.now.toDateString()); },
+            };
+            picker.openPicker();
+            return seen;
+        };
+        const today = new Date().toDateString();
+
+        assert.deepEqual(open(new Date()), [today]);
+        assert.deepEqual(told, []);
+        assert.deepEqual(open(yesterday), ['turned', today]);
+        assert.deepEqual(told, [['sync-booking', true]]);
+        // The app's own idea of today stays.
+        assert.deepEqual(open(yesterday, { now: '2026-06-15' }), [yesterday.toDateString()]);
+    } finally {
+        Object.assign(globalThis, previous);
+    }
+});
+
 test('a picker closed before its tick stays closed', () => {
     const previousWindow = globalThis.window;
     const previousCustomEvent = globalThis.CustomEvent;

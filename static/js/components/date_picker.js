@@ -2,6 +2,7 @@ import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPop
 import { afterPress } from '../utils/after_press.js';
 import { createFieldValuePayload } from '../utils/field_values.js';
 import { loadDatePickerLocale } from '../utils/i18n.js';
+import { RESYNC_EVENT, tellComponents } from '../utils/live_components.js';
 import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter_events.js';
 
 // A date as the server writes it: a wall clock, with no zone.
@@ -337,6 +338,8 @@ export const date_picker = () => ({
         this.fp?.destroy();
         this.fp = null;
         this.fp = flatpickr(this.inputElement, {
+            // flatpickr takes the day its script loaded for today.
+            now: new Date(),
             ...pickerLimits(this._config),
             locale: this._config.locale || locale,
             defaultDate: dates,
@@ -558,11 +561,26 @@ export const date_picker = () => ({
         this.$nextTick(() => {
             if (requestId !== this.openRequestId) return;
             if (this.fp && !this.fp.isOpen) {
+                this.turnToToday();
                 this.showAllowedMonth();
                 this.fp.open();
             }
             this._pointerDistanceCloser?.start();
         });
+    },
+
+    // turnToToday brings a calendar made on an earlier day to this one, which it
+    // would show as tomorrow. A limit such as "no later than today" is from
+    // that day too, so its form is asked for again, as when its tab is shown
+    // again.
+    turnToToday() {
+        const today = new Date();
+        const { now = today } = this.fp;
+        if (this._config.now !== undefined || now.toDateString() === today.toDateString()) return;
+        this.fp.now = today;
+        this.fp.jumpToDate();
+        const form = this.$el.closest('form[data-syncable]');
+        if (form) tellComponents({ type: RESYNC_EVENT }, [form]);
     },
 
     // The calendar opens at the selected date, where no day can be picked if
