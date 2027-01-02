@@ -743,6 +743,9 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
   where `countBooks(ctx *ctxwidget.Widget) (string, error)` returns the query's error. Put them on a page with
   `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often shows a related table in its footer. A hidden
   widget also refuses its routes.
+- On a record page, a form widget for the page's model opens the page's record, and one for another model opens that
+  model's record with the ID at `{id}`. A form that adds a record sets `Operation("create")`. For any other record, name
+  its route value: `formwidget.New(slug, form).RecordParam("note")`.
 - `ctx.RefreshWidget("books")` renders one widget again, by the slug it was built with, from a callback of its page: an
   action, or a hook of the page's form or of a form widget. The rest of the page stays as it is, with what the user has
   entered, and a table keeps its page, sort and search. `ctx.Reload()` renders the whole page and starts every form on

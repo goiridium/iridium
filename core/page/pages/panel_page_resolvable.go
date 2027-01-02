@@ -238,6 +238,18 @@ func (ppr *PanelPageResolvable[PageContext]) RegisterWidgets(mux wrapper.IMux, p
 	return slugs
 }
 
+// nameWidgetRecord tells the form widgets of a record page that param names the
+// page's record, one of model.
+func nameWidgetRecord(model reflect.Type, param string, widgets []widget.IWidgetResolvable) {
+	for _, w := range widgets {
+		if form, ok := w.(interface {
+			UsePageRecord(model reflect.Type, param string)
+		}); ok {
+			form.UsePageRecord(model, param)
+		}
+	}
+}
+
 // sameWidget reports whether a and b are the same widget object.
 func sameWidget(a, b widget.IWidgetResolvable) bool {
 	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)

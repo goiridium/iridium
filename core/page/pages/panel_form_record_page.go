@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -172,12 +173,16 @@ func (ptp *PanelFormRecordPage[T]) CompileRoute(parent string) {
 	ptp.compileChildren(fullRoute)
 }
 
+// configureRecordActions tells the page's header actions, and its form widgets
+// for the page's model, which route value names the page's record.
 func (ptp *PanelFormRecordPage[T]) configureRecordActions() {
 	for _, action := range ptp.HeaderActionsArr {
 		if configurable, ok := action.(interface{ SetRecordParam(string) }); ok {
 			configurable.SetRecordParam(ptp.RecordParamStr)
 		}
 	}
+	nameWidgetRecord(reflect.TypeFor[T](), ptp.RecordParamStr, ptp.HeaderWidgetsArr)
+	nameWidgetRecord(reflect.TypeFor[T](), ptp.RecordParamStr, ptp.FooterWidgetsArr)
 }
 
 // Operation tags the form with one of the FormOperation values
