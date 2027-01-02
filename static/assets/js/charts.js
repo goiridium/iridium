@@ -1,4 +1,4 @@
-var t=Object.defineProperty,e=(e,i,s)=>((e,i,s)=>i in e?t(e,i,{enumerable:!0,configurable:!0,writable:!0,value:s}):e[i]=s)(e,"symbol"!=typeof i?i+"":i,s);import{o as i,m as s,a as n}from"./chunks/alpine_start-GeRzf8l2.js";
+var t=Object.defineProperty,e=(e,i,s)=>((e,i,s)=>i in e?t(e,i,{enumerable:!0,configurable:!0,writable:!0,value:s}):e[i]=s)(e,"symbol"!=typeof i?i+"":i,s);import{o as i}from"./chunks/htmx_events-Ds58RYzz.js";import{m as s,a as n}from"./chunks/alpine_start-Cxd1ogXa.js";
 /*!
  * @kurkle/color v0.6.6
  * https://github.com/kurkle/color#readme

@@ -1,0 +1,1 @@
+function e(e,n,t=globalThis.document){var l;const r=null==t?void 0:t.body;if(!(null==r?void 0:r.addEventListener))return()=>{};const o=e=>{e.target===t&&n(e)};return r.addEventListener(e,n),null==(l=t.addEventListener)||l.call(t,e,o),()=>{var l,a;null==(l=r.removeEventListener)||l.call(r,e,n),null==(a=t.removeEventListener)||a.call(t,e,o)}}export{e as o};
