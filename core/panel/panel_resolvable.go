@@ -658,6 +658,12 @@ func (a *Panel) tiers(mux wrapper.IMux, first ...func(http.Handler) http.Handler
 
 func (a *Panel) registerPages() {
 	a.generateStack()
+	for _, p := range a.pages {
+		// The routes of the pages beneath it start with its own.
+		if panelPage, ok := p.(pages.IPanelPage); ok {
+			panelPage.CompileRoute("")
+		}
+	}
 	// The same tiers, with every request marked as a standalone page first,
 	// so panel middleware (Spa) can tell it renders a document of its own.
 	standalone := a.muxTiers(page.MarkStandalone)

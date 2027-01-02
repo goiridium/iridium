@@ -118,12 +118,9 @@ func TestAPageBeneathTheLoginPageNeedsASession(t *testing.T) {
 			closed: []string{"/login/audit"},
 		},
 		"with a standalone login page": {
-			build: func(p *panel.Panel) {
-				p.AuthMiddleware(RequireUserAccount).
-					StandalonePages(pages.NewCustomPanelPage("Sign in", "/login").CustomRoutes(serve("/code")), reset())
-			},
-			open:   []string{"/login", "/login/code"},
-			closed: []string{"/login/reset"},
+			build:  func(p *panel.Panel) { p.AuthMiddleware(RequireUserAccount).StandalonePages(login(), reset()) },
+			open:   []string{"/login", "/login/code", "/login/help"},
+			closed: []string{"/login/audit", "/login/reset"},
 		},
 		"in PanelMiddleware": {
 			build:  func(p *panel.Panel) { p.PanelMiddleware(RequireUserAccount).PanelItems(login().SkipAuth()) },
