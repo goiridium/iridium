@@ -46,7 +46,7 @@ func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
 		scanner := bufio.NewScanner(resp.Body)
 		for scanner.Scan() {
 			line := scanner.Text()
-			// SSE comments (": ...") are heartbeats/handshake - we only want data frames.
+			// The stream opens with a comment (": ..."), and only data frames are wanted.
 			if strings.HasPrefix(line, "data: ") {
 				received <- strings.TrimPrefix(line, "data: ")
 			}
