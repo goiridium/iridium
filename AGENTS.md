@@ -561,10 +561,10 @@ Form(d).
   `Disabled`, `ReadOnly` and hidden fields refuse changes and keep their stored values. A select keeps a stored
   value that is no longer an option, shows it as "No longer available" and refuses it on save. A stored `0` shows
   as `0`, and a stored empty value stays empty: `DefaultValue` is for new records (and empty fields of a `FillModel`
-  model). A new record is stored as its form shows it, over a column's default too: under `gorm:"default:true"` a
-  switch left off is stored as `false`, so give the field `DefaultValue(true)` to start it on. An input left empty
-  gets the column's default. A text input drops the spaces around what was typed, before its rules run; `KeepSpaces()` keeps them, as a
-  password and a text area do.
+  model), and doesn't come back once the user empties the field. A new record is stored as its form shows it, over a
+  column's default too: under `gorm:"default:true"` a switch left off is stored as `false`, so give the field
+  `DefaultValue(true)` to start it on. An input left empty gets the column's default. A text input drops the spaces
+  around what was typed, before its rules run; `KeepSpaces()` keeps them, as a password and a text area do.
 - **Time fields** hold a date (midnight UTC), a date and time (`ShowTime`) or a time of day
   (`ShowTime().HideCalendar()`); see [Time](https://docs.goiridium.dev/v1/docs/forms/components/fields/time).
 - **Options**: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
