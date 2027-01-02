@@ -789,8 +789,10 @@ export default () => ({
             filters: this.filters,
             sorts: this.sortStateForCurrentMode(),
             hiddenColumns: this.hiddenColumns,
-            // The defaults the hidden columns were chosen against, so a restore
-            // can tell the user's choices from the table's defaults.
+            // The defaults the filters and the hidden columns were chosen
+            // against, so a restore can tell the user's choices from the
+            // table's defaults.
+            defaultFilters: this.defaultFilters,
             defaultHiddenColumns: this.defaultHiddenColumns,
             columnOrder: this.columnOrder,
             columnWidths: this.columnWidths,
@@ -834,9 +836,21 @@ export default () => ({
             // Empty-string / empty-array filter values are "no filter" and are
             // never restored (a prior session's stray blank text filter would
             // otherwise re-surface as a blank chip on every load).
-            const filters = cleanMap(state.filters, allowedFilters, value =>
-                (typeof value === 'string' && value !== '')
-                || (Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item !== '')));
+            const cleanFilters = value => cleanMap(value, allowedFilters, item =>
+                (typeof item === 'string' && item !== '')
+                || (Array.isArray(item) && item.length > 0 && item.every(part => typeof part === 'string' && part !== '')));
+            const filters = cleanFilters(state.filters);
+            // A filter the user left as the table set it follows the table's
+            // default now, which init gives it: "today" is another day by then.
+            // In a state saved without its defaults, so does every filter that
+            // has one.
+            const savedFilterDefaults = state.defaultFilters ? cleanFilters(state.defaultFilters) : null;
+            Object.entries(filters).forEach(([key, value]) => {
+                const untouched = savedFilterDefaults
+                    ? fieldValuesEqual(value, savedFilterDefaults[key])
+                    : Object.hasOwn(this.defaultFilters, key);
+                if (untouched) delete filters[key];
+            });
             // The server applies only the values a select or tab filter
             // offers (filterLabels lists them), so a value saved before the
             // app dropped it would show a chip over rows it doesn't filter.

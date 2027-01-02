@@ -256,6 +256,51 @@ test('a saved value for a disabled filter is not restored', () => {
     }
 });
 
+// The table saves its state on every visit, so a filter on today, which the
+// table sets and the user never touched, was restored as the day before.
+test('a saved filter the user left at its default follows the default', () => {
+    const previousStorage = globalThis.localStorage;
+    const saved = new Map();
+    globalThis.localStorage = {
+        getItem: key => saved.get(key) ?? null,
+        setItem: (key, value) => saved.set(key, String(value)),
+        removeItem: key => saved.delete(key),
+    };
+    const visit = (day, filters) => {
+        const table = createTable();
+        table.feId = 'visits';
+        table.persistLocal = true;
+        table.filterKeys = ['Day', 'Tags', 'Status'];
+        table.defaultFilters = { Day: day, Tags: ['new', day] };
+        table.filters = filters ?? {};
+        table.allToggleableColumnKeys = [];
+        return table;
+    };
+    const save = table => { saved.clear(); table.persistStateToLocalStorage(); };
+    const restoredNextDay = () => {
+        const table = visit('2026-06-16');
+        assert.equal(table.restoreStateFromLocalStorage(), true);
+        return table.filters;
+    };
+    try {
+        save(visit('2026-06-15', { Day: '2026-06-15', Tags: ['new', '2026-06-15'], Status: 'open' }));
+        assert.deepEqual(restoredNextDay(), { Status: 'open' });
+
+        // A day the user chose stays, as does one of several values.
+        save(visit('2026-06-15', { Day: '2026-06-10', Tags: ['new'], Status: 'open' }));
+        assert.deepEqual(restoredNextDay(), { Day: '2026-06-10', Tags: ['new'], Status: 'open' });
+
+        // A state saved without its defaults doesn't say who chose those.
+        saved.set(tableStateKey('visits'), JSON.stringify({
+            version: 1,
+            state: { page: 1, perPage: 10, filters: { Day: '2026-06-10', Status: 'open' } },
+        }));
+        assert.deepEqual(restoredNextDay(), { Status: 'open' });
+    } finally {
+        globalThis.localStorage = previousStorage;
+    }
+});
+
 // The table saves its state on every visit, its hidden columns included, so
 // the columns a table hid by default then were restored as the user's
 // choice: a column the app added since, hidden by default, showed for
