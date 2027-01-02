@@ -58,10 +58,11 @@ func resolveBaseField[C fieldContext](ctx C, operation, idPrefix string, node *F
 	readOnly := o.ReadOnlyBool.Get(ctx)
 	dehydrated := o.DehydratedBool.Get(ctx)
 
-	// A default is for a value that was never stored: over a stored empty one,
-	// saving any other field would write it.
+	// A default is for a value that was never stored or answered: over a stored
+	// empty one, saving any other field would write it, and over an empty answer
+	// the rules would check it while the save stores nothing.
 	var defaultValue []string
-	if !recordHasField(ctx.StoredRecord(), ctx.StatePointer(), dataPath) {
+	if !recordHasField(ctx.StoredRecord(), ctx.StatePointer(), dataPath) && !answeredEmpty(ctx.StatePointer(), dataPath) {
 		defaultValue = o.DefaultValueArr.Get(ctx)
 	}
 	currentValue, ok := lookupFieldValue(ctx.FormValues(), dataPath)
@@ -163,6 +164,14 @@ func recordHasField(record any, state *formstate.State, dataPath string) bool {
 		}
 	}
 	return true
+}
+
+// answeredEmpty reports whether the draft holds an empty answer for the field at
+// dataPath: a select, radio or colour left out of a request, or a field that was
+// cleared. The form values don't tell it from a field without an answer.
+func answeredEmpty(state *formstate.State, dataPath string) bool {
+	answer, held := state.Get(dataPath)
+	return held && answer.IsPresent() && len(answer.Values()) == 0
 }
 
 func lookupFieldValue(data url.Values, dataPath string) ([]string, bool) {
