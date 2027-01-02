@@ -328,22 +328,163 @@ test('a page first shown long after it was requested refreshes everything', () =
     });
 });
 
-test('coming back online after the retries gave up reconnects', () => {
+// withClock runs a test on a clock it moves by hand.
+function withClock(run) {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+    try {
+        run(seconds => mock.timers.tick(seconds * 1000));
+    } finally {
+        mock.timers.reset();
+    }
+}
+
+// The kinds of the toasts about the connection that are on the page. They
+// have no close button: each stays until the page takes it away.
+function connectionToasts({ toasts }) {
+    const shown = new Map();
+    for (const { type, detail } of toasts) {
+        if (type === 'notify' && detail.mustBeDismissed) shown.set(detail.id, detail.type);
+        if (type === 'toast-burn') shown.delete(detail.id);
+    }
+    return [...shown.values()];
+}
+
+// The server was away for two minutes, for an update. Every open page had
+// given up after a minute and a half, and its live table stood still from then
+// on, until someone reloaded it.
+test('a page goes on trying to reconnect until the server is back', () => {
     const env = sseEnvironment({ syncable: ['table-cities'] });
-    withSseEnvironment(env, component => {
+    withClock(pass => withSseEnvironment(env, component => {
         component.init();
-        component.reconnectAttempts = component.maxReconnectAttempts;
+        env.sources[0].onopen();
         env.sources[0].onerror();
-        assert.equal(env.sources.length, 1, 'no more retries');
-        const finalToast = env.toasts.at(-1).detail.id;
-        assert.ok(finalToast);
+        assert.deepEqual(connectionToasts(env), ['warning']);
+
+        // The waits grow to half a minute, and stay there for hours.
+        for (const [index, wait] of [1, 2, 4, 8, 16, ...Array(400).fill(30)].entries()) {
+            pass(wait - 0.001);
+            assert.equal(env.sources.length, index + 1, `try ${index + 1} waits ${wait} s`);
+            pass(0.001);
+            assert.equal(env.sources.length, index + 2, `try ${index + 1} comes after ${wait} s`);
+            env.sources.at(-1).onerror();
+            assert.deepEqual(connectionToasts(env), [index < 6 ? 'warning' : 'error']);
+        }
+
+        pass(30);
+        env.sources.at(-1).onopen();
+        assert.deepEqual(connectionToasts(env), [], 'the warning goes');
+        assert.equal(env.toasts.at(-1).detail.type, 'success', 'and the page says it is back');
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL], 'what it shows is refreshed');
+    }));
+});
+
+// "Connection failed", a look at another tab, and the server still away: the
+// page warned afresh beside the first toast, which then never left.
+test('one toast at a time says how the connection is doing', () => {
+    const env = sseEnvironment();
+    withClock(pass => withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        env.sources[0].onerror();
+        for (const wait of [1, 2, 4, 8, 16, 30, 30]) {
+            pass(wait);
+            env.sources.at(-1).onerror();
+        }
+        assert.deepEqual(connectionToasts(env), ['error']);
+
+        env.documentRef.visibilityState = 'hidden';
+        env.documentListeners.get('visibilitychange')();
+        env.documentRef.visibilityState = 'visible';
+        env.documentListeners.get('visibilitychange')();
+        env.sources.at(-1).onerror();
+        assert.deepEqual(connectionToasts(env), ['warning']);
+
+        pass(1);
+        env.sources.at(-1).onopen();
+        assert.deepEqual(connectionToasts(env), []);
+    }));
+});
+
+const heartbeat = { data: JSON.stringify({ type: 'iridium-heartbeat', payload: null }) };
+
+// A VPN or a proxy that forgets a connection doesn't close it. The browser
+// still had the stream open, and the page waited on it for good.
+test('a stream that has gone silent is opened again, and the page catches up', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withClock(pass => withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        pass(74);
+        assert.equal(env.sources.length, 1);
+        pass(1);
+        assert.equal(env.sources[0].closed, true);
+        assert.equal(env.sources.length, 2, 'a new stream, at once');
+        env.sources[1].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities', BELL], 'what the page shows is refreshed');
+        assert.deepEqual(env.toasts, [], 'nobody is told of a connection that is back already');
+    }));
+});
+
+test('a stream with nothing to say but its heartbeat stays open', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withClock(pass => withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        for (let beats = 0; beats < 100; beats++) {
+            pass(30);
+            env.sources[0].onmessage(heartbeat);
+        }
+        assert.equal(env.sources.length, 1);
+        assert.deepEqual(env.dispatched, [], 'the page has nothing to do for a heartbeat');
+    }));
+});
+
+// Nothing answers at all: the server's machine has lost its power, say. A
+// browser waits for minutes, and the page with it.
+test('a stream that does not open is a lost connection', () => {
+    const env = sseEnvironment();
+    withClock(pass => withSseEnvironment(env, component => {
+        component.init();
+        pass(30);
+        assert.equal(env.sources[0].closed, true);
+        assert.deepEqual(connectionToasts(env), ['warning']);
+        pass(1);
+        assert.equal(env.sources.length, 2, 'it tries again, as after any other failure');
+    }));
+});
+
+test('a page without its stream because its tab is hidden waits for the tab', () => {
+    const env = sseEnvironment();
+    withClock(pass => withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        env.documentRef.visibilityState = 'hidden';
+        env.documentListeners.get('visibilitychange')();
+        pass(3600);
+        assert.equal(env.sources.length, 1);
+        assert.deepEqual(env.toasts, []);
+    }));
+});
+
+test('coming back online tries again at once', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withClock(pass => withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onerror();
+        for (const wait of [1, 2, 4, 8, 16, 30, 30]) {
+            pass(wait);
+            env.sources.at(-1).onerror();
+        }
+        const tries = env.sources.length;
 
         env.windowListeners.get('online')();
-        assert.equal(env.sources.length, 2);
-        env.sources[1].onopen();
-        assert.ok(env.toasts.some(event => event.type === 'toast-burn' && event.detail.id === finalToast));
+        assert.equal(env.sources.length, tries + 1);
+        env.sources.at(-1).onopen();
+        assert.deepEqual(connectionToasts(env), []);
         assert.deepEqual(env.dispatched, ['sync-table-cities', BELL]);
-    });
+        pass(60);
+        assert.equal(env.sources.length, tries + 1, 'the try it was waiting for is off');
+    }));
 });
 
 test('a resync message refreshes every live component on the page', () => {
@@ -441,10 +582,11 @@ test('with connection notifications off, a dropped stream reconnects without toa
         env.sources[1].onopen();
         assert.deepEqual(env.dispatched, ['sync-table-cities', BELL], 'what the page shows is refreshed');
 
-        // Retries that give up show no "Connection failed" either.
-        component.reconnectAttempts = component.maxReconnectAttempts;
-        env.sources[1].onerror();
-        assert.equal(env.sources.length, 2, 'no more retries');
+        // Nor is there a "Connection failed" when it stays away.
+        for (let tries = 0; tries < 10; tries++) {
+            env.sources.at(-1).onerror();
+            component.connect();
+        }
         assert.deepEqual(env.toasts.filter(e => e.type === 'notify'), [], 'no connection toasts');
     });
 });

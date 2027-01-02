@@ -113,6 +113,18 @@ const ReconnectEvent = "iridium-reconnect"
 
 var reconnectMessage = `{"type":"` + ReconnectEvent + `","payload":null}`
 
+// HeartbeatEvent is what a stream says every heartbeatInterval. A connection
+// can die without being closed (a proxy or a VPN that forgets it), and a
+// browser goes on showing it as open: a page that hears nothing for longer
+// opens its stream again.
+const HeartbeatEvent = "iridium-heartbeat"
+
+var heartbeatMessage = `{"type":"` + HeartbeatEvent + `","payload":null}`
+
+// heartbeatInterval leaves room for two heartbeats and a half in the silence
+// the browser waits out (sse.js).
+var heartbeatInterval = 30 * time.Second
+
 type recheckKey struct{}
 
 // WithRecheck gives the stream for r a check to run every Streams.Recheck of
@@ -401,7 +413,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	heartbeat := time.NewTicker(30 * time.Second)
+	heartbeat := time.NewTicker(heartbeatInterval)
 	defer heartbeat.Stop()
 
 	var recheckTick <-chan time.Time
@@ -439,8 +451,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-heartbeat.C:
-			// Send a keepalive message
-			fmt.Fprintf(w, ": keepalive\n\n")
+			fmt.Fprintf(w, "data: %s\n\n", heartbeatMessage)
 			flusher.Flush()
 		case <-queue.ready:
 			messages := queue.take()

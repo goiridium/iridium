@@ -288,8 +288,9 @@ type IridiumConfig struct {
 
 	// HideConnectionNotifications stops the browser showing toasts about the
 	// page's live-update stream: "Connection lost" when it drops, "Connection
-	// restored" when it comes back and "Connection failed" when it gives up.
-	// The stream still reconnects and catches up the same way. Turn it on
+	// failed" when it has stayed away for a minute and a half, and "Connection
+	// restored" when it comes back. The page goes on trying for as long as it
+	// takes, and catches up, with the toasts or without them. Turn it on
 	// where drops are expected and short, such as an app in a phone's web
 	// view, whose server pauses each time the app goes to the background.
 	HideConnectionNotifications bool

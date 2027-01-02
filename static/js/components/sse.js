@@ -8,6 +8,17 @@ import { toastMarkup } from '../utils/toast_markup.js';
 // browser has another user.
 export const RECONNECT_EVENT = 'iridium-reconnect';
 
+// The server says this every half minute, so that a page can tell a stream with
+// nothing to say from one whose connection has died.
+const HEARTBEAT_EVENT = 'iridium-heartbeat';
+
+// A stream silent for this long is dead, though the browser has it open: a
+// proxy or a VPN can forget a connection without closing it.
+const SILENCE_LIMIT_MS = 75000;
+
+// A stream that hasn't opened by now isn't going to.
+const OPENING_LIMIT_MS = 30000;
+
 // Asked to reconnect again within this time, a page waits it out. Two pages
 // whose panels have different users would otherwise keep each other
 // reconnecting: the requests one catches up with change the browser's user
@@ -36,6 +47,7 @@ export default () => ({
     endpoint: '/events',
     source: null,
     reconnectTimeout: null,
+    silenceTimeout: null,
     startupTimeout: null,
     startupIdleCallback: null,
     pageLoadHandler: null,
@@ -43,8 +55,8 @@ export default () => ({
     pageShowHandler: null,
     destroyed: false,
     connected: false,
-    networkFailureToastId: null,
-    finalFailureToastId: null,
+    // The toast that says how the connection is doing, while there is one.
+    connectionToastId: null,
     // Streams are closed while the tab is hidden: over HTTP/1.1 a browser
     // allows six connections per site, and each open tab's stream holds one.
     pausedWhileHidden: false,
@@ -61,7 +73,9 @@ export default () => ({
 
     // Backoff State
     reconnectAttempts: 0,
-    maxReconnectAttempts: 7,
+    // After this many in vain the page says the connection failed. It goes on
+    // trying, every maxDelay.
+    attemptsBeforeFailure: 7,
     baseDelay: 1000,
     maxDelay: 30000,
 
@@ -111,7 +125,7 @@ export default () => ({
         this.pausedWhileHidden = true;
     },
 
-    // After the retries gave up, coming back online tries again.
+    // Coming back online tries again at once.
     handleOnline() {
         if (this.destroyed || this.connected || this.source?.readyState === 0) return;
         if (isHidden()) {
@@ -165,32 +179,23 @@ export default () => ({
     },
 
     connect() {
-        if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
-        if (this.source) this.disconnect();
+        this.disconnect();
 
         const source = new EventSource(this.streamURL());
         this.source = source;
+        this.expectSignWithin(OPENING_LIMIT_MS);
 
         this.source.onopen = () => {
-            if (this.finalFailureToastId) {
-                window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.finalFailureToastId } }));
-                this.finalFailureToastId = null;
-            }
-            // Retries stopped while the tab was hidden: the warning goes quietly.
-            if (this.reconnectAttempts === 0 && this.networkFailureToastId) {
-                window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.networkFailureToastId } }));
-                this.networkFailureToastId = null;
-            }
+            this.expectSignWithin(SILENCE_LIMIT_MS);
+            this.burnConnectionToast();
             // Events sent while the stream was down are gone: catch up.
             if (this.reconnectAttempts > 0 || this.resyncOnOpen) {
                 this.resyncOnOpen = false;
                 this.handleSseMessage({ type: RESYNC_EVENT });
             }
-            // Send a successful reconnection message if we've been attempting, not on boot.
+            // Send a successful reconnection message if we've been attempting,
+            // not on boot, nor when the retries stopped while the tab was hidden.
             if (this.reconnectAttempts > 0) {
-                if (this.networkFailureToastId) {
-                    window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.networkFailureToastId } }));
-                }
                 this.notifyUser({
                     type: 'success',
                     message: t('ui.sse.connection_restored'),
@@ -204,52 +209,70 @@ export default () => ({
         };
 
         this.source.onmessage = (event) => {
+            this.expectSignWithin(SILENCE_LIMIT_MS);
             try {
                 const data = JSON.parse(event.data);
                 if (!data.type) throw new Error('Missing type');
+                if (data.type === HEARTBEAT_EVENT) return;
                 this.handleSseMessage(data, streamMarkup(event, source, data));
             } catch (e) {
             }
         };
 
-        this.source.onerror = (err) => {
-            this.connected = false;
-            this.source.close();
-            this.reconnectAttempts++;
+        this.source.onerror = () => this.retryLater();
+    },
 
-            if (this.reconnectAttempts <= this.maxReconnectAttempts) {
-                const delay = Math.min(this.baseDelay * Math.pow(2, this.reconnectAttempts - 1), this.maxDelay);
+    // expectSignWithin waits for the stream's next sign of life, and no longer
+    // than this.
+    expectSignWithin(limit) {
+        clearTimeout(this.silenceTimeout);
+        this.silenceTimeout = setTimeout(() => this.handleSilence(), limit);
+    },
 
-                // Notify user on the FIRST failure
-                if (this.reconnectAttempts === 1) {
-                    this.networkFailureToastId = 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2);
-                    this.notifyUser({
-                        id: this.networkFailureToastId,
-                        type: 'warning',
-                        message: t('ui.sse.connection_lost'),
-                        description: t('ui.sse.reconnect_attempt'),
-                        dismissable: false,    // Hide the 'X' button
-                        mustBeDismissed: true,
-                    });
-                }
+    handleSilence() {
+        if (!this.connected) {
+            this.retryLater();
+            return;
+        }
+        // The server may be well, and only this connection dead. Nobody is
+        // told unless a new one fails too.
+        this.resyncOnOpen = true;
+        this.connect();
+    },
 
-                this.reconnectTimeout = setTimeout(() => this.connect(), delay);
-            } else {
-                // Final Failure
-                if (this.networkFailureToastId) {
-                    window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.networkFailureToastId } }));
-                }
-                this.finalFailureToastId = 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2);
-                this.notifyUser({
-                    id: this.finalFailureToastId,
-                    type: 'error',
-                    message: t('ui.sse.connection_failed'),
-                    description: t('ui.sse.refresh_page'),
-                    dismissable: false,
-                    mustBeDismissed: true,
-                });
-            }
-        };
+    // retryLater tries again after a stream that dropped or didn't open: soon
+    // at first, then every maxDelay for as long as the page is in view.
+    retryLater() {
+        this.disconnect();
+        this.reconnectAttempts++;
+        if (this.reconnectAttempts === 1) {
+            this.showConnectionToast('warning', t('ui.sse.connection_lost'), t('ui.sse.reconnect_attempt'));
+        } else if (this.reconnectAttempts === this.attemptsBeforeFailure + 1) {
+            this.showConnectionToast('error', t('ui.sse.connection_failed'), t('ui.sse.refresh_page'));
+        }
+        const delay = Math.min(this.baseDelay * Math.pow(2, this.reconnectAttempts - 1), this.maxDelay);
+        this.reconnectTimeout = setTimeout(() => this.connect(), delay);
+    },
+
+    // showConnectionToast says how the connection is doing, in place of what
+    // the page said before. The toast stays until the stream is back.
+    showConnectionToast(type, message, description) {
+        this.burnConnectionToast();
+        this.connectionToastId = 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+        this.notifyUser({
+            id: this.connectionToastId,
+            type,
+            message,
+            description,
+            dismissable: false,    // Hide the 'X' button
+            mustBeDismissed: true,
+        });
+    },
+
+    burnConnectionToast() {
+        if (!this.connectionToastId) return;
+        window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.connectionToastId } }));
+        this.connectionToastId = null;
     },
 
     // markup is the token for a toast's HTML. Without one the toast gets the
@@ -315,7 +338,8 @@ export default () => ({
     },
 
     disconnect() {
-        if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
+        clearTimeout(this.reconnectTimeout);
+        clearTimeout(this.silenceTimeout);
         if (this.source) {
             this.source.close();
             this.source = null;
