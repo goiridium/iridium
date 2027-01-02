@@ -4,6 +4,9 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // The heartbeat was a comment in the stream, which a browser keeps to itself:
@@ -13,6 +16,9 @@ func TestAQuietStreamSaysWhatItsPageCanHear(t *testing.T) {
 	previous := heartbeatInterval
 	t.Cleanup(func() { heartbeatInterval = previous })
 	heartbeatInterval = 10 * time.Millisecond
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(apptest.Keyed(config.New()))
 
 	broker := NewBroker().Start()
 	server := httptest.NewServer(broker)
