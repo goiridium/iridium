@@ -399,6 +399,10 @@ export const date_picker = () => ({
                 if (this.setsClock(event)) this.holdClock(false);
             }, true);
         }
+        // flatpickr selects a pressed number of its clock, for typing to
+        // replace it. One that was selected already got the cursor instead as
+        // the press ended, and 14 typed into 09 made 0149.
+        fp.timeContainer?.addEventListener('mouseup', event => event.preventDefault());
 
         const given = [].concat(dates ?? []);
         this.holdClock(given.length === 0);

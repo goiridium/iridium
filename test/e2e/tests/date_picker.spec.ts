@@ -652,6 +652,19 @@ test('a time typed just before Save is saved', async ({ page }) => {
   expect(new Date(inspected).getUTCMinutes()).toBe(47);
 });
 
+// Picking a day selects the hour. The press on it then put the cursor between
+// its digits: 14 typed there made 0149, which was read as 01.
+test('a number typed in the clock replaces the one that is pressed', async ({ page }) => {
+  await gotoForm(page, '/test/city/clock-limits');
+  await boxOf(page, 'Closing').click();
+  await openCalendar(page).locator('.flatpickr-day[aria-label="June 14, 2026"]').click();
+  const hour = openCalendar(page).locator('.flatpickr-hour');
+  await expect(hour).toBeFocused();
+  await hour.click();
+  await page.keyboard.type('14');
+  await expect(hour).toHaveValue('14');
+});
+
 // On a page left open overnight the calendar called yesterday today, and its
 // limits were those of the day before.
 test('a calendar opened the next day shows it as today, and its form is asked for again', async ({ page }) => {
