@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -61,18 +62,16 @@ type TableResolvable[M core.Model] struct {
 func NewTableResolvable[M core.Model](prefixSlug string, tableDefinition *TableDefinition[M]) *TableResolvable[M] {
 	RegisterTableResolvers[M]()
 	assertModelHasID[M]()
-	return &TableResolvable[M]{
-		TableDefinition:  tableDefinition,
-		RootSlug:         prefixSlug,
-		TableSlug:        prefixSlug + "/table",
-		DataSlug:         prefixSlug + "/table/data",
-		RowSlug:          prefixSlug + "/table/row",
-		SelectionSlug:    prefixSlug + "/table/selection",
-		InlineUpdateSlug: prefixSlug + inlineUpdateRoute,
-	}
+	rt := &TableResolvable[M]{TableDefinition: tableDefinition}
+	rt.SetSlug(prefixSlug)
+	return rt
 }
 
+// SetSlug puts the table's routes beneath slug.
 func (rt *TableResolvable[M]) SetSlug(slug string) {
+	// The page at the panel's root has the slug "/", and net/http redirects a
+	// request for "//table".
+	slug = strings.TrimSuffix(slug, "/")
 	rt.RootSlug = slug
 	rt.TableSlug = slug + "/table"
 	rt.DataSlug = slug + "/table/data"
