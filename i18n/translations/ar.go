@@ -281,7 +281,7 @@ var Ar = map[string]string{
 	"ui.sse.connection_lost":            "انقطع الاتصال",
 	"ui.sse.reconnect_attempt":          "جارٍ محاولة إعادة الاتصال بالخادم...",
 	"ui.sse.connection_failed":          "فشل الاتصال",
-	"ui.sse.refresh_page":               "تعذرت إعادة الاتصال بعد عدة محاولات. يرجى تحديث الصفحة.",
+	"ui.sse.still_trying":               "لا تزال الصفحة تحاول إعادة الاتصال. قد لا يكون ما تعرضه محدَّثًا.",
 	"ui.version.available":              "يتوفر إصدار جديد",
 	"ui.version.reload":                 "أعد تحميل الصفحة للتحديث.",
 	"ui.session.logged_out":             "لم تعد جلستك مفتوحة",

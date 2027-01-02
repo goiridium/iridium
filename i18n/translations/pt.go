@@ -281,7 +281,7 @@ var Pt = map[string]string{
 	"ui.sse.connection_lost":            "Conexão perdida",
 	"ui.sse.reconnect_attempt":          "Tentando reconectar ao servidor...",
 	"ui.sse.connection_failed":          "Falha na conexão",
-	"ui.sse.refresh_page":               "Não foi possível reconectar após várias tentativas. Atualize a página.",
+	"ui.sse.still_trying":               "A página continua tentando se reconectar. O que ela mostra pode estar desatualizado.",
 	"ui.version.available":              "Uma nova versão está disponível",
 	"ui.version.reload":                 "Recarregue a página para atualizar.",
 	"ui.session.logged_out":             "Sua sessão não está mais aberta",

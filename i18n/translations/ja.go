@@ -281,7 +281,7 @@ var Ja = map[string]string{
 	"ui.sse.connection_lost":            "接続が失われました",
 	"ui.sse.reconnect_attempt":          "サーバーへの再接続を試みています...",
 	"ui.sse.connection_failed":          "接続に失敗しました",
-	"ui.sse.refresh_page":               "何度も再試行しましたが接続できませんでした。ページを更新してください。",
+	"ui.sse.still_trying":               "引き続き再接続を試みています。このページの内容は最新ではない可能性があります。",
 	"ui.version.available":              "新しいバージョンがあります",
 	"ui.version.reload":                 "ページを再読み込みすると更新されます。",
 	"ui.session.logged_out":             "ログイン状態ではなくなりました",

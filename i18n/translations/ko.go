@@ -281,7 +281,7 @@ var Ko = map[string]string{
 	"ui.sse.connection_lost":            "연결이 끊겼습니다",
 	"ui.sse.reconnect_attempt":          "서버에 다시 연결하는 중...",
 	"ui.sse.connection_failed":          "연결에 실패했습니다",
-	"ui.sse.refresh_page":               "페이지 새로 고침",
+	"ui.sse.still_trying":               "다시 연결을 계속 시도하고 있습니다. 이 페이지의 내용이 최신이 아닐 수 있습니다.",
 	"ui.version.available":              "새 버전이 있습니다",
 	"ui.version.reload":                 "페이지를 새로 고치면 업데이트됩니다.",
 	"ui.session.logged_out":             "더 이상 로그인되어 있지 않습니다",

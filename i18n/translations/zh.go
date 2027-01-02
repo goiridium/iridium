@@ -281,7 +281,7 @@ var Zh = map[string]string{
 	"ui.sse.connection_lost":            "连接已断开",
 	"ui.sse.reconnect_attempt":          "正在尝试重新连接服务器...",
 	"ui.sse.connection_failed":          "连接失败",
-	"ui.sse.refresh_page":               "刷新页面",
+	"ui.sse.still_trying":               "仍在尝试重新连接。此页面显示的内容可能不是最新的。",
 	"ui.version.available":              "有新版本可用",
 	"ui.version.reload":                 "重新加载页面即可更新。",
 	"ui.session.logged_out":             "您已不再处于登录状态",

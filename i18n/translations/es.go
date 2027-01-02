@@ -281,7 +281,7 @@ var Es = map[string]string{
 	"ui.sse.connection_lost":            "Conexión perdida",
 	"ui.sse.reconnect_attempt":          "Intentando reconectar con el servidor...",
 	"ui.sse.connection_failed":          "Error de conexión",
-	"ui.sse.refresh_page":               "No se pudo reconectar después de varios intentos. Actualice la página.",
+	"ui.sse.still_trying":               "La página sigue intentando reconectarse. Es posible que lo que muestra no esté actualizado.",
 	"ui.version.available":              "Hay una nueva versión disponible",
 	"ui.version.reload":                 "Vuelva a cargar la página para actualizarla.",
 	"ui.session.logged_out":             "Su sesión ya no está abierta",

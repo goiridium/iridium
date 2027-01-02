@@ -369,6 +369,10 @@ test('a page goes on trying to reconnect until the server is back', () => {
             env.sources.at(-1).onerror();
             assert.deepEqual(connectionToasts(env), [index < 6 ? 'warning' : 'error']);
         }
+        // Not "Please refresh the page": while the server is away, that swaps
+        // the page for the browser's error page, which stays.
+        const failed = env.toasts.filter(({ type, detail }) => type === 'notify' && detail.type === 'error');
+        assert.deepEqual(failed.map(({ detail }) => detail.description), ['ui.sse.still_trying']);
 
         pass(30);
         env.sources.at(-1).onopen();

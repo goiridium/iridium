@@ -248,7 +248,7 @@ export default () => ({
         if (this.reconnectAttempts === 1) {
             this.showConnectionToast('warning', t('ui.sse.connection_lost'), t('ui.sse.reconnect_attempt'));
         } else if (this.reconnectAttempts === this.attemptsBeforeFailure + 1) {
-            this.showConnectionToast('error', t('ui.sse.connection_failed'), t('ui.sse.refresh_page'));
+            this.showConnectionToast('error', t('ui.sse.connection_failed'), t('ui.sse.still_trying'));
         }
         const delay = Math.min(this.baseDelay * Math.pow(2, this.reconnectAttempts - 1), this.maxDelay);
         this.reconnectTimeout = setTimeout(() => this.connect(), delay);
