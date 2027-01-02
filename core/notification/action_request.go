@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/goiridium/iridium/core/context/ctxbase"
@@ -11,7 +12,8 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 	base := ctxbase.NewContext(r, w)
 	if token := r.URL.Query().Get("token"); token != "" {
 		claims, err := decodeTemporaryAction(base.Config(), token)
-		if err != nil || claims.Key != key {
+		expired := errors.Is(err, errNotificationActionExpired)
+		if (err != nil && !expired) || claims.Key != key {
 			return nil, ErrNotificationActionInvalid
 		}
 		account, _ := base.User()
@@ -21,6 +23,11 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 			}
 		} else if !claims.sentToSession(base.AnonSession()) {
 			return nil, ErrNotificationActionNotFound
+		}
+		if expired {
+			// Nothing in the toast can be used any more.
+			base.Trigger("toast-burn", map[string]string{"id": claims.ToastID})
+			return nil, err
 		}
 		payload, err := decodeActionPayload[T](claims.Payload)
 		if err != nil {

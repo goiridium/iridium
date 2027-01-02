@@ -44,8 +44,17 @@ func confirmationText(message string, contexts []stdcontext.Context) string {
 // reads.
 func TableRowActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, confirmationMsgTitle string, panelPath string, contexts ...stdcontext.Context) map[string]any {
 	attr := ActionAttributes(slug, requiresConfirmation, confirmationMsg, confirmationMsgTitle, panelPath, contexts...)
-	attr[":hx-post"] = "wrapServerQueryString(\"" + panelPath + slug + "\")"
+	postWithTableState(attr, panelPath+slug)
 	return attr
+}
+
+// postWithTableState makes a button in a table post to url with the table's
+// current state. The address stands beside the expression, which is then the
+// same for every row: Alpine compiles each expression it meets and keeps it
+// for as long as the page is open, and a live table goes on getting new rows.
+func postWithTableState(attr map[string]any, url string) {
+	attr["data-action-url"] = url
+	attr[":hx-post"] = "wrapServerQueryString($el.dataset.actionUrl)"
 }
 
 // WithRowIndex makes a row action's button post its row's index (see

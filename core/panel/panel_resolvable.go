@@ -755,6 +755,10 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 	chain = append(chain, a.authMiddleware...)
 
 	identify := func(r *http.Request) (*http.Request, sseIdentity) {
+		// The page opens its stream by itself, and the stream checks itself:
+		// neither keeps the session of someone who has left.
+		r = r.Clone(r.Context())
+		r.Header.Set(routes.BackgroundHeader, "true")
 		var authorized *http.Request
 		broker := sse.From(r.Context())
 		probe := tools.ChainHandlers(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {

@@ -1248,8 +1248,9 @@ export default () => ({
             return;
         }
 
+        // Less than none has passed once the computer's clock was set back.
         const elapsed = Date.now() - this.lastLiveRefreshAt;
-        const wait = moved ? 0 : Math.max(0, this.liveRefreshThrottleMs - elapsed);
+        const wait = moved || elapsed < 0 ? 0 : Math.max(0, this.liveRefreshThrottleMs - elapsed);
         if (wait > 0) {
             this.backgroundRefreshQueued = true;
             if (!this.backgroundRefreshTimer) {

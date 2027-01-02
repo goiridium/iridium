@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"errors"
 	"net/http"
 	"sync"
 
@@ -55,7 +56,7 @@ func RegisterActionRoutes(mux wrapper.IMux) {
 	mux.HandleFunc(http.MethodPost+" "+route, func(w http.ResponseWriter, r *http.Request) {
 		action, ok := lookupAction(r.PathValue("key"))
 		if !ok {
-			http.NotFound(w, r)
+			i18n.Error(r.Context(), w, "errors.notification_not_found", http.StatusNotFound)
 			return
 		}
 		action.execute(w, r)
@@ -88,8 +89,12 @@ func (a *registeredNotificationAction[T]) execute(w http.ResponseWriter, r *http
 	r = callbackerr.Request(r)
 	tracked := &notificationActionResponseWriter{ResponseWriter: w}
 	ctx, err := notificationActionContextFromRequest[T](tracked, r, a.definition.GetName())
+	if errors.Is(err, errNotificationActionExpired) {
+		i18n.Error(r.Context(), tracked, "errors.notification_action_expired", http.StatusGone)
+		return
+	}
 	if err != nil {
-		http.NotFound(tracked, r)
+		i18n.Error(r.Context(), tracked, "errors.notification_not_found", http.StatusNotFound)
 		return
 	}
 	// Authorize, and the button's Hidden and Disabled: a disabled button
