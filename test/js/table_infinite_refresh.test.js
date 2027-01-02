@@ -661,6 +661,19 @@ test('live refresh bursts are throttled into one trailing request', () => {
     }
 });
 
+// It waited for as long as the clock had been set back, showing old rows.
+test('a live refresh does not wait for a clock that was set back', () => {
+    const table = createTable();
+    table.lastLiveRefreshAt = Date.now() + 3_600_000;
+    let refreshes = 0;
+    table.triggerTableUpdate = () => { refreshes++; };
+
+    table.refreshInBackground();
+
+    assert.equal(refreshes, 1);
+    assert.ok(table.lastLiveRefreshAt <= Date.now(), 'the next one counts from this one');
+});
+
 function initPersistedTable(persistedState) {
     const previousLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
     const previousWindow = globalThis.window;
