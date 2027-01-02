@@ -533,6 +533,7 @@ func (rt *TableDefinition[T]) GroupedActions(a *tableactions.RowGroupedActionsRe
 		menuAction.SetDriver(rt.actionModelDriver())
 		menuAction.SetRecordParam(routes2.TableRowParam)
 		menuAction.SetSlugResolver(coreRoutes.RequestSlugResolver)
+		menuAction.SetMenuDisabled(&a.Trigger.DisabledBool)
 		rt.Actionable.PrefixedSubActionableFrom(groupedActionsRoutes, "/grouped-actions/{"+routes2.TableRowParam+"}/", menuAction.GetActionable())
 	}
 	return rt

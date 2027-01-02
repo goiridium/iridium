@@ -509,7 +509,7 @@ func (row *TableRow) TableRowContent() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if row.GroupedActions != nil {
+		if row.HasOpenableMenu() {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<template x-if=\"menuRendered\"><template x-teleport=\"body\"><div @click.away=\"closeRowActionMenu\" @keydown=\"onRowMenuKeydown($event)\" @iridium:popover-opened.window=\"closeWhenAnotherPopoverOpens($event)\" @iridium:popover-close-all.window=\"closeWhenAnotherPopoverOpens($event)\" @htmx:before:swap.window=\"closeWhenSwapReplacesMenu($event)\" @htmx:after:request=\"handleActionRequestFinished($event)\" @iridium:confirmation-cancelled.window=\"handleConfirmationCancelled($event)\" x-ref=\"rowActionMenu\" x-show=\"menuOpen\" x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-1\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-100\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 -translate-y-1\" class=\"ir-menu-popover ir-table-context-menu\" :data-menu-mode=\"menuMode\" :style=\"menuPositionStyle()\"><div class=\"ir-menu-panel\" role=\"menu\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

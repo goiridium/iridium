@@ -2,6 +2,7 @@ package actions
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/callbackerr"
@@ -22,7 +23,8 @@ import (
 // denies it: tools.Call answers it with the zero Response. A HiddenFn or
 // DisabledFn that failed the request leaves only a zero value, which would
 // allow it: the request is denied. Either way the route answers with the
-// callback's error (refuse).
+// callback's error (refuse). An action of a row's menu is denied as well while
+// the button that opens the menu is disabled.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) access(ctx RoutingContext) auth.Response {
 	if mar.parentAccess != nil {
 		if access := mar.parentAccess(ctx); !access.Allowed {
@@ -34,20 +36,28 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) access(ctx Routin
 			return access
 		}
 	}
-	hidden, disabled := &mar.ButtonObj.HiddenBool, &mar.ButtonObj.DisabledBool
-	if !resolvesPerRequest(hidden) && !resolvesPerRequest(disabled) {
-		return auth.AllowIf(!hidden.StaticValue && !disabled.StaticValue)
+	switches := mar.offSwitches()
+	if !slices.ContainsFunc(switches, resolvesPerRequest) {
+		return auth.AllowIf(!slices.ContainsFunc(switches, isStaticallyTrue))
 	}
 	buttonCtx, ok := buttonContextFor[RoutingContext, ButtonContext, T](ctx)
 	if !ok {
 		logger.Error("action %q: cannot build its button context to check Hidden and Disabled, refusing the request", mar.GetName())
 		return auth.Deny("")
 	}
-	isHidden, isDisabled := hidden.Get(buttonCtx), disabled.Get(buttonCtx)
-	if tools.CallbackSkipped(buttonCtx) {
-		return auth.Deny("")
+	isTrue := func(setting *tools.Resolvable[ButtonContext, bool]) bool { return setting.Get(buttonCtx) }
+	return auth.AllowIf(!slices.ContainsFunc(switches, isTrue) && !tools.CallbackSkipped(buttonCtx))
+}
+
+// offSwitches are the settings that deny the action's requests while one of
+// them is true: its button's Hidden and Disabled, and the Disabled of the
+// button that opens the row menu it is in.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) offSwitches() []*tools.Resolvable[ButtonContext, bool] {
+	switches := []*tools.Resolvable[ButtonContext, bool]{&mar.ButtonObj.HiddenBool, &mar.ButtonObj.DisabledBool}
+	if mar.menuDisabled != nil {
+		switches = append(switches, mar.menuDisabled)
 	}
-	return auth.AllowIf(!isHidden && !isDisabled)
+	return switches
 }
 
 // refuse answers a request access denied: with the error of a callback that
@@ -116,7 +126,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refusesButton(ctx
 // needsRequestCheck reports whether refuses has to look at the request, as
 // opposed to settings that are the same for every request.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) needsRequestCheck() bool {
-	return mar.parentAccess != nil || mar.AuthorizeFn != nil || resolvesPerRequest(&mar.ButtonObj.HiddenBool) || resolvesPerRequest(&mar.ButtonObj.DisabledBool)
+	return mar.parentAccess != nil || mar.AuthorizeFn != nil || slices.ContainsFunc(mar.offSwitches(), resolvesPerRequest)
 }
 
 // refuseRequests is middleware for routes the action registers besides its
@@ -128,7 +138,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(ac
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			r = callbackerr.Request(r)
 			if !mar.needsRequestCheck() && !mar.hasModalTextFns() {
-				if mar.ButtonObj.HiddenBool.StaticValue || mar.ButtonObj.DisabledBool.StaticValue {
+				if slices.ContainsFunc(mar.offSwitches(), isStaticallyTrue) {
 					i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 					return
 				}
@@ -174,4 +184,8 @@ func buttonContextFor[RoutingContext ctxbase.CustomContext, ButtonContext ctxbas
 
 func resolvesPerRequest[Context ctxbase.CustomContext, V any](value *tools.Resolvable[Context, V]) bool {
 	return !value.IsStatic && value.Resolver != nil
+}
+
+func isStaticallyTrue[Context ctxbase.CustomContext](value *tools.Resolvable[Context, bool]) bool {
+	return value.StaticValue
 }

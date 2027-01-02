@@ -44,7 +44,10 @@ func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 		Columns(
 			columns.NewText[City]("Name").Sortable().Resizable().CellTooltip("City details"),
 		).
-		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
+		// Jakarta's menu can't be opened.
+		GroupedActions(tableactions.NewRowGroupedActions[City]().TriggerDisabledFn(func(ctx *ctxtable.TableRowAction[City]) (bool, error) {
+			return ctx.Model.Name == "Jakarta", nil
+		}).MenuActions(
 			cityMenuItem("pin").
 				Label("Pin").
 				Callback(markRow("pin")),
