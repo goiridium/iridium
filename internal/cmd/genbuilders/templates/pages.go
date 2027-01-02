@@ -82,7 +82,7 @@ func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 				return cpp.FormPage.Form.FormDefinition.ModelDriver.Resolve(ctx)
 			}))
 		}
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, "", a.GetActionable())
 		headerActions = append(headerActions, a)
 	}
 
@@ -93,7 +93,7 @@ func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range headerActions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, "", a.GetActionable())
 		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
 	return cpp

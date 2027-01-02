@@ -54,11 +54,10 @@ type PanelPageResolvable[PageContext ctxbase.CustomContext] struct {
 	// same time.
 	WidgetsOneAtATimeBool bool
 
-	// carrierRoutes and widgetSlugs keep the routes the page was built with,
-	// so compiling and registering it again (in a second panel) starts from
-	// them instead of nesting them twice.
-	carrierRoutes *traits.Actionable
-	widgetSlugs   []string
+	// widgetSlugs keep the slugs the widgets were built with, so registering
+	// the page again (in a second panel) starts from them instead of nesting
+	// them twice.
+	widgetSlugs []string
 }
 
 func (ppr *PanelPageResolvable[PageContext]) GetSlug() string {
@@ -129,12 +128,10 @@ func authorizeCheck[C any](fn func(ctx C) (auth.Response, error)) func(ctx C) (a
 func NewPanelPage[PageContext ctxbase.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
 	registerPanelPageResolvers[PageContext]()
 	slug = routes.Slugify(slug)
-	a := traits.NewActionable()
-	a.PrefixedSubActionable(slug, actionable)
 	return &PanelPageResolvable[PageContext]{
 		PanelNavElement:     NewPanelNavElement(name, slug),
 		PanelPageTab:        NewPanelPageTab(name),
-		Carrier:             a,
+		Carrier:             traits.NewActionable().SubActionable(actionable),
 		VerticalPaddingStr:  tools.Resolvable[PageContext, enum.PageVerticalPadding]{IsStatic: true, StaticValue: enum.PageVerticalPaddingDefault},
 		AttributesObj:       templ.Attributes{},
 		HeaderAttributesObj: templ.Attributes{},
@@ -193,12 +190,17 @@ func (ppr *PanelPageResolvable[PageContext]) shareTabsWithSubPages(pages []IPane
 }
 
 // RegisterCarrier registers the nested actions that were carried up via the
-// Actionable trait (e.g. header actions). The carrier's route segments already
-// include this page's slug, so it must be executed on the page's parent-scoped
-// mux — NOT a mux already prefixed with this page's own slug, or the slug would
-// appear twice in the route.
+// Actionable trait (e.g. header actions) beneath the page's route, which is
+// known only now: Route, RecordParam and the pages above it change the one the
+// page was built with. mux must be the page's parent-scoped mux, NOT one
+// already prefixed with this page's own slug, or the slug would appear twice
+// in the route.
 func (ppr *PanelPageResolvable[PageContext]) RegisterCarrier(mux wrapper.IMux) {
-	ppr.Carrier.Execute(mux)
+	if ppr.Carrier == nil {
+		return
+	}
+	// A copy, since the page may be registered again (in a second panel).
+	ppr.Carrier.DeepCopy().Prefix(ppr.NavigationSlugStr).Execute(mux)
 }
 
 // RegisterWidgets registers this page's header/footer widgets, nesting each
@@ -254,22 +256,6 @@ func nameWidgetRecord(model reflect.Type, param string, widgets []widget.IWidget
 func sameWidget(a, b widget.IWidgetResolvable) bool {
 	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
 	return va.Kind() == reflect.Pointer && va.Type() == vb.Type() && va.Pointer() == vb.Pointer()
-}
-
-// prefixCarrier nests the page's carried actions under parent, starting from
-// the routes the page was built with each time.
-func (ppr *PanelPageResolvable[PageContext]) prefixCarrier(parent string) {
-	if ppr.Carrier == nil {
-		return
-	}
-	if ppr.carrierRoutes == nil {
-		ppr.carrierRoutes = ppr.Carrier.DeepCopy()
-	}
-	compiled := ppr.carrierRoutes.DeepCopy()
-	if parent != "" {
-		compiled.Prefix(parent)
-	}
-	*ppr.Carrier = *compiled
 }
 
 func (cpp *PanelPageResolvable[PageContext]) GetSubPages() []IPanelPage {

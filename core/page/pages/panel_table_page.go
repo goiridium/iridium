@@ -12,7 +12,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
-	util2 "github.com/goiridium/iridium/core/page/util"
 	"github.com/goiridium/iridium/core/routes"
 	table2 "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/tools"
@@ -96,7 +95,6 @@ func (pfp *PanelTablePage[T]) CompileRoute(parent string) {
 	fullRoute := pfp.BasePage.CompileRoute(parent)
 	pfp.TableResolvable.SetSlug(fullRoute)
 	pfp.NavigationSlugStr = fullRoute
-	pfp.prefixCarrier(parent)
 	pfp.compileChildren(fullRoute)
 }
 
@@ -175,7 +173,7 @@ func (cpp *PanelTablePage[T]) HeaderActions(headerActions ...actions.IActionReso
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range headerActions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, "", a.GetActionable())
 		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
 	return cpp

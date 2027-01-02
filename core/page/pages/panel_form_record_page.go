@@ -23,7 +23,6 @@ import (
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
-	util2 "github.com/goiridium/iridium/core/page/util"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -168,7 +167,6 @@ func (ptp *PanelFormRecordPage[T]) CompileRoute(parent string) {
 	fullRoute := ptp.BasePage.CompileRoute(parent)
 	ptp.Form.SetSlug(fullRoute)
 	ptp.NavigationSlugStr = fullRoute
-	ptp.prefixCarrier(parent)
 	ptp.configureRecordActions()
 	ptp.compileChildren(fullRoute)
 }
@@ -273,7 +271,7 @@ func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.Actio
 				return cpp.FormPage.Form.FormDefinition.ModelDriver.Resolve(ctx)
 			}))
 		}
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, "", a.GetActionable())
 		headerActions = append(headerActions, a)
 	}
 

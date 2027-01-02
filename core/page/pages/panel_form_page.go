@@ -13,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/form"
-	util2 "github.com/goiridium/iridium/core/page/util"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
@@ -131,7 +130,6 @@ func (ptp *PanelFormPage[T]) CompileRoute(parent string) {
 	fullRoute := ptp.BasePage.CompileRoute(parent)
 	ptp.Form.SetSlug(fullRoute)
 	ptp.NavigationSlugStr = fullRoute
-	ptp.prefixCarrier(parent)
 	ptp.compileChildren(fullRoute)
 }
 
@@ -210,7 +208,7 @@ func (cpp *PanelFormPage[T]) HeaderActions(headerActions ...actions.IActionResol
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range headerActions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, "", a.GetActionable())
 		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
 	return cpp
