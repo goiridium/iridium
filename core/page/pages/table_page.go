@@ -71,7 +71,6 @@ func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (te
 }
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
-	mux = mux.WithMiddleware(page.MarkDialogs)
 	scopedMux := fp.GetPageMux(mux)
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
 	fp.TableResolvable.RegisterRoutes(scopedMux)

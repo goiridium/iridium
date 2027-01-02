@@ -1,4 +1,13 @@
-import { test, expect } from '../fixtures';
+import { test, expect, type Page } from '../fixtures';
+
+/** Waits until the page's notification stream is open. */
+async function hearsItsPanel(page: Page) {
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[x-data="global_sse"]');
+    const alpine = (window as any).Alpine;
+    return root !== null && alpine?.$data?.(root)?.connected === true;
+  }, undefined, { timeout: 15_000 });
+}
 
 /**
  * Standalone pages render without the panel's chrome, with the default view.
@@ -9,11 +18,7 @@ test.describe('Standalone pages', () => {
   // failed with "htmx Target not found".
   test('a standalone form shows its toast and reloads after a save', async ({ page }) => {
     await page.goto('/test/contact');
-    await page.waitForFunction(() => {
-      const root = document.querySelector('[x-data="global_sse"]');
-      const alpine = (window as any).Alpine;
-      return root !== null && alpine?.$data?.(root)?.connected === true;
-    }, undefined, { timeout: 15_000 });
+    await hearsItsPanel(page);
     await expect(page.locator('[data-sidebar]')).toHaveCount(0);
 
     await page.locator('input[name="Name"]').fill('Ada');
@@ -61,6 +66,29 @@ test.describe('Standalone pages', () => {
     await expect(asked).toContainText('Pin?');
     await asked.getByRole('button', { name: 'Pin' }).click();
     await expect(page.locator('.ir-toast-item', { hasText: 'House rules is pinned' })).toBeVisible();
+  });
+
+  // A form's page had no dialog: one that asks first was never saved, and
+  // nobody heard that the record they had open had changed.
+  test('a standalone form asks before it is saved, and tells who else has the record open', async ({ page, context }) => {
+    const reader = await context.newPage();
+    for (const tab of [page, reader]) {
+      await tab.goto('/test/note/1');
+      await hearsItsPanel(tab);
+    }
+    const title = page.locator('#content input[name="Title"]');
+    await expect(title).toHaveValue('Welcome');
+    await title.fill('House rules');
+    await page.locator('#content button[type="submit"]').click();
+    const asked = page.locator('dialog[open]');
+    await expect(asked).toContainText('Everyone can read this note.');
+    await expect(reader.locator('dialog[open]')).toHaveCount(0);
+
+    await asked.getByRole('button', { name: 'Continue' }).click();
+    await expect(asked).toHaveCount(0);
+    await expect(reader.locator('dialog[open]')).toContainText('Record changed');
+    await page.reload();
+    await expect(title).toHaveValue('House rules');
   });
 
   // The body is held to the window's height for the panel, which scrolls

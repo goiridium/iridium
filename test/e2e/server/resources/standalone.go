@@ -44,6 +44,17 @@ func NewStandaloneNotesPage() page.IPage {
 		))
 }
 
+// NewStandaloneNotePage is a standalone page with the form of a note, which
+// asks before it is saved, and tells whoever else has the note open.
+func NewStandaloneNotePage() page.IPage {
+	return pages.NewStandaloneFormPage[Note]("Note", "note/{id}", form.New[Note](slicedriver.New(&notes, &notesMu)).
+		ID("standalone-note").
+		RequiresConfirmation().
+		ConfirmationMessage("Everyone can read this note.").
+		WarnOnRecordChange().
+		Schema(fields.NewInput[Note]("Title")))
+}
+
 // NewFeedbackForm is the dialog of the modern panel's user menu, for
 // modern_sidebar.spec.ts.
 func NewFeedbackForm() *form.FormDefinitionResolvable[City] {

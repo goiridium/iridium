@@ -9,10 +9,9 @@ import (
 
 // StandaloneShell gives a standalone page what the panel shell gives a panel
 // page: the notification stream, when a panel serves the page, the #content
-// element that ctx.Reload and a form's reload after submit replace, and for a
-// table page the dialogs its actions open. Answering such a reload, it renders
-// its content alone. A custom standalone View wraps its content in it, inside
-// Root.
+// element that ctx.Reload and a form's reload after submit replace, and the
+// dialogs that forms and actions open. Answering such a reload, it renders its
+// content alone. A custom standalone View wraps its content in it, inside Root.
 templ StandaloneShell() {
 	if contentNavigation(ctx) {
 		{ children... }
@@ -30,9 +29,7 @@ templ StandaloneShell() {
 				{ children... }
 			</div>
 		</div>
-		if dialogs, _ := ctx.Value(ctxkeys.PageDialogs).(bool); dialogs {
-			@modal.ConfirmDialog()
-			@modal.Modal()
-		}
+		@modal.ConfirmDialog()
+		@modal.Modal()
 	}
 }
