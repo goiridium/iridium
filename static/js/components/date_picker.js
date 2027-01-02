@@ -1,6 +1,6 @@
 import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 import { afterPress } from '../utils/after_press.js';
-import { createFieldValuePayload } from '../utils/field_values.js';
+import { createFieldValuePayload, fieldValuesEqual, normalizeFieldValues } from '../utils/field_values.js';
 import { loadDatePickerLocale } from '../utils/i18n.js';
 import { RESYNC_EVENT, tellComponents } from '../utils/live_components.js';
 import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter_events.js';
@@ -331,7 +331,7 @@ export const date_picker = () => ({
         });
         this.showUnread();
 
-        this.watchTableFilterClear(inputEl);
+        this.followTable();
     },
 
     build(flatpickr, locale, dates, onReady = () => {}) {
@@ -459,19 +459,46 @@ export const date_picker = () => ({
         this.triggerHtmx();
     },
 
-    watchTableFilterClear(inputEl) {
-        const tableRoot = this.$el?.closest?.('[data-table-root]');
-        if (!tableRoot || !inputEl?.dataset?.name) return;
-
-        // Form pickers do not inherit a table filter map. Watching the nearest
-        // Alpine root treated that absence as an external clear and discarded
-        // otherwise valid picker values during hydration.
-        this.$watch(() => {
+    // followTable has a filter's picker show what its table is filtered by,
+    // which changes without the picker too: a table kept from an earlier visit,
+    // a field elsewhere on the page that sets the filter, a clear.
+    followTable() {
+        const tableRoot = this.isTableFilter() && this.$el.closest('[data-table-root]');
+        if (!tableRoot) return;
+        const { name } = this.$refs.input.dataset;
+        const current = () => {
             const tableState = tableRoot._x_dataStack?.[0] || tableRoot.__x?.$data;
-            return tableState?.filters?.[inputEl.dataset.name];
-        }, (val) => {
-            if ((val === undefined || val === '' || val === null) && this.fp?.selectedDates?.length > 0) this.empty();
+            return tableState?.filters?.[name];
+        };
+        this.$watch(current, (value, previous) => {
+            if (!fieldValuesEqual(value, previous)) this.showTableValue(value);
         });
+        this.showTableValue(current());
+    },
+
+    // showTableValue has the picker show a value of its table, without telling
+    // the table. One the picker wouldn't have written, such as an older link's,
+    // stays as the server showed it.
+    showTableValue(value) {
+        const { fp } = this;
+        if (!fp) return;
+        const format = this.valueFormat();
+        const texts = normalizeFieldValues(value);
+        const dates = texts.map(text => this.normalizeDateForPicker(fp.parseDate(text, format)));
+        if (dates.some((date, index) => !date || fp.formatDate(date, format) !== texts[index])) return;
+        // One date is a range of that day.
+        if (this.isRange && dates.length === 1) dates.push(dates[0]);
+        if (this.shows(dates)) return;
+        this.forgetUnread();
+        this.select(dates);
+        this.updateHiddenInputs(dates);
+        this._known = this.valueText(dates);
+    },
+
+    // valueFormat is the format a table, or a field that listens, is told dates
+    // in. The config has its own when the box shows a 12-hour clock.
+    valueFormat() {
+        return this._config.valueFormat || this._config.dateFormat || 'Y-m-d';
     },
 
     // empty clears the picker without telling the table, which asked for it.
@@ -1001,13 +1028,11 @@ export const date_picker = () => ({
 
     dispatchChange(selectedDates) {
         const inputEl = this.$refs.input;
-        // valueFormat is set when the box shows a 12-hour clock.
-        const { valueFormat, dateFormat = 'Y-m-d' } = this._config;
         const text = date => this.fp?.formatDate
-            ? this.fp.formatDate(date, valueFormat || dateFormat)
+            ? this.fp.formatDate(date, this.valueFormat())
             : date.toISOString();
         const value = selectedDates.length === 0 ? ''
-            : valueFormat ? text(selectedDates[0]) : inputEl.value;
+            : this._config.valueFormat ? text(selectedDates[0]) : inputEl.value;
         // Several dates, or a range's two, go out as a list: the input joins
         // a range with the locale's word for "to", which the server can't
         // split reliably.

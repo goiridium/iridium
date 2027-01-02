@@ -31,33 +31,54 @@ test('picker readiness keeps a server-backed time when flatpickr loses its selec
     assert.equal(readyDates[0].getMinutes(), 0);
 });
 
-test('only table filter pickers clear their selection when a filter is removed', () => {
-    const formPicker = date_picker();
-    let formWatcher;
-    formPicker.$el = { closest: () => null };
-    formPicker.$watch = () => { formWatcher = true; };
-    formPicker.watchTableFilterClear({ dataset: { name: 'StartsAt' } });
-    assert.equal(formWatcher, undefined);
-
-    const tablePicker = date_picker();
-    let watchedValue;
-    let watchCallback;
-    let clearCalls = 0;
-    let hiddenUpdates = 0;
-    const tableRoot = { _x_dataStack: [{ filters: { StartsAt: '2026-09-21' } }] };
-    tablePicker.$el = { closest: selector => selector === '[data-table-root]' ? tableRoot : null };
-    tablePicker.$watch = (getter, callback) => {
-        watchedValue = getter();
-        watchCallback = callback;
+// A table kept from an earlier visit was filtered by a day that its picker
+// didn't show. Form pickers don't take a table's values, nor lose their own to
+// one that has none.
+test("a table's filter picker shows what the table is filtered by", () => {
+    const mount = (value, { broadcast = true, mode = 'single', dates = [] } = {}) => {
+        const root = { _x_dataStack: [{ filters: { StartsAt: value } }] };
+        const picker = date_picker();
+        const calls = { cleared: 0 };
+        picker._config = { mode };
+        picker.readMode();
+        picker.$el = { closest: selector => selector === '[data-table-root]' ? root : null };
+        picker.$refs = { input: { dataset: { name: 'StartsAt', ...(broadcast && { tableFilterBroadcast: 'true' }) } } };
+        picker.$watch = (_current, callback) => { calls.change = callback; };
+        picker.updateHiddenInputs = shown => { calls.hidden = shown.length; };
+        picker.fp = {
+            selectedDates: dates,
+            parseDate: text => (/^\d{4}-\d\d-\d\d/.test(text) ? new Date(`${text.slice(0, 10)}T00:00:00`) : undefined),
+            formatDate: date => picker.dateText(date).slice(0, 10),
+            setDate(list) { this.selectedDates = list; },
+        };
+        picker.followTable();
+        const shown = () => picker.fp.selectedDates.map(date => picker.fp.formatDate(date));
+        return { picker, calls, shown };
     };
-    tablePicker.fp = { selectedDates: [new Date()], clear: () => { clearCalls++; } };
-    tablePicker.updateHiddenInputs = () => { hiddenUpdates++; };
+    const stored = new Date('2026-09-25T00:00:00');
 
-    tablePicker.watchTableFilterClear({ dataset: { name: 'StartsAt' } });
-    assert.equal(watchedValue, '2026-09-21');
-    watchCallback(undefined);
-    assert.equal(clearCalls, 1);
-    assert.equal(hiddenUpdates, 1);
+    const kept = mount('2026-09-21');
+    assert.deepEqual(kept.shown(), ['2026-09-21']);
+    assert.equal(kept.calls.hidden, 1);
+    kept.calls.change('2026-09-22', '2026-09-21');
+    assert.deepEqual(kept.shown(), ['2026-09-22']);
+    kept.calls.change(undefined, '2026-09-22');
+    assert.deepEqual(kept.shown(), []);
+
+    assert.deepEqual(mount(['2026-09-21', '2026-09-23'], { mode: 'range' }).shown(), ['2026-09-21', '2026-09-23']);
+    assert.deepEqual(mount(['2026-09-21'], { mode: 'range' }).shown(), ['2026-09-21', '2026-09-21']);
+    // The server showed the dates of an older link, which the picker can't read.
+    assert.deepEqual(mount('2026-09-21 to 2026-09-23', { dates: [stored] }).shown(), ['2026-09-25']);
+
+    // Text typed wrongly stays while the table has the value it had.
+    kept.calls.change('2026-09-22');
+    kept.picker._unread = '31/02/2026';
+    kept.calls.change('2026-09-22', '2026-09-22');
+    assert.equal(kept.picker._unread, '31/02/2026');
+
+    const form = mount(undefined, { broadcast: false, dates: [stored] });
+    assert.equal(form.calls.change, undefined);
+    assert.deepEqual(form.shown(), ['2026-09-25']);
 });
 
 test('applyServerState reconciles server state without firing a change event', () => {

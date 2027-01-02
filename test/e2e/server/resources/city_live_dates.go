@@ -140,7 +140,7 @@ func newClockLimitsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 
 // newDateFilterPage is a table with a date filter that takes typed dates, for
 // the cities founded since the one it is given. Its Filters popup holds a
-// select and another date.
+// select and another date. The browser keeps its state between visits.
 func newDateFilterPage(source *gormdriver.GormDriver[City]) pages.IPanelPage {
 	for name, column := range map[string]string{"Founded": "founded", "Inspected": "inspected"} {
 		source.WithFilter(name, func(query *gorm.DB, filter driver.Filter) *gorm.DB {
@@ -152,6 +152,8 @@ func newDateFilterPage(source *gormdriver.GormDriver[City]) pages.IPanelPage {
 		})
 	}
 	return pages.NewPanelTablePage[City]("date-filter", "date-filter", table.New[City](source).
+		ID("date-filter").
+		Persist().
 		Columns(columns.NewText[City]("Name")).
 		Filters(
 			filters.NewTime[City]("Founded").DisplayFormat("d/m/Y").AllowInput().AboveTable(),

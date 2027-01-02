@@ -587,6 +587,22 @@ test('a filter keeps a date typed wrongly in its box, and the table as it is', a
   await expect(box).toHaveValue('28/02/2026');
 });
 
+// The table was filtered by the day it kept, and the box was empty.
+test('a kept filter shows its date when its user comes back', async ({ page }) => {
+  const rows = page.locator('table tbody tr:has(td)');
+  const box = boxOf(page, 'Founded');
+  await page.goto('/test/city/date-filter');
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(1);
+  await box.fill('28/02/2026');
+  await box.press('Tab');
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(0);
+
+  // By a plain link, without the address that carries the filter.
+  await page.goto('/test/city/date-filter');
+  await expect(box).toHaveValue('28/02/2026');
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(0);
+});
+
 // flatpickr kept its clock within the limits whatever was entered: 14:30 on the
 // last day became 09:14 without a word, and a stored time outside them changed
 // when its clock was opened and closed.
