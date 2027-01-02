@@ -430,7 +430,7 @@ func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 			return ctx.GetRequest().URL.Query().Has("reveal"), nil
 		}).
 		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewAlbumResource(), resources.NewRegionPage(), resources.NewEntryResource(db)).
-		StandalonePages(resources.NewStandaloneContactPage(), example.UserLoginPage()).
+		StandalonePages(resources.NewStandaloneContactPage(), resources.NewStandaloneNotesPage(), example.UserLoginPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			// Match production panels so concurrent and queued requests are

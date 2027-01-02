@@ -71,9 +71,12 @@ func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (te
 }
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
+	mux = mux.WithMiddleware(page.MarkDialogs)
 	scopedMux := fp.GetPageMux(mux)
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
 	fp.TableResolvable.RegisterRoutes(scopedMux)
+	// A copy, since the page may be registered again (in a second panel).
+	fp.TableDefinition.Actionable.DeepCopy().Prefix(fp.SlugStr).Execute(scopedMux)
 }
 
 // Authorize guards the page and its routes: a request fn denies is answered
