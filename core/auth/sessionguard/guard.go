@@ -24,6 +24,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/network/routes"
 	"github.com/gorilla/sessions"
 )
 
@@ -139,7 +140,7 @@ func (g *Guard) LoginURL(_ *http.Request, panelPath, returnTo string) string {
 
 func loginPage(panelPath, returnTo string) string {
 	panelPath = strings.TrimRight(panelPath, "/")
-	login := panelPath + "/login"
+	login := panelPath + routes.LoginRoute
 	if returnTo == "" || returnTo == panelPath || returnTo == panelPath+"/" {
 		return login
 	}

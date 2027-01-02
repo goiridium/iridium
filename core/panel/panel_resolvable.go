@@ -610,10 +610,26 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 }
 
 // muxTiers returns the panel's tiers of middleware on its routes, with first
-// ahead of the panel's and the auth middleware. Each ends in the one that
-// writes a response's toasts, which goes beneath Compression.
+// ahead of the panel's and the auth middleware. Its login page's are the same,
+// on routes that mark each request ahead of any middleware that may ask for a
+// sign-in.
 func (a *Panel) muxTiers(first ...func(http.Handler) http.Handler) *wrapper.PanelMuxStack {
-	root := a.routeMux.WithMiddleware(a.middleware...).WithMiddleware(first...)
+	stack := a.tiers(a.routeMux, first...)
+	stack.Login = a.tiers(a.routeMux.WithMiddleware(markLoginPage), first...)
+	return stack
+}
+
+// markLoginPage marks each request as one of the panel's login page.
+func markLoginPage(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.LoginPage, true)))
+	})
+}
+
+// tiers returns the panel's tiers on mux. Each ends in the middleware that
+// writes a response's toasts, which goes beneath Compression.
+func (a *Panel) tiers(mux wrapper.IMux, first ...func(http.Handler) http.Handler) *wrapper.PanelMuxStack {
+	root := mux.WithMiddleware(a.middleware...).WithMiddleware(first...)
 	panel := root.WithMiddleware(a.panelMiddleware...)
 	auth := panel.WithMiddleware(a.authMiddleware...)
 	return &wrapper.PanelMuxStack{

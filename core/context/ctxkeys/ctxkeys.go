@@ -62,6 +62,11 @@ const (
 	// unwrapped.
 	StandalonePage Key = "ir-standalone-page"
 
+	// LoginPage marks a request for the panel's login page, the one at
+	// routes.LoginRoute, or for a route of that page: RequireUserAccount lets
+	// a guest through to it.
+	LoginPage Key = "ir-login-page"
+
 	// ContentNavigation marks a request that replaces the page's #content
 	// (ctx.Reload, Redirect, a sidebar link): a standalone page answers it
 	// with its content alone.

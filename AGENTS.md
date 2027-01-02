@@ -316,7 +316,8 @@ wraps its handler in `app.Middleware`.
    `UpdatePasswordHash(ctx, u, hash)` to rehash old passwords at sign-in. When users sign in elsewhere (another
    framework's session, an SSO proxy), implement `guard.Guard` (`User(r)`, `LoginURL`, `Logout`) instead.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
-   customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. It keeps active users
+   customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. Only the page at `/login`
+   is open to a guest by itself: one beneath it, such as `/login/reset`, calls `SkipAuth()`. Active users stay
    signed in: each request renews the session for `SessionMaxAge` once half has passed, up to a day after sign-in
    (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that). A request a page makes
    by itself (a poll, a live refresh) doesn't renew it, so for a screen nobody touches raise `SessionMaxAge` and

@@ -31,6 +31,9 @@ const (
 
 	DefaultIDRouteParam string = "{id}"
 
+	// LoginRoute is where a panel's login page is, beneath the panel's path.
+	LoginRoute string = "/login"
+
 	SSERoute                    string = "/ir/sse"
 	PersistedNotificationsRoute string = "/ir/notifications"
 	NavRoute                    string = "/ir/nav"

@@ -39,33 +39,31 @@ func shownAsPage(r *http.Request) bool {
 	return r.Header.Get("Wrap") != "false" && (mode == "" || mode == "navigate")
 }
 
-// loginRoute reports whether the route that matched r is the panel's login
-// page or one of its routes. The panel strips its prefix before routing, so
-// these are registered as /login and /login/... whatever the panel's path.
-// It reads the matched pattern, not the path, so that another route a path
-// under /login happens to match (such as /{team}/board) still needs a session.
-func loginRoute(r *http.Request) bool {
-	pattern := r.Pattern
-	if i := strings.IndexAny(pattern, " \t"); i >= 0 {
-		pattern = strings.TrimLeft(pattern[i:], " \t")
+// loginPage reports whether r is for the panel's login page: a page at
+// routes.LoginRoute, which the panel marks with its own routes, or another
+// handler of the app's at that address. Guests are sent there to sign in, so
+// it can't ask for that itself.
+func loginPage(r *http.Request) bool {
+	if marked, _ := r.Context().Value(ctxkeys.LoginPage).(bool); marked {
+		return true
 	}
-	if i := strings.IndexByte(pattern, '/'); i > 0 {
-		pattern = pattern[i:]
-	}
-	return pattern == "/login" || strings.HasPrefix(pattern, "/login/")
+	// A pattern may have a method and a host in front of its path.
+	_, path, _ := strings.Cut(r.Pattern, "/")
+	return "/"+path == routes.LoginRoute
 }
 
 // RequireUserAccount lets through only requests whose user the app's guard
 // (config Guard) names, and sends a guest where the guard says to sign in
 // (with Iridium's own sign-in, the panel's login page), to come back to the
 // page they asked for. A guest's request that isn't for a page, such as an
-// upload, is answered with 401. The panel's login routes are let through. A guard
-// that keeps sessions alive (guard.Refresher, as sessionguard does) refreshes
-// the session of each request let through with a user, except those a page
-// makes by itself (routes.BackgroundHeader): a table that polls doesn't keep
-// the session of someone who has left. The user is kept on the request
-// context (ctxkeys.User) for what runs after it. A guard that fails, or an
-// app without a guard, is answered with 500.
+// upload, is answered with 401. The panel's login page, the one at /login, is
+// let through with its own routes: a page beneath it needs SkipAuth to be open
+// to a guest. A guard that keeps sessions alive (guard.Refresher, as
+// sessionguard does) refreshes the session of each request let through with a
+// user, except those a page makes by itself (routes.BackgroundHeader): a table
+// that polls doesn't keep the session of someone who has left. The user is
+// kept on the request context (ctxkeys.User) for what runs after it. A guard
+// that fails, or an app without a guard, is answered with 500.
 func RequireUserAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -80,7 +78,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 
-		if loginRoute(r) {
+		if loginPage(r) {
 			next.ServeHTTP(w, r)
 			return
 		}
