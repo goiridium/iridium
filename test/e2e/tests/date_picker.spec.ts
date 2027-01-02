@@ -635,8 +635,8 @@ test('a time entered past a limit stays, for the save to refuse', async ({ page 
   await expect(closing).toHaveValue('2026-06-15 14:30');
 });
 
-// The calendar closed on the pointer's way to Save, before flatpickr had read
-// its clock, and the form had the time a third of a second after the box did.
+// The calendar closes as the pointer leaves it. Its clock was read after that,
+// and the form had the time a third of a second after the box did.
 test('a time typed just before Save is saved', async ({ page }) => {
   const reset = await page.request.post('/e2e/reset?inspected=2026-09-22T13:05:00Z');
   expect(reset.status()).toBe(204);
@@ -644,6 +644,8 @@ test('a time typed just before Save is saved', async ({ page }) => {
   await boxOf(page, 'Inspected').click();
   await openCalendar(page).locator('.flatpickr-minute').click();
   await page.keyboard.type('47');
+  await page.mouse.move(0, 0);
+  await expect(openCalendar(page)).toHaveCount(0);
 
   const save = page.waitForResponse(response => response.url().includes('/form/action'));
   await page.locator('form button[type="submit"]').click();
