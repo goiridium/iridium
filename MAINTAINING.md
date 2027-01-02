@@ -110,7 +110,9 @@ These were each a real bug at some point.
   - an action's `Authorize`, `Hidden` and `Disabled` refuse its callback, its modal form and that form's field routes;
   - a hidden widget refuses its routes;
   - a page's `Authorize` checks compose, and a navigation group's or resource's stack with those of every page
-    beneath it.
+    beneath it;
+  - `test/integration/route_access` asks for every route as those who may not reach it. A new route fails it until
+    its table (`everyRoute`) says who may.
 - **Locked fields** (disabled, read-only, hidden) refuse a changed value and keep their stored one.
 - **A form saves into the record it loaded,** starting from a copy of it, so fields the form doesn't show keep their
   values. Repeater rows keep their origin.
@@ -180,6 +182,4 @@ These were each a real bug at some point.
 ## Known open items
 
 - **Bugs and open questions:** [GitHub issues](https://github.com/goiridium/iridium/issues).
-- **The proposed test audit, held by the owner:**
-  - a security test matrix across every route type;
-  - more fuzzing.
+- **The proposed test audit, held by the owner:** more fuzzing.
