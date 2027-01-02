@@ -113,7 +113,9 @@ func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecor
 					return
 				}
 
-				if !admit(w, r, ctxpanel.NewPanelPageRecordContext[T](r, w, model), fn) {
+				ctx := ctxpanel.NewPanelPageRecordContext[T](r, w, model)
+				ctx.RecordParamStr = fp.RecordParamStr
+				if !admit(w, r, ctx, fn) {
 					return
 				}
 				next.ServeHTTP(w, r)
