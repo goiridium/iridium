@@ -28,6 +28,7 @@ import (
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -748,7 +749,9 @@ func (a *Panel) registerSSE() {
 // anonymous connection that only receives events targeted at their session or
 // user. The check runs again on the stream's request every Streams.Recheck of
 // the app's config, and a stream it no longer gives the same answer (the
-// session expired, the user lost access) asks the page to reconnect.
+// session expired, the user lost access) asks the page to reconnect. While the
+// middleware fails, as it does when the guard can't reach its database, nobody
+// can say whose stream it is: the page is told to try again later.
 func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 	chain := make([]func(http.Handler) http.Handler, 0, len(a.panelMiddleware)+len(a.authMiddleware))
 	chain = append(chain, a.panelMiddleware...)
@@ -767,9 +770,10 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		// Without a broker: the cookies the middleware sets here never reach
 		// the browser, so CSRF would find the browser's new user at every
 		// check, and end its other streams each time.
-		probe.ServeHTTP(&discardResponseWriter{header: http.Header{}}, r.WithContext(sse.NewContext(r.Context(), nil)))
+		answer := &discardResponseWriter{header: http.Header{}}
+		probe.ServeHTTP(answer, r.WithContext(sse.NewContext(r.Context(), nil)))
 
-		identity := sseIdentity{authorized: authorized != nil}
+		identity := sseIdentity{authorized: authorized != nil, unknown: authorized == nil && answer.status >= http.StatusInternalServerError}
 		subject := r
 		if authorized != nil {
 			subject = authorized
@@ -788,6 +792,11 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		// check starts from a copy of the request as it arrived.
 		original := r.Clone(r.Context())
 		authorized, identity := identify(r)
+		if identity.unknown {
+			w.Header().Set("Retry-After", "5")
+			i18n.Error(r.Context(), w, "errors.sse_unavailable", http.StatusServiceUnavailable)
+			return
+		}
 
 		request := r
 		if authorized != nil {
@@ -809,21 +818,25 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 }
 
 // sseIdentity is what a stream is registered with: whether it receives the
-// panel's broadcasts, and whose messages it receives.
+// panel's broadcasts, and whose messages it receives. unknown says that the
+// middleware failed, so nobody can say.
 type sseIdentity struct {
 	authorized bool
 	userID     string
+	unknown    bool
 }
 
 // discardResponseWriter swallows whatever the auth probe writes (redirects,
-// error pages, cookies) so only the SSE stream reaches the client.
+// error pages, cookies) so only the SSE stream reaches the client. It keeps the
+// status.
 type discardResponseWriter struct {
 	header http.Header
+	status int
 }
 
 func (d *discardResponseWriter) Header() http.Header         { return d.header }
 func (d *discardResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
-func (d *discardResponseWriter) WriteHeader(int)             {}
+func (d *discardResponseWriter) WriteHeader(status int)      { d.status = status }
 
 // SSE sets the middleware of the panel's server-sent events stream (at
 // <path> + routes.SSERoute), which carries live table refreshes and

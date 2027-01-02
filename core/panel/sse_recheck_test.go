@@ -2,6 +2,8 @@ package panel
 
 import (
 	"bufio"
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/internal/apptest"
@@ -184,6 +187,67 @@ func TestSSE_StreamAsksToReconnectOnceItsSessionExpires(t *testing.T) {
 
 	authorized.reconnects(t, 4*time.Second)
 	refused.reconnects(t, 4*time.Second)
+}
+
+// storedUsers finds every user, unless the database they are in is away.
+type storedUsers struct{ away atomic.Bool }
+
+func (s *storedUsers) FindByID(_ context.Context, id string) (user.IUser, error) {
+	if s.away.Load() {
+		return nil, errors.New("the database is away")
+	}
+	return &recheckUser{id: id}, nil
+}
+
+func (s *storedUsers) FindByIdentifier(context.Context, string) (user.IUser, error) { return nil, nil }
+
+// requireStoredUser answers as middleware.RequireUserAccount does, which a test
+// of this package can't import.
+func requireStoredUser(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch found, err := guard.Resolve(config.From(r.Context()).Guard, r); {
+		case err != nil:
+			w.WriteHeader(http.StatusInternalServerError)
+		case found == nil:
+			http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
+		default:
+			next.ServeHTTP(w, r)
+		}
+	})
+}
+
+// With the database away for a moment, a stream that was opened or checked just
+// then was taken for a guest's. Its page got none of the panel's updates for the
+// next half hour, and nothing on it said so.
+func TestSSE_AStreamWaitsUntilItsUserCanBeLookedUp(t *testing.T) {
+	srv, broker := newSSETestPanel(t, requireStoredUser)
+	shortenRecheck(t)
+	users := &storedUsers{}
+	testauth.UseProvider(t, users)
+	cookies := []*http.Cookie{testauth.SessionCookie(t, &recheckUser{id: "7"})}
+	update := func() { broker.Broadcast("panel-data", nil) }
+
+	stream := openWatchedSSE(t, srv, nil, cookies)
+	stream.receives(t, update, "panel-data")
+	users.away.Store(true)
+	stream.reconnects(t, 2*time.Second)
+
+	req, err := http.NewRequest(http.MethodGet, srv.URL+"/admin"+routes.SSERoute, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.AddCookie(cookies[0])
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("a stream opened while the database is away: status %d, want 503, which its page tries again after", resp.StatusCode)
+	}
+
+	users.away.Store(false)
+	openWatchedSSE(t, srv, nil, cookies).receives(t, update, "panel-data")
 }
 
 // An anonymous stream has nothing to lose: it is not checked again.
