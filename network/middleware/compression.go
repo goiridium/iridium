@@ -97,8 +97,10 @@ func (w *compressionResponseWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+// Flush sends what has been written so far, or only the headers when that is
+// nothing. They say how the body is sent, so that is settled first.
 func (w *compressionResponseWriter) Flush() {
-	if len(w.buffer) > 0 {
+	if !w.compressing && !w.passthrough {
 		if w.canCompress() {
 			w.startCompression()
 			_, _ = w.gzipWriter.Write(w.buffer)
