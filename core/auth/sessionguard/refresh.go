@@ -42,12 +42,12 @@ func (g *Guard) NoRefresh() *Guard {
 // Refresh rolls r's session forward so that a user who keeps working is not
 // signed out; middleware.RequireUserAccount calls it for every request it
 // lets through (guard.Refresher), except those a page makes by itself, such
-// as a table's poll. A session with half or less of the refresh window left
-// is renewed for another window, but never past MaxLifetime after sign-in.
-// Renewing only past the halfway point keeps most responses free of a
-// Set-Cookie. A session that has ended is never revived. Requests that don't
-// pass through RequireUserAccount, such as an open SSE stream, don't refresh
-// the session.
+// as a table's poll or its event stream. A session with half or less of the
+// refresh window left is renewed for another window, but never past
+// MaxLifetime after sign-in. Renewing only past the halfway point keeps most
+// responses free of a Set-Cookie. A session that has ended is never revived.
+// Requests that don't pass through RequireUserAccount don't refresh the
+// session.
 func (g *Guard) Refresh(w http.ResponseWriter, r *http.Request) {
 	if g.noRefresh {
 		return

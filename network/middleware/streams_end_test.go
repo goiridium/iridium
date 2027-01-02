@@ -214,16 +214,22 @@ func TestOpeningAStreamLeavesTheUsersOtherStreamsOpen(t *testing.T) {
 }
 
 // Signing in again as the same user leaves that user's streams open, but each
-// ends with the session it was opened with.
+// ends with the session it was opened with: the checks it runs to keep the
+// stream don't renew that session, as a request of the user's would.
 func TestAStreamEndsWithTheSessionItWasOpenedWith(t *testing.T) {
 	for tier, useCSRF := range csrfTiers {
 		t.Run(tier, func(t *testing.T) {
 			server, broker, b := streamPanel(t, useCSRF)
 			apptest.Config().Streams.Recheck = 20 * time.Millisecond
 			session := apptest.Config().SessionCookieName()
-			end := time.Now().Unix() + 3
-			b.cookies[session] = testauth.Cookie(t, map[any]any{"user_id": "ada", "expires_at": end})
+			b.cookies[session] = testauth.SessionCookie(t, &account{id: "ada"})
 			b.visit(server.Config.Handler, http.MethodGet, "/admin/orders")
+
+			// Ada has worked nearly to the end of a session that a request of
+			// hers would renew.
+			now := time.Now().Unix()
+			end := now + 3
+			b.cookies[session] = testauth.Cookie(t, map[any]any{"user_id": "ada", "created_at": now, "expires_at": end})
 			tab := b.openStream(server)
 
 			b.cookies[session] = testauth.SessionCookie(t, &account{id: "ada"})

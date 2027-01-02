@@ -318,9 +318,9 @@ wraps its handler in `app.Middleware`.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
    customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. It keeps active users
    signed in: each request renews the session for `SessionMaxAge` once half has passed, up to a day after sign-in
-   (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that). A request a page makes
-   by itself (a poll, a live refresh) doesn't renew it, so for a screen nobody touches raise `SessionMaxAge` and
-   `MaxLifetime`.
+   (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that). What a page asks for
+   by itself (a poll, a live refresh, its event stream) doesn't renew it, so for a screen nobody touches raise
+   `SessionMaxAge` and `MaxLifetime`.
 3. `ctx.LoginUser(identifier, password)` signs in from a form action (`ctxbase.ErrInvalidCredentials`,
    `ErrTooManyAttempts`) and `ctx.LogoutUser()` signs out, both through the guard; `sessionguard`'s
    `SignIn(w, r, u)` signs in a user the app identified itself (after sign-up). Hash passwords with
