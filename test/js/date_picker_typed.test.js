@@ -28,14 +28,18 @@ function typedInto(settings, { now = [] } = {}) {
         l10n: { ...l10n, amPM: ['AM', 'PM'] },
         _input: {},
         selectedDates: now,
-        minDateHasTime: Boolean(settings.minDate?.includes(' ')),
-        maxDateHasTime: Boolean(settings.maxDate?.includes(' ')),
         // It knows the names of months once a picker has set its language.
         parseDate: (text, format) => flatpickr.parseDate(
             text.replace(/^[A-Z][a-z]+/, name => l10n.months.longhand.indexOf(name) + 1), format.replace('F', 'n')),
         formatDate: flatpickr.formatDate,
         // Of flatpickr's own check, the allowed days: it compares days.
         isEnabled: date => !config.enable || config.enable.some(day => day.toDateString() === date.toDateString()),
+    };
+    picker._clockLimits = {
+        minDateHasTime: Boolean(settings.minDate?.includes(' ')),
+        maxDateHasTime: Boolean(settings.maxDate?.includes(' ')),
+        minTime: config.minTime,
+        maxTime: config.maxTime,
     };
     picker.$el = { dataset: { pickerMessages: JSON.stringify(MESSAGES) } };
     return text => {

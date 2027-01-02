@@ -587,6 +587,38 @@ test('a filter keeps a date typed wrongly in its box, and the table as it is', a
   await expect(box).toHaveValue('28/02/2026');
 });
 
+// flatpickr kept its clock within the limits whatever was entered: 14:30 on the
+// last day became 09:14 without a word, and a stored time outside them changed
+// when its clock was opened and closed.
+test('a time entered past a limit stays, for the save to refuse', async ({ page }) => {
+  await gotoForm(page, '/test/city/clock-limits');
+  const calendar = openCalendar(page);
+  const elsewhere = page.locator('input[name="Name"]');
+
+  const opening = boxOf(page, 'Opening');
+  await opening.click();
+  await expect(calendar).toBeVisible();
+  await elsewhere.click();
+  await expect(calendar).toHaveCount(0);
+  await expect(opening).toHaveValue('08:05');
+
+  const closing = boxOf(page, 'Closing');
+  await closing.click();
+  await calendar.locator('.flatpickr-day[aria-label="June 15, 2026"]').click();
+  // A clock nobody has set starts within the limit.
+  await expect(closing).toHaveValue('2026-06-15 09:00');
+  await closing.click();
+  await calendar.locator('.flatpickr-hour').fill('14');
+  await calendar.locator('.flatpickr-minute').fill('30');
+  await elsewhere.click();
+  await expect(closing).toHaveValue('2026-06-15 14:30');
+  expect(await sentDates(page, 'Closing')).toEqual(['2026-06-15T14:30:00.000']);
+
+  await page.locator('form button[type="submit"]').click();
+  await expect(problemOf(page, 'Closing')).toContainText(['Must be before or equal to']);
+  await expect(closing).toHaveValue('2026-06-15 14:30');
+});
+
 // The box was emptied, and nothing was sent.
 test('a range that is cleared is sent', async ({ page }) => {
   await gotoForm(page, '/test/city/live-range');

@@ -32,7 +32,19 @@ export function pickerLimits(config) {
     for (const key of ['enable', 'disable']) {
         if (Array.isArray(limits[key])) limits[key] = limits[key].map(rule);
     }
-    return limits;
+    return config.noCalendar ? { ...limits, ...clockStart(config) } : limits;
+}
+
+// clockStart is the time a clock without a calendar starts at: its default, or
+// the limit that lies past it. flatpickr would show the default, and change it
+// to the limit as the clock closes.
+function clockStart({ defaultHour = 12, defaultMinute = 0, minTime, maxTime }) {
+    const minutes = (limit, none) => {
+        const [, hour, minute] = /^(\d{1,2}):(\d{2})/.exec(limit) || [];
+        return hour === undefined ? none : Number(hour) * 60 + Number(minute);
+    };
+    const start = Math.max(minutes(minTime, 0), Math.min(minutes(maxTime, 24 * 60), defaultHour * 60 + defaultMinute));
+    return { defaultHour: Math.floor(start / 60), defaultMinute: start % 60 };
 }
 
 // The numbers in some text, in order: 15/06/2026 10:30 has 15, 6, 2026, 10, 30.
@@ -127,6 +139,8 @@ export const date_picker = () => ({
     _labelHandler: null,
     _pointerDistanceCloser: null,
     _config: {},
+    // The limits of flatpickr's clock (see holdClock).
+    _clockLimits: {},
     _defaultDate: null,
     _given: [],
     _destroyed: false,
@@ -260,6 +274,7 @@ export const date_picker = () => ({
     // the field's value and an empty box would hide it. It also drops a typed
     // date with a time on one of the allowed days.
     select(dates, triggerChange = false) {
+        this.holdClock(dates.length === 0);
         const settings = this.fp.config || {};
         const { allowInvalidPreload } = settings;
         settings.allowInvalidPreload = true;
@@ -338,6 +353,7 @@ export const date_picker = () => ({
                     return;
                 }
                 this._cleared = selectedDates.length === 0;
+                if (this._cleared) this.holdClock(true);
                 this.forgetUnread();
                 this.forgetChanged(selectedDates);
                 this.updateHiddenInputs(selectedDates);
@@ -372,7 +388,16 @@ export const date_picker = () => ({
             setDate?.call(fp, dates, ...rest);
         };
 
+        const { minDateHasTime, maxDateHasTime, config } = fp;
+        this._clockLimits = { minDateHasTime, maxDateHasTime, minTime: config?.minTime, maxTime: config?.maxTime };
+        for (const type of ['input', 'increment', 'click', 'keydown']) {
+            fp.timeContainer?.addEventListener(type, event => {
+                if (this.setsClock(event)) this.holdClock(false);
+            }, true);
+        }
+
         const given = [].concat(dates ?? []);
+        this.holdClock(given.length === 0);
         if (this.fp.selectedDates?.length < given.length) this.select(given);
         this.noteDates();
         // flatpickr gives a phone's own input the tabindex 1, which puts it
@@ -382,6 +407,30 @@ export const date_picker = () => ({
         this.fp.altInput?.addEventListener('keydown', event => this.handleInputKeydown(event));
         this.syncOwnInput();
         this.syncReadOnlyLock();
+    },
+
+    // holdClock has flatpickr keep its clock within the field's limits, or lets
+    // it show any time. Kept within them, a time someone entered changed to the
+    // limit without a word: under "no later than now", to when the form was
+    // opened. So only a clock nobody has set is held, which then starts on a
+    // time the field takes. The save checks any other against the limits as
+    // they are by then.
+    holdClock(held) {
+        const { fp, _clockLimits: limits } = this;
+        fp.minDateHasTime = held && Boolean(limits.minDateHasTime);
+        fp.maxDateHasTime = held && Boolean(limits.maxDateHasTime);
+        if (!limits.minTime && !limits.maxTime) return;
+        fp.config.minTime = held ? limits.minTime : undefined;
+        fp.config.maxTime = held ? limits.maxTime : undefined;
+    },
+
+    // setsClock reports whether an event in the clock enters a time: typing,
+    // its arrows, the arrow keys, or its AM and PM.
+    setsClock({ type, key, target }) {
+        const half = target === this.fp.amPM;
+        if (type === 'click') return half;
+        if (type === 'keydown') return key === 'ArrowUp' || key === 'ArrowDown' || (half && key.length === 1);
+        return true;
     },
 
     // isChoosing reports whether a change is one step of a choice that closing
@@ -425,6 +474,7 @@ export const date_picker = () => ({
     // empty clears the picker without telling the table, which asked for it.
     empty() {
         this.forgetUnread();
+        this.holdClock(true);
         this.fp.clear(false);
         this.updateHiddenInputs([]);
         this._known = '';
@@ -682,15 +732,16 @@ export const date_picker = () => ({
     // null when it does. A limit without a time takes its whole day, and a
     // picker of times has its limits on the clock, whatever the day.
     refusalOf(date) {
-        const { config, minDateHasTime, maxDateHasTime } = this.fp;
+        const { config } = this.fp;
+        const { minDateHasTime, maxDateHasTime, minTime, maxTime } = this._clockLimits;
         const clock = this.isTimeOnlyPicker();
         const compare = (limit, hasTime) => {
             const at = value => clock ? value.getHours() * 3600 + value.getMinutes() * 60 + value.getSeconds()
                 : hasTime ? value.getTime() : new Date(value).setHours(0, 0, 0, 0);
             return limit ? at(date) - at(limit) : 0;
         };
-        const min = clock ? config.minTime : config.minDate;
-        const max = clock ? config.maxTime : config.maxDate;
+        const min = clock ? minTime : config.minDate;
+        const max = clock ? maxTime : config.maxDate;
         if (compare(min, minDateHasTime) < 0) return this.message('min', this.boxText([min]));
         if (compare(max, maxDateHasTime) > 0) return this.message('max', this.boxText([max]));
         return clock || this.fp.isEnabled(date) ? null : this.message('unavailable');

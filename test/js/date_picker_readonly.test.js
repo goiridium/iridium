@@ -14,6 +14,7 @@ function fakeContainer() {
             return force;
         },
         hasAttribute: name => attributes.has(name),
+        addEventListener() {},
     };
 }
 

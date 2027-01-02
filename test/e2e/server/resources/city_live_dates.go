@@ -112,6 +112,32 @@ func newDayFirstDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage 
 		NavHidden()
 }
 
+// newClockLimitsPage is a form of pickers whose limits have a time: a date and
+// time up to 9:14 on June 15, and a time of day stored before it may start.
+func newClockLimitsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	clock := func(hour, minute int) time.Time { return time.Date(0, time.January, 1, hour, minute, 0, 0, time.UTC) }
+	return pages.NewPanelFormPage[City]("clock-limits", "clock-limits", form.New[City](driver).
+		Schema(
+			fields.NewTime[City]("Closing").
+				ShowTime().
+				Time24Hr().
+				MaxDate(time.Date(2026, time.June, 15, 9, 14, 0, 0, time.Local)),
+			fields.NewTime[City]("Opening").
+				HideCalendar().
+				Time24Hr().
+				DefaultValue(clock(8, 5)).
+				MinDate(clock(13, 0)).
+				MaxDate(clock(17, 0)),
+			fields.NewInput[City]("Name"),
+		).
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
+			return nil
+		})).
+		Title("Clock limits").
+		Description("Date pickers whose limits have a time").
+		NavHidden()
+}
+
 // newDateFilterPage is a table with a date filter that takes typed dates, for
 // the cities founded since the one it is given. Its Filters popup holds a
 // select and another date.

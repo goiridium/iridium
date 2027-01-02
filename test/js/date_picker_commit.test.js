@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { date_picker, typedAsShown, typedIn24Hours } from '../../static/js/components/date_picker.js';
+import { date_picker, pickerLimits, typedAsShown, typedIn24Hours } from '../../static/js/components/date_picker.js';
 
 const day = number => new Date(2026, 5, number);
 const clock = (hours, minutes) => new Date(2026, 5, 15, hours, minutes);
@@ -20,9 +20,9 @@ async function setupPicker(t, config, { dates = [], fp: given = {} } = {}) {
                 isOpen: false,
                 selectedDates: [].concat(options.defaultDate ?? []),
                 setDate(list) { this.selectedDates = [].concat(list); },
-                clear() {
+                clear(triggerChange = true) {
                     this.selectedDates = [];
-                    options.onChange([]);
+                    if (triggerChange) options.onChange([]);
                 },
                 close() {
                     this.isOpen = false;
@@ -292,3 +292,52 @@ test('a time typed with AM or PM is read on the 24-hour clock', () => {
     // "am" is German for "on the".
     for (const typed of ['14:30', '2026-06-15 14:30', 'am 15.06.2026 14:30', '3 pmx', '']) reads(typed, typed);
 });
+
+// flatpickr keeps its clock within the limits whatever is entered: under "no
+// later than now", 14:30 became the time the form was opened, without a word.
+// A stored time outside them changed when its clock was opened and closed.
+test('only a clock nobody has set is held to the limits', async t => {
+    const setup = async (dates = []) => {
+        const clockEvents = Object.assign(new EventTarget(), { toggleAttribute() {} });
+        const picker = await setupPicker(t, { minTime: '13:00', maxTime: '17:00' }, {
+            dates, fp: { minDateHasTime: true, maxDateHasTime: true, timeContainer: clockEvents },
+        });
+        const { fp } = picker;
+        const holds = () => [fp.minDateHasTime, fp.maxDateHasTime, fp.config.minTime, fp.config.maxTime];
+        return { ...picker, holds, event: (type, key) => clockEvents.dispatchEvent(Object.assign(new Event(type), { key })) };
+    };
+    const held = [true, true, '13:00', '17:00'];
+    const free = [false, false, undefined, undefined];
+
+    const stored = await setup([clock(8, 5)]);
+    assert.deepEqual(stored.holds(), free, 'a stored time');
+    stored.picker.clear();
+    assert.deepEqual(stored.holds(), held, 'cleared');
+    const filter = await setup([clock(8, 5)]);
+    filter.picker.empty();
+    assert.deepEqual(filter.holds(), held, 'emptied by its table');
+
+    for (const [type, key] of [['input'], ['increment'], ['keydown', 'ArrowUp'], ['keydown', 'ArrowDown']]) {
+        const untouched = await setup();
+        for (const other of ['Tab', 'Shift', 'Enter', 'Escape']) untouched.event('keydown', other);
+        untouched.event('click');
+        assert.deepEqual(untouched.holds(), held, 'nothing entered');
+        untouched.event(type, key);
+        assert.deepEqual(untouched.holds(), free, `${type} ${key ?? ''}`);
+    }
+});
+
+// It showed 12:00 until it was closed, and then 13:00.
+test('a clock without a calendar starts within its limits', () => {
+    const start = config => {
+        const { defaultHour, defaultMinute } = pickerLimits({ noCalendar: true, ...config });
+        return [defaultHour, defaultMinute];
+    };
+    assert.deepEqual(start({ minTime: '13:00', maxTime: '17:00' }), [13, 0]);
+    assert.deepEqual(start({ maxTime: '11:30' }), [11, 30]);
+    assert.deepEqual(start({ minTime: '12:00:30', defaultHour: 9 }), [12, 0]);
+    assert.deepEqual(start({ minTime: '09:00', maxTime: '17:00', defaultHour: 10, defaultMinute: 45 }), [10, 45]);
+    assert.deepEqual(start({}), [12, 0]);
+    assert.deepEqual(start({ noCalendar: false, minTime: '13:00' }), [undefined, undefined]);
+});
+
