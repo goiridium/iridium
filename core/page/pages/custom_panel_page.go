@@ -13,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/page"
-	util2 "github.com/goiridium/iridium/core/page/util"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
@@ -109,7 +108,6 @@ func (fp *CustomPanelPage) Route(pattern string) *CustomPanelPage {
 func (fp *CustomPanelPage) CompileRoute(parent string) {
 	fullRoute := fp.BasePage.CompileRoute(parent)
 	fp.NavigationSlugStr = fullRoute
-	fp.prefixCarrier(parent)
 	fp.compileChildren(fullRoute)
 }
 
@@ -188,7 +186,7 @@ func (cpp *CustomPanelPage) HeaderActions(headerActions ...actions.IActionResolv
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range headerActions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, "", a.GetActionable())
 		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
 	return cpp
@@ -473,7 +471,8 @@ func (p *CustomPanelPage) SkipPanel(on ...bool) *CustomPanelPage {
 // SkipAuth serves this page without the panel's AuthMiddleware (for example a
 // login page). The panel's PanelMiddleware still applies unless SkipPanel is
 // also set. The page's sub-pages and nested pages are behind authentication
-// unless they skip it too.
+// unless they skip it too, and the sidebar and the tabs around this page leave
+// out for a guest what is behind it.
 func (p *CustomPanelPage) SkipAuth(on ...bool) *CustomPanelPage {
 	p.SkipAuthBool = len(on) == 0 || on[0]
 	return p

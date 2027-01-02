@@ -43,6 +43,26 @@ test.describe('Standalone pages', () => {
     await expect(page.locator('.ir-toast-item', { hasText: 'Message received' })).toBeVisible();
   });
 
+  // The actions of a standalone table answered 404, and the page had neither
+  // dialog of a panel: the one a form opens in, and the one that asks first.
+  test('a standalone table runs its actions, in their dialogs', async ({ page }) => {
+    await page.goto('/test/notes');
+    const row = (title: string) => page.locator('#content tbody tr', { hasText: title });
+    await row('Welcome').getByRole('button', { name: 'Rename' }).click();
+    const title = page.locator('#modal-content input[name="Title"]');
+    await expect(title).toHaveValue('Welcome');
+    await title.fill('House rules');
+    await page.locator('#modal-content button[type="submit"]').click();
+    await expect(title).toHaveCount(0);
+    await expect(row('House rules')).toBeVisible();
+
+    await row('House rules').getByRole('button', { name: 'Pin' }).click();
+    const asked = page.locator('dialog[open]');
+    await expect(asked).toContainText('Pin?');
+    await asked.getByRole('button', { name: 'Pin' }).click();
+    await expect(page.locator('.ir-toast-item', { hasText: 'House rules is pinned' })).toBeVisible();
+  });
+
   // The body is held to the window's height for the panel, which scrolls
   // inside itself. A standalone page has nothing that does, so whatever didn't
   // fit (the end of a long form, a sign-in button on a phone held sideways)

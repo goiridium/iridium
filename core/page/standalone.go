@@ -18,6 +18,14 @@ func MarkStandalone(next http.Handler) http.Handler {
 	})
 }
 
+// MarkDialogs marks each request as one for a page whose content opens dialogs,
+// as a table's actions do (ctxkeys.PageDialogs).
+func MarkDialogs(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.PageDialogs, true)))
+	})
+}
+
 // IsStandalone reports whether ctx is a request's for a standalone page.
 func IsStandalone(ctx context.Context) bool {
 	standalone, _ := ctx.Value(ctxkeys.StandalonePage).(bool)

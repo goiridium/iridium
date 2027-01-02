@@ -14,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/network/routes"
 	"github.com/gorilla/sessions"
 )
 
@@ -64,7 +65,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 // Sessions are not stored on the server, so that sign-out does not revoke a
 // copy of the cookie taken earlier: it keeps working until it expires.
 func (c *Context) LogoutUser() error {
-	next := joinPanelPath(c.PanelPath(), "/login")
+	next := joinPanelPath(c.PanelPath(), routes.LoginRoute)
 	if g := c.appGuard(); g != nil {
 		to, err := g.Logout(c.Writer, c.Request, c.PanelPath())
 		if err != nil {

@@ -2,6 +2,7 @@ package navigation
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium-icons/icon"
@@ -217,5 +218,37 @@ func TestUnlabelledLeafChildIsNotRendered(t *testing.T) {
 	}
 	if group.SubGroups[0].Link.Name != "other" {
 		t.Errorf("surviving child = %q, want %q", group.SubGroups[0].Link.Name, "other")
+	}
+}
+
+// A group within another stayed in the sidebar as a dead heading when the user
+// may open nothing beneath it, where one at the top is left out.
+func TestANestedGroupWithNothingBeneathItIsLeftOut(t *testing.T) {
+	ctx := testNavCtx()
+	denied := func(name string) *pages.PanelNavElement {
+		element := pages.NewPanelNavElement(name, name)
+		tools.SetFieldValue(&element.NavigationAccess, func(*ctxpanel.PanelPage) auth.Response { return auth.Deny("") })
+		return element
+	}
+	group := func(name string, children ...pages.IPanelNavElement) *pages.PanelNavElement {
+		element := pages.NewPanelNavElement(name, name)
+		element.Navigable = false
+		element.NavigationChildren = children
+		return element
+	}
+	shown := denied("shown")
+	shown.ShowDeniedNavigationBool = true
+
+	navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{group("settings",
+		pages.NewPanelNavElement("general", "general"),
+		group("security", denied("keys"), group("audit", denied("log"))),
+		group("billing", shown),
+	)}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	var names []string
+	for _, sub := range navBar.Links[0].SubGroups {
+		names = append(names, sub.Link.Name)
+	}
+	if got := strings.Join(names, ", "); got != "general, billing" {
+		t.Errorf("beneath settings: %s; want general, billing", got)
 	}
 }

@@ -318,6 +318,9 @@ func buildPageTabs(ctx ctxbase.CustomContext, tabs []IPanelPageTab) ([]PageTabCo
 				concrete.Visible = access.ShowDenied
 			}
 		}
+		if tabPage, ok := tab.(IPanelPage); ok && BehindSignIn(tabPage, navCtx) {
+			concrete.Visible = false
+		}
 		if concrete.Visible && !concrete.Locked {
 			// URL and active state derive from the tab's slug, which lives on the
 			// nav element (available through the interface) rather than the tab

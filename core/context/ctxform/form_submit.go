@@ -14,7 +14,6 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/routeparam"
-	"github.com/goiridium/iridium/network/routes"
 )
 
 // FormSubmit is the context for a form submission.
@@ -82,9 +81,7 @@ func (fs *FormSubmit[M]) RecordInstanceID() string {
 // whose operation is set to create, a value the route has always comes first.
 // In a form opened from a table's row, "id" is the row's record ID.
 func (fs *FormSubmit[M]) Param(name string) string {
-	if name == "id" && fs.Context.Param(routes.TableRowParam) != "" {
-		name = routes.TableRowParam
-	}
+	name = rowNamed(&fs.Context, name)
 	value := fs.Context.Param(name)
 	if name == fs.RecordParamStr && fs.TargetID != "" && (value == "" || !fs.createsRecord) {
 		return fs.TargetID

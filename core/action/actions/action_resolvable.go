@@ -61,10 +61,13 @@ type ActionResolvable[RoutingContext ctxbase.CustomContext, ButtonContext ctxbas
 	// new tab (OpenInNewTab).
 	URLStr     tools.Resolvable[ButtonContext, string]
 	NewTabBool tools.Resolvable[ButtonContext, bool]
-	// parentRefuses is set on an item of a submenu: the request is refused
+	// parentAccess is set on an item of a submenu: the request is refused
 	// when the submenu's trigger refuses it (its Authorize, Hidden or Disabled), so
 	// a branch's guard covers every route under it.
 	parentAccess func(ctx RoutingContext) auth.Response
+	// menuDisabled is set on an action of a row's menu: whether the button that
+	// opens the menu is disabled (SetMenuDisabled).
+	menuDisabled *tools.Resolvable[ButtonContext, bool]
 	// modalFieldActions are the actions of the modal form's fields
 	// (ModalForm), registered under the modal route.
 	modalFieldActions *traits.Actionable
@@ -234,6 +237,13 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) GetActionable() *
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetSlugResolver(resolver routes.SlugResolverConfig) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.SlugResolver = resolver
 	return mar
+}
+
+// SetMenuDisabled ties the action to the button that opens the row menu it is
+// in: while disabled is true the menu can't be opened, and the action's routes
+// refuse the request with 403. Not for end user use.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetMenuDisabled(disabled *tools.Resolvable[ButtonContext, bool]) {
+	mar.menuDisabled = disabled
 }
 
 // SetRecordParam configures the named route value used by a record action.
@@ -797,6 +807,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) copyFields() *Act
 		URLStr:             mar.URLStr,
 		NewTabBool:         mar.NewTabBool,
 		parentAccess:       mar.parentAccess,
+		menuDisabled:       mar.menuDisabled,
 		modalFieldActions:  mar.modalFieldActions,
 		priority:           mar.priority,
 	}

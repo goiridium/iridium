@@ -62,6 +62,16 @@ const (
 	// unwrapped.
 	StandalonePage Key = "ir-standalone-page"
 
+	// PageDialogs marks a request for a page whose content opens dialogs, as
+	// a table's actions do. A standalone page's shell (root.StandaloneShell)
+	// puts them around it, which a panel has around every page.
+	PageDialogs Key = "ir-page-dialogs"
+
+	// LoginPage marks a request for the panel's login page, the one at
+	// routes.LoginRoute, or for a route of that page: RequireUserAccount lets
+	// a guest through to it.
+	LoginPage Key = "ir-login-page"
+
 	// ContentNavigation marks a request that replaces the page's #content
 	// (ctx.Reload, Redirect, a sidebar link): a standalone page answers it
 	// with its content alone.

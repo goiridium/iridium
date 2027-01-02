@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -22,7 +23,6 @@ import (
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
-	util2 "github.com/goiridium/iridium/core/page/util"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -167,17 +167,20 @@ func (ptp *PanelFormRecordPage[T]) CompileRoute(parent string) {
 	fullRoute := ptp.BasePage.CompileRoute(parent)
 	ptp.Form.SetSlug(fullRoute)
 	ptp.NavigationSlugStr = fullRoute
-	ptp.prefixCarrier(parent)
 	ptp.configureRecordActions()
 	ptp.compileChildren(fullRoute)
 }
 
+// configureRecordActions tells the page's header actions, and its form widgets
+// for the page's model, which route value names the page's record.
 func (ptp *PanelFormRecordPage[T]) configureRecordActions() {
 	for _, action := range ptp.HeaderActionsArr {
 		if configurable, ok := action.(interface{ SetRecordParam(string) }); ok {
 			configurable.SetRecordParam(ptp.RecordParamStr)
 		}
 	}
+	nameWidgetRecord(reflect.TypeFor[T](), ptp.RecordParamStr, ptp.HeaderWidgetsArr)
+	nameWidgetRecord(reflect.TypeFor[T](), ptp.RecordParamStr, ptp.FooterWidgetsArr)
 }
 
 // Operation tags the form with one of the FormOperation values
@@ -268,7 +271,7 @@ func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.Actio
 				return cpp.FormPage.Form.FormDefinition.ModelDriver.Resolve(ctx)
 			}))
 		}
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, "", a.GetActionable())
 		headerActions = append(headerActions, a)
 	}
 
@@ -555,7 +558,8 @@ func (p *PanelFormRecordPage[T]) SkipPanel(on ...bool) *PanelFormRecordPage[T] {
 // SkipAuth serves this page without the panel's AuthMiddleware (for example a
 // login page). The panel's PanelMiddleware still applies unless SkipPanel is
 // also set. The page's sub-pages and nested pages are behind authentication
-// unless they skip it too.
+// unless they skip it too, and the sidebar and the tabs around this page leave
+// out for a guest what is behind it.
 func (p *PanelFormRecordPage[T]) SkipAuth(on ...bool) *PanelFormRecordPage[T] {
 	p.SkipAuthBool = len(on) == 0 || on[0]
 	return p

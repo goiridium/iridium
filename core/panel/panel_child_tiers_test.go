@@ -17,18 +17,19 @@ import (
 // flags ask for, still behind its parent page's middleware.
 func TestPagesBeneathAPageGetTheTierTheirOwnFlagsAskFor(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	var ran []string
+	// What ran is kept on the response: the tabs of an open page ask the
+	// sign-in about their user too, with a response of their own.
 	record := func(name string) func(http.Handler) http.Handler {
 		return func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				ran = append(ran, name)
+				w.Header().Add("Ran", name)
 				next.ServeHTTP(w, r)
 			})
 		}
 	}
 	auth := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ran = append(ran, "auth")
+			w.Header().Add("Ran", "auth")
 			if r.Header.Get("X-Signed-In") == "" {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
@@ -71,14 +72,13 @@ func TestPagesBeneathAPageGetTheTierTheirOwnFlagsAskFor(t *testing.T) {
 		{target: "/admin/public/docs/draft", ran: "root,panel,auth", status: http.StatusUnauthorized},
 		{target: "/admin/private/status", ran: "root,panel", status: http.StatusOK},
 	} {
-		ran = nil
 		request := httptest.NewRequest(http.MethodGet, test.target, nil)
 		if test.signedIn {
 			request.Header.Set("X-Signed-In", "1")
 		}
 		response := httptest.NewRecorder()
 		base.ServeHTTP(response, request)
-		if got := strings.Join(ran, ","); got != test.ran || response.Code != test.status {
+		if got := strings.Join(response.Header().Values("Ran"), ","); got != test.ran || response.Code != test.status {
 			t.Errorf("%s (signed in: %v): status %d, middleware ran %q; want %d and %q", test.target, test.signedIn, response.Code, got, test.status, test.ran)
 		}
 	}

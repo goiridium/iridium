@@ -177,7 +177,7 @@ templ (row *TableRow) TableRowContent() {
           }
        </td>
     }
-    if row.GroupedActions != nil {
+    if row.HasOpenableMenu() {
         <template x-if="menuRendered">
             <template x-teleport="body">
                 <div

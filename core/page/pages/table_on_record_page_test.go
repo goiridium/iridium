@@ -1,6 +1,8 @@
 package pages_test
 
 import (
+	"fmt"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -55,7 +57,7 @@ func TestATableOnARecordsPageTellsItsRowsFromTheRecord(t *testing.T) {
 	edit := pages.NewPanelFormRecordPage[orderLine]("Edit", "/lines/{id}/edit", form.New[orderLine](slicedriver.New(&lines, nil)))
 	edit.CompileRoute("")
 
-	var seen []string
+	var seen, searched []string
 	saw := func(where string, param func(string) string, r *http.Request) {
 		link, err := edit.URL(r)
 		if err != nil {
@@ -103,7 +105,12 @@ func TestATableOnARecordsPageTellsItsRowsFromTheRecord(t *testing.T) {
 						saw("modal form", ctx.Param, ctx.Request)
 						return &lineNote{LineID: ctx.Param("id")}, nil
 					}).
-					Schema(fields.NewInput[lineNote]("Text"))),
+					Schema(fields.NewInput[lineNote]("Text"), fields.NewSelect[lineNote]("LineID").
+						SearchResultsUsing(func(ctx *ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
+							id, err := ctx.IntParam("id", 1, 100)
+							searched = append(searched, fmt.Sprintf("%q id=%s %d %v", ctx.Search, ctx.Param("id"), id, err))
+							return nil, nil
+						}))),
 				tableactions.NewRowAction[orderLine]("edit").ModalForm(form.New[orderLine](slicedriver.New(&lines, nil)).
 					Schema(fields.NewInput[orderLine]("Name"))),
 			).
@@ -122,19 +129,24 @@ func TestATableOnARecordsPageTellsItsRowsFromTheRecord(t *testing.T) {
 
 	for _, route := range []string{"/orders/{id}", "/named/{order}"} {
 		t.Run(route, func(t *testing.T) {
-			seen = nil
+			seen, searched = nil, nil
 			at := strings.NewReplacer("{id}", "7", "{order}", "7").Replace(route)
 			page := pages.NewCustomPanelPage("Order", route).FooterWidgets(build())
 			mux := http.NewServeMux()
 			page.CompileRoute("")
 			page.RegisterRoutes(wrapper.NewGeneralMux(mux))
+			var cookies []*http.Cookie
 			serve := func(method, target string, form url.Values) string {
 				t.Helper()
 				request := httptest.NewRequest(method, target, strings.NewReader(form.Encode()))
 				request.Header.Set("HX-Request", "true")
 				request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				for _, cookie := range cookies {
+					request.AddCookie(cookie)
+				}
 				response := httptest.NewRecorder()
 				mux.ServeHTTP(response, request)
+				cookies = append(cookies, response.Result().Cookies()...)
 				if response.Code >= http.StatusBadRequest {
 					t.Errorf("%s %s: status %d: %.200s", method, target, response.Code, response.Body)
 				}
@@ -174,6 +186,17 @@ func TestATableOnARecordsPageTellsItsRowsFromTheRecord(t *testing.T) {
 			}
 			if seen = slices.Compact(seen); !slices.Equal(seen, want) {
 				t.Errorf("the row's callbacks saw\n%s\nwant\n%s", strings.Join(seen, "\n"), strings.Join(want, "\n"))
+			}
+
+			// The form's select searches for the row, as it's shown and as its user types.
+			state := renderedFormState.FindStringSubmatch(modal)
+			if state == nil {
+				t.Fatalf("the note's form has no state: %s", modal)
+			}
+			serve(http.MethodPost, find(modal, "2/note/modal/form/search")+"?field=LineID",
+				url.Values{"q": {"rug"}, form.StateFieldName: {html.UnescapeString(state[1])}})
+			if want := []string{`"" id=2 2 <nil>`, `"rug" id=2 2 <nil>`}; !slices.Equal(slices.Compact(searched), want) {
+				t.Errorf("the form's select searched with %q, want %q", slices.Compact(searched), want)
 			}
 
 			// "Select all" takes the lines of the order alone.

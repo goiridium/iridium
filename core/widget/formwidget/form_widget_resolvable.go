@@ -2,6 +2,7 @@ package formwidget
 
 import (
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -21,6 +22,8 @@ import (
 type FormWidgetResolvable[M core.Model] struct {
 	widget.WidgetResolvable[*ctxwidget.Widget]
 	Form *form.FormResolvable[M]
+
+	recordNamed bool // by RecordParam
 }
 
 // New creates a widget that shows a form on a page. The ids of the form's
@@ -65,6 +68,26 @@ func (rw *FormWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Requ
 
 func (rw *FormWidgetResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
 	form.RegisterRoutes[M](rw.Form, mux)
+}
+
+// RecordParam names the route value with the ID of the record the form opens
+// and saves. Without it, a form for the model of its record page is for the
+// page's record, and any other for the one at {id}: on a page beneath another
+// record's, that may be the other record's ID. A form that adds a record sets
+// Operation("create").
+func (rw *FormWidgetResolvable[M]) RecordParam(name string) *FormWidgetResolvable[M] {
+	rw.Form.SetRecordParam(name)
+	rw.recordNamed = true
+	return rw
+}
+
+// UsePageRecord tells the widget that the route value param names its page's
+// record, one of model. A form for that model opens it, unless RecordParam
+// named another.
+func (rw *FormWidgetResolvable[M]) UsePageRecord(model reflect.Type, param string) {
+	if reflect.TypeFor[M]() == model && !rw.recordNamed && rw.Form.RecordParamStr == "id" {
+		rw.Form.SetRecordParam(param)
+	}
 }
 
 // SetSlug keeps the widget slug and the underlying form's route slugs in sync
