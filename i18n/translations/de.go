@@ -141,6 +141,7 @@ var De = map[string]string{
 	"errors.notifications_load":            "Benachrichtigungen konnten nicht geladen werden",
 	"errors.notifications_count":           "Benachrichtigungen konnten nicht gezählt werden",
 	"errors.notification_not_found":        "Benachrichtigung nicht gefunden",
+	"errors.notification_action_expired":   "Diese Schaltfläche ist abgelaufen.",
 	"errors.notifications_update":          "Benachrichtigung konnte nicht aktualisiert werden",
 	"errors.page_view":                     "Seite konnte nicht angezeigt werden",
 

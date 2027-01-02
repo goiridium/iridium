@@ -141,6 +141,7 @@ var Ja = map[string]string{
 	"errors.notifications_load":            "通知を読み込めません",
 	"errors.notifications_count":           "通知を数えられません",
 	"errors.notification_not_found":        "通知が見つかりません",
+	"errors.notification_action_expired":   "このボタンの有効期限が切れました。",
 	"errors.notifications_update":          "通知を更新できません",
 	"errors.page_view":                     "ページを表示できません",
 

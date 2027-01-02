@@ -141,6 +141,7 @@ var Zh = map[string]string{
 	"errors.notifications_load":            "无法加载通知",
 	"errors.notifications_count":           "无法统计通知数量",
 	"errors.notification_not_found":        "找不到通知",
+	"errors.notification_action_expired":   "此按钮已过期。",
 	"errors.notifications_update":          "无法更新通知",
 	"errors.page_view":                     "无法显示页面",
 

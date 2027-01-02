@@ -141,6 +141,7 @@ var Fr = map[string]string{
 	"errors.notifications_load":            "Impossible de charger les notifications",
 	"errors.notifications_count":           "Impossible de compter les notifications",
 	"errors.notification_not_found":        "Notification introuvable",
+	"errors.notification_action_expired":   "Ce bouton a expiré.",
 	"errors.notifications_update":          "Impossible de mettre à jour la notification",
 	"errors.page_view":                     "Impossible d'afficher la page",
 

@@ -141,6 +141,7 @@ var Ar = map[string]string{
 	"errors.notifications_load":            "تعذر تحميل الإشعارات",
 	"errors.notifications_count":           "تعذر حساب الإشعارات",
 	"errors.notification_not_found":        "الإشعار غير موجود",
+	"errors.notification_action_expired":   "انتهت صلاحية هذا الزر.",
 	"errors.notifications_update":          "تعذر تحديث الإشعار",
 	"errors.page_view":                     "تعذر عرض الصفحة",
 

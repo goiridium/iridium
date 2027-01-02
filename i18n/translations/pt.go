@@ -141,6 +141,7 @@ var Pt = map[string]string{
 	"errors.notifications_load":            "Não foi possível carregar as notificações",
 	"errors.notifications_count":           "Não foi possível contar as notificações",
 	"errors.notification_not_found":        "Notificação não encontrada",
+	"errors.notification_action_expired":   "Este botão expirou.",
 	"errors.notifications_update":          "Não foi possível atualizar a notificação",
 	"errors.page_view":                     "Não foi possível visualizar a página",
 

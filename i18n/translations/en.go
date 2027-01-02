@@ -143,6 +143,7 @@ var En = map[string]string{
 	"errors.notifications_load":            "Unable to load notifications",
 	"errors.notifications_count":           "Unable to count notifications",
 	"errors.notification_not_found":        "Notification not found",
+	"errors.notification_action_expired":   "This button has expired.",
 	"errors.notifications_update":          "Unable to update notification",
 	"errors.page_view":                     "Could not view page",
 

@@ -141,6 +141,7 @@ var Ko = map[string]string{
 	"errors.notifications_load":            "알림을 불러올 수 없습니다",
 	"errors.notifications_count":           "알림 수를 확인할 수 없습니다",
 	"errors.notification_not_found":        "알림을 찾을 수 없습니다",
+	"errors.notification_action_expired":   "이 버튼은 만료되었습니다.",
 	"errors.notifications_update":          "알림을 업데이트할 수 없습니다",
 	"errors.page_view":                     "페이지를 표시할 수 없습니다",
 
