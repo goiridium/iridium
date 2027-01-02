@@ -493,7 +493,8 @@ func (p *PanelFormPage[T]) SkipPanel(on ...bool) *PanelFormPage[T] {
 // SkipAuth serves this page without the panel's AuthMiddleware (for example a
 // login page). The panel's PanelMiddleware still applies unless SkipPanel is
 // also set. The page's sub-pages and nested pages are behind authentication
-// unless they skip it too.
+// unless they skip it too, and the sidebar and the tabs around this page leave
+// out for a guest what is behind it.
 func (p *PanelFormPage[T]) SkipAuth(on ...bool) *PanelFormPage[T] {
 	p.SkipAuthBool = len(on) == 0 || on[0]
 	return p

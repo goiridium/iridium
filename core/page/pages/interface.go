@@ -374,6 +374,17 @@ func PanelShowsDeniedNavigation(ctx *ctxpanel.PanelPage) bool {
 	return ok && p.DeniedNavShown()
 }
 
+// BehindSignIn reports whether the panel's sign-in keeps ctx's user from
+// element, a page, navigation group or resource of the panel. Only a request
+// for a page that skips the sign-in (SkipAuth) has such a user: the sidebar and
+// the tabs around that page leave element out.
+func BehindSignIn(element IPanelNavElement, ctx *ctxpanel.PanelPage) bool {
+	if open, ok := element.(interface{ GetSkipAuth() bool }); ok && (open.GetSkipAuth() || wrapper.IsLoginPage(element)) {
+		return false
+	}
+	return ctx != nil && !page.LetsIn(ctx.Request)
+}
+
 // DefaultOrder is the navigation and page tab order of an element that sets
 // none. Elements of the same order keep the order they were registered in
 // (PanelItems, Pages, SubPages), so by default the sidebar and the page tabs

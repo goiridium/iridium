@@ -18,11 +18,12 @@ import (
 // the tier their flags ask for, as top-level pages do.
 func TestGroupedAndResourcePagesKeepTheirSkipFlags(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	var ran []string
+	// What ran is kept on the response: the tabs of an open page ask the
+	// sign-in about their user too, with a response of their own.
 	record := func(name string, status int) func(http.Handler) http.Handler {
 		return func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				ran = append(ran, name)
+				w.Header().Add("Ran", name)
 				if status != 0 {
 					w.WriteHeader(status)
 					return
@@ -61,10 +62,9 @@ func TestGroupedAndResourcePagesKeepTheirSkipFlags(t *testing.T) {
 		{"/admin/docs/guide", "root,panel", http.StatusOK},
 		{"/admin/docs/drafts", "root,panel,auth", http.StatusUnauthorized},
 	} {
-		ran = nil
 		response := httptest.NewRecorder()
 		base.ServeHTTP(response, httptest.NewRequest(http.MethodGet, test.target, nil))
-		if got := strings.Join(ran, ","); got != test.ran || response.Code != test.status {
+		if got := strings.Join(response.Header().Values("Ran"), ","); got != test.ran || response.Code != test.status {
 			t.Errorf("%s: status %d, middleware ran %q; want %d and %q", test.target, response.Code, got, test.status, test.ran)
 		}
 	}

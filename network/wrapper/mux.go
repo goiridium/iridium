@@ -26,7 +26,7 @@ func (s *PanelMuxStack) MuxFor(pg interface {
 	GetSkipAuth() bool
 }) IMux {
 	tiers := s
-	if s.Login != nil && isLoginPage(pg) {
+	if s.Login != nil && IsLoginPage(pg) {
 		tiers = s.Login
 	}
 	var tier IMux
@@ -44,9 +44,9 @@ func (s *PanelMuxStack) MuxFor(pg interface {
 	return &stackTier{IMux: tier, stack: s}
 }
 
-// isLoginPage reports whether pg is a panel's login page: the page at
+// IsLoginPage reports whether pg is a panel's login page: the page at
 // routes.LoginRoute, not one beneath it.
-func isLoginPage(pg any) bool {
+func IsLoginPage(pg any) bool {
 	// A panel page's slug is its whole route, and its pattern only what it
 	// adds to its parent's. A standalone page has the pattern alone.
 	switch pg := pg.(type) {
