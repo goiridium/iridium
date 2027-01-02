@@ -33,7 +33,7 @@ func TestHeaderActionsReceiveTheTablesState(t *testing.T) {
 	body, _ := renderRows(t, definition)
 
 	// The button wraps its URL in the table's state, as row actions do.
-	button := regexp.MustCompile(`:hx-post="wrapServerQueryString\("([^"]*header-actions/export)"\)"`).FindStringSubmatch(body)
+	button := regexp.MustCompile(`:hx-post="wrapServerQueryString\(\$el\.dataset\.actionUrl\)"[^>]* data-action-url="([^"]*header-actions/export)"`).FindStringSubmatch(body)
 	if button == nil {
 		t.Fatalf("the header action's button does not post the table's state: %s", body)
 	}
