@@ -150,6 +150,23 @@ test('a date typed into the box is sent once', async t => {
     assert.deepEqual(sent, [[day(9)], [day(10)]]);
 });
 
+// flatpickr puts a time typed in its clock in the box once the clock is left,
+// and reports it a moment later. A quick press on Save came between the two, and
+// the time from before was saved.
+test('a time is in the form as soon as the box shows it', async t => {
+    const { picker, sent, fp, open, close } = await setupPicker(t, { enableTime: true }, { dates: [clock(9, 0)] });
+    open();
+    // The calendar closes as the pointer leaves it, with the clock unread.
+    close();
+    assert.deepEqual(picker.held, [clock(9, 0)]);
+    fp.selectedDates = [clock(14, 30)];
+    fp.config.onValueUpdate(fp.selectedDates);
+    assert.deepEqual(picker.held, [clock(14, 30)]);
+
+    fp.config.onChange(fp.selectedDates);
+    assert.deepEqual(sent, [[clock(14, 30)]], 'and is sent once');
+});
+
 test('an inline calendar, which never closes, sends a date as it is chosen', async t => {
     const single = await setupPicker(t, { inline: true }, { fp: { isOpen: true } });
     single.change([day(3)]);

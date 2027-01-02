@@ -345,10 +345,13 @@ export const date_picker = () => ({
             defaultDate: dates,
             closeOnSelect: !this.isMultipleOrRange,
             clickOpens: false,
-            // Flatpickr reports a step of its clock to onChange a moment
-            // later, which can be after it closed.
-            onValueUpdate: () => {
+            // The box shows a time entered in the clock at once, and the form
+            // has to hold it from then on: flatpickr reports it to onChange a
+            // moment later, which can be after it closed, or after a quick
+            // press on Save.
+            onValueUpdate: (selectedDates) => {
                 this._cleared = false;
+                if (!this.readOnly) this.takeChoice(selectedDates);
             },
             onChange: (selectedDates) => {
                 if (this.readOnly) {
@@ -357,9 +360,7 @@ export const date_picker = () => ({
                 }
                 this._cleared = selectedDates.length === 0;
                 if (this._cleared) this.holdClock(true);
-                this.forgetUnread();
-                this.forgetChanged(selectedDates);
-                this.updateHiddenInputs(selectedDates);
+                this.takeChoice(selectedDates);
                 if (!this.isChoosing(selectedDates)) this.finalize(selectedDates);
             },
             onReady,
@@ -434,6 +435,13 @@ export const date_picker = () => ({
         if (type === 'click') return half;
         if (type === 'keydown') return key === 'ArrowUp' || key === 'ArrowDown' || (half && key.length === 1);
         return true;
+    },
+
+    // takeChoice puts the dates the user chose in the form.
+    takeChoice(selectedDates) {
+        this.forgetUnread();
+        this.forgetChanged(selectedDates);
+        this.updateHiddenInputs(selectedDates);
     },
 
     // isChoosing reports whether a change is one step of a choice that closing

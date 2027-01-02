@@ -635,6 +635,23 @@ test('a time entered past a limit stays, for the save to refuse', async ({ page 
   await expect(closing).toHaveValue('2026-06-15 14:30');
 });
 
+// The calendar closed on the pointer's way to Save, before flatpickr had read
+// its clock, and the form had the time a third of a second after the box did.
+test('a time typed just before Save is saved', async ({ page }) => {
+  const reset = await page.request.post('/e2e/reset?inspected=2026-09-22T13:05:00Z');
+  expect(reset.status()).toBe(204);
+  await gotoForm(page, '/test/city/1/dates');
+  await boxOf(page, 'Inspected').click();
+  await openCalendar(page).locator('.flatpickr-minute').click();
+  await page.keyboard.type('47');
+
+  const save = page.waitForResponse(response => response.url().includes('/form/action'));
+  await page.locator('form button[type="submit"]').click();
+  expect((await save).status()).toBe(200);
+  const { inspected } = await (await page.request.get('/e2e/city?id=1')).json();
+  expect(new Date(inspected).getUTCMinutes()).toBe(47);
+});
+
 // On a page left open overnight the calendar called yesterday today, and its
 // limits were those of the day before.
 test('a calendar opened the next day shows it as today, and its form is asked for again', async ({ page }) => {
