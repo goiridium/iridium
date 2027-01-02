@@ -273,7 +273,9 @@ wraps its handler in `app.Middleware`.
   `TableWidget`, say), `ctx.Param("id")` is the page's record in the table's driver and the row in a row's callbacks;
   `RecordParam("building")` gives the page's record a name to read in both.
 - **Your own routes** (a download, an export): `CustomRoutes(func(mux wrapper.IMux) { mux.HandleFunc("download",
-  h) })` registers them under the page with its middleware. Check the user's permission in the handler too.
+  h) })` registers them under the page with its middleware. Check the user's permission in the handler too. A file goes
+  out as `h` writes it: do what can fail before the first write, and if it fails later, `panic(http.ErrAbortHandler)`
+  shows the user a failed download rather than a file that ends early.
 - **Header actions:** a page's `HeaderActions(Action("export")...)`; a record page's take `RecordAction`, whose
   callback gets the record. The panel's own `HeaderActions(panel.NewHeaderAction("alerts")...)` sit in the top bar
   (with `.Priority()`, above the user menu in the modern sidebar). The top bar keeps one line: on a phone, what

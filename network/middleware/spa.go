@@ -19,34 +19,86 @@ import (
 	"github.com/goiridium/iridium/view/root/app"
 )
 
-// ResponseWriter wrapper to capture response
+// responseWriter keeps a page until its handler is done, for the panel to be
+// rendered around it. Any other response (a download, an image, JSON) goes out
+// as it is written.
 type responseWriter struct {
 	http.ResponseWriter
 	body   *bytes.Buffer
 	status int
+	// sent is set once the response goes out as it is written.
+	sent bool
+}
+
+// send lets the response out once its headers say that it isn't a page, and
+// reports whether it is out.
+func (rw *responseWriter) send() bool {
+	if !rw.sent && rw.body.Len() == 0 && !mayBePage(rw.Header()) {
+		rw.sent = true
+		rw.ResponseWriter.WriteHeader(rw.status)
+	}
+	return rw.sent
 }
 
 func (rw *responseWriter) Write(b []byte) (int, error) {
-	return rw.body.Write(b)
+	started := rw.sent
+	if !rw.send() {
+		return rw.body.Write(b)
+	}
+	n, err := rw.ResponseWriter.Write(b)
+	if !started && isDownload(rw.Header()) {
+		// Until its headers arrive, the browser takes a download for its next
+		// page, and WebKit stops loading anything for the page it is on.
+		rw.Flush()
+	}
+	return n, err
 }
 
 func (rw *responseWriter) WriteHeader(statusCode int) {
 	rw.status = statusCode
 }
 
-// discardUnsent drops the captured page; none of it is sent before the
-// handler returns.
+// Flush sends what has been written so far. A page waits for the panel.
+func (rw *responseWriter) Flush() {
+	if !rw.send() {
+		return
+	}
+	if flusher, ok := rw.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+// discardUnsent drops what was written while none of it has reached the
+// client: a page kept here, or the start of a file held by the writer beneath.
 func (rw *responseWriter) discardUnsent() bool {
+	if rw.sent && !discardUnsent(rw.ResponseWriter) {
+		return false
+	}
+	rw.sent = false
 	rw.body.Reset()
 	rw.status = http.StatusOK
 	return true
 }
 
+// mayBePage reports whether a response is a page for the panel, or hasn't said
+// yet what it is.
+func mayBePage(header http.Header) bool {
+	contentType := header.Get("Content-Type")
+	return !isDownload(header) && (contentType == "" || strings.Contains(contentType, "text/html"))
+}
+
+// isDownload reports whether a response is a file to save, which may be HTML.
+func isDownload(header http.Header) bool {
+	disposition, _, _ := strings.Cut(header.Get("Content-Disposition"), ";")
+	return strings.EqualFold(strings.TrimSpace(disposition), "attachment")
+}
+
 // Spa is the panel's full-page/partial response dispatcher. On HTMX, JSON, or
 // explicit Wrap=false requests it streams the inner handler's response
-// unchanged (partial). On regular navigations and refreshes it buffers the
-// inner response and wraps it in the panel's AppRoot shell so the client
-// always receives a complete HTML document.
+// unchanged (partial). On regular navigations and refreshes it buffers a page
+// and wraps it in the panel's AppRoot shell so the client always receives a
+// complete HTML document. Any other response, such as a download, is sent as
+// its handler writes it.
 //
 // The shell (its lang attribute and the navigation) renders with the request
 // Spa receives, so middleware listed after Spa in PanelMiddleware changes the
@@ -177,8 +229,9 @@ func (w *navRouteWriter) discardUnsent() bool {
 	return true
 }
 
-// WrapContent will only wrap the content that is marked text/html that was not requested by HTMX
-// Everything else is passed through with modification
+// WrapContent renders the panel around the page next answers with, which is
+// marked text/html, has status 200 and isn't a file to save. Everything else is
+// passed through as it is.
 func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *panel.Panel) {
 	captured := &responseWriter{
 		ResponseWriter: w,
@@ -188,13 +241,16 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 	// The page records its title while it renders, for the shell's <title>.
 	r = r.WithContext(root.WithDocumentTitle(r.Context()))
 
-	// Execute the handler into our buffer
+	// Run the handler: a page goes into our buffer, anything else is sent.
 	next.ServeHTTP(captured, r)
+	if captured.sent {
+		return
+	}
 
 	// Check the Content-Type set by the handler.
 	contentType := w.Header().Get("Content-Type")
 
-	if !strings.Contains(contentType, "text/html") {
+	if !strings.Contains(contentType, "text/html") || isDownload(w.Header()) {
 		w.WriteHeader(captured.status)
 		_, _ = w.Write(captured.body.Bytes())
 		return
